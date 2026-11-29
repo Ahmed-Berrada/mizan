@@ -18,5 +18,12 @@ Mizan stores health data (meals, weight, training), so it's handled as sensitive
 | Data loss | Nightly backups of the user database, restore tested in M1 |
 | Secrets leaking into this public repo | Tokens only in environment files (gitignored), hostnames kept out of the repo, secret scanning in CI |
 
+## How the layers are implemented
+- **Identity:** `tailscale serve` adds `Tailscale-User-Login` to requests from tailnet users. The server only accepts logins listed in `MIZAN_ALLOWED_LOGINS`. A process already running on the server could fake the header by talking to 127.0.0.1 directly, which is why the device token is required as well.
+- **Vault:** the user database is SQLCipher-encrypted with a 256-bit key derived from my passphrase (Argon2id, 64 MiB, 3 passes). The passphrase is never stored; after a restart the server is locked (data routes answer 423) until it is unlocked again. Wrong passphrases lock it out for 1 s, 2 s, 4 s… up to an hour.
+- **Devices:** pairing and revoking need the passphrase; tokens (`mzn_…`, 256 random bits) are shown once and stored as SHA-256.
+- **Backups:** an encrypted snapshot (`VACUUM INTO`) every 6 h and on shutdown, newest 3 kept. Restore = copy a snapshot to `mizan.db` next to `vault.json` and unlock. Covered by tests.
+- Tests: `apps/server/test/`.
+
 ## Out of scope
 - Public internet exposure. If that ever changes, it goes behind Cloudflare Tunnel + Access with a new review.

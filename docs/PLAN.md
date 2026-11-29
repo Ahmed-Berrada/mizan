@@ -10,17 +10,19 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Expo SDK 58 app, checks, CI
 - [x] Food pipeline: full Open Food Facts dump → SQLite (4.53M products, stores, Nutri-Score, NOVA, additives, FTS5)
 - [x] Additive risk table (EFSA overexposure risk)
-- [x] Repo public, machine-specific notes kept out of git
+- [x] Machine-specific notes kept out of git
+- [ ] Repo public (Ahmed flips it)
 
 ## M1 · Server foundation
 - [x] pnpm monorepo: `apps/mobile`, `apps/server`, `packages/core`, `pipeline/`
-- [ ] Server skeleton (TypeScript): health, product by barcode, search; food DB read-only
-- [ ] User DB schema + migrations (events: scans, entries, weights, sets)
-- [ ] Auth: Tailscale identity allowlist + per-device hashed tokens, pairing flow, revoke
-- [ ] Hardening: Zod everywhere, limits, rate limiting; Docker non-root, read-only, no caps
-- [ ] `tailscale serve` on its own HTTPS port; backups + a tested restore
-- [ ] Decide on encryption at rest for the user DB
-- [ ] Security tests (auth bypass, oversized and malformed input)
+- [x] Server skeleton (TypeScript, Hono): status, product by barcode, search; food DB read-only
+- [x] User DB schema + migrations (devices, idempotent events: scan, weight so far)
+- [x] Auth: Tailscale identity allowlist + per-device hashed tokens, pairing flow, revoke
+- [x] Hardening: Zod everywhere, limits, rate limiting; Docker non-root, read-only, no caps
+- [x] Encrypted snapshots every 6 h, restore tested
+- [ ] Deploy: container up, `tailscale serve` on its own HTTPS port, snapshots in the nightly backup
+- [x] Encryption at rest: SQLCipher, key from passphrase via Argon2id, locked after each restart (same model as the Hikaya hub)
+- [x] Security tests (auth bypass, revoked tokens, lockout, oversized and malformed input, FTS injection, encrypted file)
 
 ## M2 · Product data quality + health score v1
 - [ ] Quality rules + OFF quality tags → confidence and issue list per product
@@ -29,6 +31,7 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [ ] `SCORING.md` final, with sources and known limits
 
 ## M3 · Scanner on the phone
+- [ ] Search ranking: push down junk entries (no brand, no nutrients), keep common words fast (now up to 0.5 s)
 - [ ] Phone ↔ server pairing, API client, offline outbox + product cache
 - [ ] Camera scan → product page: photo, score, reasons, confidence, additives with sources
 - [ ] Scan history (synced), report or correct bad data

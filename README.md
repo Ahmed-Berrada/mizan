@@ -1,0 +1,29 @@
+# Mizan · ميزان
+
+**Scan · Eat · Train.** A local-first nutrition and training app for iOS and Android with a built-in product scanner.
+
+- **Scanner:** scan any barcode and get a transparent 0–100 health score (nutrition, additives, processing). Every point taken off says why, with its source. Better alternatives come from the same category, and you can filter them by store: Lidl, Aldi, Carrefour, Auchan, Leclerc, U and more.
+- **Nutrition:** fast food logging from about 4.5M products plus generic foods, with macro targets that adapt to your real weight trend.
+- **Training:** routines, sets/reps/RIR, PRs, progression suggestions, volume per muscle.
+- **Offline and private:** the whole food database lives on the phone. No account, no server, no tracking.
+
+> Status: early development. See [docs/PLAN.md](docs/PLAN.md).
+
+## How it works
+- `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).
+- `src/core/` holds all the logic as pure, tested TypeScript: scores, recommendations, the calorie estimate and progression.
+- `src/app/` is the Expo Router UI.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the scoring method in [docs/SCORING.md](docs/SCORING.md).
+
+## Development
+```bash
+pnpm install
+pnpm check        # lint, typecheck, tests, dead code
+pnpm start        # dev server (use a development build)
+
+cd pipeline && uv sync --dev && uv run pytest
+```
+
+## Data and licence
+Code: MIT. Food data © Open Food Facts contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); product photos CC BY-SA. Scores are information, not medical advice.

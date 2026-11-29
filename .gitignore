@@ -1,41 +1,52 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+# --- secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets/
+*.secret
+*.secrets
+credentials*.json
+.npmrc
+.netrc
+.claude/settings.local.json
 
-# dependencies
+# --- dependencies / build output ---
 node_modules/
-
-# Expo
-.expo/
+.pnpm-store/
+.venv/
+venv/
+__pycache__/
+*.pyc
 dist/
+build/
+.next/
+.turbo/
+coverage/
+target/
+
+# --- editors / OS ---
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# --- expo ---
+.expo/
 web-build/
 expo-env.d.ts
-
-# Native
-.kotlin/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
-.DS_Store
-*.pem
-
-# local env files
-.env*.local
-
-# typescript
+ios/
+android/
 *.tsbuildinfo
 
-# generated native folders
-/ios
-/android
+# --- food data packs (built by pipeline/, never committed) ---
+pipeline/out/
+*.sqlite
+*.sqlite.zst
+*.parquet

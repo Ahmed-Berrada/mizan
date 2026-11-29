@@ -1,0 +1,29 @@
+# Food data
+
+## Sources
+| Source | What | Licence |
+|---|---|---|
+| [Open Food Facts](https://world.openfoodfacts.org) product database (parquet export on Hugging Face) | ~4.8M packaged products worldwide: names, brands, nutrients, Nutri-Score, NOVA, additives, categories, stores, photos | Database: ODbL 1.0 · contents: DbCL 1.0 · images: CC BY-SA |
+| Open Food Facts additives taxonomy | E-number names, classes, EFSA overexposure risk | ODbL 1.0 |
+| CIQUAL (ANSES), planned M3 | ~3,200 generic French foods | Etalab Open Licence 2.0 |
+| USDA FoodData Central, planned M3 | Generic foods | Public domain |
+
+Mizan's food pack is a derived Open Food Facts database, so it is shared under ODbL with attribution, and product photos load from images.openfoodfacts.org with credit.
+
+## The pack (`foods.sqlite`)
+Built by `pipeline/` from the dump. One row per product with a name (obsolete products dropped).
+
+- `products`: barcode, name (fr → main → en), brand, quantity, serving, nutrients per 100 g (kcal, protein, carbs, sugars, fat, saturated fat, fibre, salt, fruit/veg/legume estimate), Nutri-Score grade + points, NOVA group, additives, comparison category (used for alternatives), last categories, stores, countries, front photo, popularity (scans).
+- `products_fts`: FTS5 index on name + brand, accent-insensitive, with prefix search.
+- `meta`: schema version, build date, source, licence.
+
+### Stores
+Open Food Facts store tags are free text ("Carrefour", "carrefour.fr", "Magasins U"…), and most products have none. `pipeline/mizan_pipeline/normalize.py` maps them to canonical stores and also detects **house brands** (Milbona → Lidl, Marque Repère → Leclerc, Pouce → Auchan…). Extend `STORES` there to add a store or brand.
+
+## Rebuilding
+```bash
+curl -L -o ~/.cache/mizan/raw/food.parquet \
+  https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/food.parquet
+cd pipeline && uv sync --dev
+uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet --out out/foods.sqlite
+```

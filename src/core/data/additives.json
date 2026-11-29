@@ -1,0 +1,6297 @@
+{
+ "e100": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1679",
+  "name": "E100 - Curcumin",
+  "nameFr": "E100 - curcumine",
+  "risk": "unknown"
+ },
+ "e1000": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1000 - Cholic acid",
+  "nameFr": "E1000 - Acide cholique",
+  "risk": "unknown"
+ },
+ "e1001": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1001 - Choline salt",
+  "nameFr": "E1001 - Sels et esters de choline",
+  "risk": "unknown"
+ },
+ "e1001i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1001i - Choline acetate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1001ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1001ii - Choline carbonate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1001iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1001iii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1001iv": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1001iv - Choline citrate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1001v": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1001v - Choline tartrate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1001vi": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1001vi - Choline lactate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e100i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E100i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e100ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E100ii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e101": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3357",
+  "name": "E101 - Riboflavins",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e101a": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3357",
+  "name": "E101a - E101a food additive",
+  "nameFr": "E101a - 5'-phosphate sodique de riboflavine",
+  "risk": "unknown"
+ },
+ "e101i": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3357",
+  "name": "E101i - Riboflavin",
+  "nameFr": "E101i - Riboflavine",
+  "risk": "unknown"
+ },
+ "e101ii": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3357",
+  "name": "E101ii - Riboflavin-5′-phosphate",
+  "nameFr": "E101ii - Riboflavine-5′-phosphate",
+  "risk": "unknown"
+ },
+ "e101iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E101iii - Riboflavin from Bacillus subtilis",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e101iv": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E101iv - Riboflavin from Ashbya gossypii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e102": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2009.1331",
+  "name": "E102 - Tartrazine",
+  "nameFr": "E102 - Tartrazine",
+  "risk": "unknown"
+ },
+ "e103": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E103 - Alkannin",
+  "nameFr": "E103 - Jaune chrysoïne",
+  "risk": "unknown"
+ },
+ "e104": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2009.1329",
+  "name": "E104 - Quinoline yellow",
+  "nameFr": "E104 - Jaune de quinoléine",
+  "risk": "unknown"
+ },
+ "e105": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E105 - Fast Yellow AB",
+  "nameFr": "E105 - Jaune solide",
+  "risk": "unknown"
+ },
+ "e106": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E106 - flavin mononucleotide",
+  "nameFr": "E106 - flavine mononucléotide",
+  "risk": "unknown"
+ },
+ "e107": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E107 - Yellow 2G",
+  "nameFr": "E107 - Jaune 2G",
+  "risk": "unknown"
+ },
+ "e110": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3765",
+  "name": "E110 - Sunset yellow FCF",
+  "nameFr": "E110 - Jaune orangé S",
+  "risk": "unknown"
+ },
+ "e1100": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1100 - Alpha-Amylase",
+  "nameFr": "E1100 - Amylases",
+  "risk": "unknown"
+ },
+ "e1100i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1100i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1100ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1100ii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1100iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1100iii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1100iv": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1100iv - alpha-Amylase from Bacillus megaterium expressed in Bacillus subtilis",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1100v": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1100v",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1100vi": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1100vi",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1101": {
+  "classes": [
+   "stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E1101 - Protease",
+  "nameFr": "E1101 - Protéases",
+  "risk": "unknown"
+ },
+ "e1101i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1101i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1101ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1101ii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1101iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1101iii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1101iv": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1101iv",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1101v": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1101v - Protease from Streptomyces fradiae",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1101vi": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1101vi - Proteases from Bacillus subtilis",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e1102": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": null,
+  "name": "E1102 - Glucose oxidase",
+  "nameFr": "E1102 - Glucose oxydase",
+  "risk": "unknown"
+ },
+ "e1103": {
+  "classes": [
+   "stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E1103 - Invertase",
+  "nameFr": "E1103 - Invertase",
+  "risk": "unknown"
+ },
+ "e1104": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1104 - lipase",
+  "nameFr": "E1104 - Lipases",
+  "risk": "unknown"
+ },
+ "e1105": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E1105 - Lysozyme",
+  "nameFr": "E1105 - Lysozyme",
+  "risk": "unknown"
+ },
+ "e111": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E111 - Orange GGN",
+  "nameFr": "E111 - Orange GGN",
+  "risk": "unknown"
+ },
+ "e120": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4288",
+  "name": "E120 - Cochineal",
+  "nameFr": "E120 - Acide carminique",
+  "risk": "unknown"
+ },
+ "e1200": {
+  "classes": [
+   "humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1200 - Polydextrose",
+  "nameFr": "E1200 - Polydextrose",
+  "risk": "unknown"
+ },
+ "e1201": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1201 - Polyvinylpyrrolidone",
+  "nameFr": "E1201 - Poly vinyl pyrrolidone",
+  "risk": "unknown"
+ },
+ "e1202": {
+  "classes": [
+   "stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E1202 - Polyvinylpolypyrrolidone",
+  "nameFr": "E1202 - Polyvinylpolypyrrolidone",
+  "risk": "unknown"
+ },
+ "e1203": {
+  "classes": [
+   "thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1203 - Polyvinyl alcohol",
+  "nameFr": "E1203 - Alcool polyvinylique",
+  "risk": "unknown"
+ },
+ "e1204": {
+  "classes": [
+   "thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1204 - Pullulan",
+  "nameFr": "E1204 - Pullulane",
+  "risk": "unknown"
+ },
+ "e1205": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4490",
+  "name": "E1205 - Basic methacrylate copolymer",
+  "nameFr": "E1205 - Copolymère méthacrylate basique",
+  "risk": "unknown"
+ },
+ "e1206": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1206 - Neutral methacrylate copolymer",
+  "nameFr": "Copolymère de méthacrylate neutre",
+  "risk": "unknown"
+ },
+ "e1207": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1207 - Anionic methacrylate copolymer",
+  "nameFr": "Copolymère de méthacrylate anionique",
+  "risk": "unknown"
+ },
+ "e1208": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1208 - Polyvinylpyrrolidone-vinyl acetate copolymer",
+  "nameFr": "Copolymère d'acétate de vinyle et de polyvinylpyrrolidone",
+  "risk": "unknown"
+ },
+ "e1209": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1209 - Polyvinyl alcohol-polyethylene glycol-graft-co-polymer",
+  "nameFr": "Copolymère greffé d'alcool polyvinylique et de polyéthylèneglycol",
+  "risk": "unknown"
+ },
+ "e121": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E121 - Citrus Red 2",
+  "nameFr": "E121 - Rouge citrus no.2",
+  "risk": "unknown"
+ },
+ "e1210": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1210 - Carbomer",
+  "nameFr": "E1210 - Carbomère",
+  "risk": "unknown"
+ },
+ "e122": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2009.1332",
+  "name": "E122 - Azorubine",
+  "nameFr": "E122 - Azorubine carmoisine",
+  "risk": "none"
+ },
+ "e123": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://www.efsa.europa.eu/fr/efsajournal/doc/1649.pdf",
+  "name": "E123 - Amaranth",
+  "nameFr": "E123 - Amarante",
+  "risk": "none"
+ },
+ "e124": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2009.1328",
+  "name": "E124 - Ponceau 4r",
+  "nameFr": "E124 - Ponceau 4R",
+  "risk": "unknown"
+ },
+ "e125": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E125 - Scarlet GN",
+  "nameFr": "E125 - Ponceau SX",
+  "risk": "unknown"
+ },
+ "e127": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2011.1854",
+  "name": "E127 - Erythrosine",
+  "nameFr": "E127 - Érythrosine",
+  "risk": "unknown"
+ },
+ "e128": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2007.515",
+  "name": "E128 - Red 2G",
+  "nameFr": "E128 - Rouge 2G",
+  "risk": "unknown"
+ },
+ "e129": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2015.4007",
+  "name": "E129 - Allura red",
+  "nameFr": "E129 - Rouge allura AC",
+  "risk": "none"
+ },
+ "e130": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E130 - Indanthrene blue RS",
+  "nameFr": "E130 - Manascorubine",
+  "risk": "unknown"
+ },
+ "e131": {
+  "classes": [],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2013.2818",
+  "name": "E131 - Patent blue v",
+  "nameFr": "E131 - Bleu patenté V",
+  "risk": "moderate"
+ },
+ "e132": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2014.3768",
+  "name": "E132 - Indigotine",
+  "nameFr": "E132 - Indigotine carmin d'indigo",
+  "risk": "none"
+ },
+ "e133": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2010.1853",
+  "name": "E133 - Brilliant blue FCF",
+  "nameFr": "E133 - Bleu brillant FCF",
+  "risk": "moderate"
+ },
+ "e140": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4089",
+  "name": "E140 - Chlorophylls and Chlorophyllins",
+  "nameFr": "E140 - Chlorophylles et Chlorophyllines",
+  "risk": "unknown"
+ },
+ "e1400": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1400 - Dextrin",
+  "nameFr": "E1400 - Dextrines",
+  "risk": "unknown"
+ },
+ "e1401": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1401 - Acid-treated modified starch",
+  "nameFr": "E1401 - Amidon traité aux acides",
+  "risk": "unknown"
+ },
+ "e1402": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1402 - Alkaline modified starch",
+  "nameFr": "E1402 - Amidon traité aux alcalis",
+  "risk": "unknown"
+ },
+ "e1403": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1403 - Bleached starch",
+  "nameFr": "E1403 - Amidon blanchi",
+  "risk": "unknown"
+ },
+ "e1404": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1404 - Oxidised starch",
+  "nameFr": "E1404 - Amidon oxydé",
+  "risk": "unknown"
+ },
+ "e1405": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1405 - Enzyme treated starch",
+  "nameFr": "E1405 - Amidon traité aux enzymes",
+  "risk": "unknown"
+ },
+ "e140i": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4089",
+  "name": "E140i - Chlorophylls",
+  "nameFr": "E140i - Chlorophylles",
+  "risk": "unknown"
+ },
+ "e140ii": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4089",
+  "name": "E140ii - Chlorophyllins",
+  "nameFr": "E140ii - Chlorophyllines",
+  "risk": "unknown"
+ },
+ "e141": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4151",
+  "name": "E141 - Copper complexes of chlorophylls and chlorophyllins",
+  "nameFr": "E141 - Complexe cuivrique des chlorophylles et des chlorophyllines",
+  "risk": "unknown"
+ },
+ "e1410": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1410 - Monostarch phosphate",
+  "nameFr": "E1410 - Phosphate d'amidon",
+  "risk": "unknown"
+ },
+ "e1411": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1411 - Distarch glycerol",
+  "nameFr": "E1411 - Glycérol de diamidon",
+  "risk": "unknown"
+ },
+ "e1412": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1412 - Distarch phosphate",
+  "nameFr": "E1412 - Phosphate de diamidon",
+  "risk": "unknown"
+ },
+ "e1413": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1413 - Phosphated distarch phosphate",
+  "nameFr": "E1413 - Phosphate de diamidon phosphaté",
+  "risk": "unknown"
+ },
+ "e1414": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1414 - Acetylated distarch phosphate",
+  "nameFr": "E1414 - Phosphate de diamidon acétylé",
+  "risk": "unknown"
+ },
+ "e141i": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4151",
+  "name": "E141i - Copper complexes of chlorophylls",
+  "nameFr": "E141i - Complexes cuivriques de chlorophylles",
+  "risk": "unknown"
+ },
+ "e141ii": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4151",
+  "name": "E141ii - Copper complexes of chlorophyllins",
+  "nameFr": "E141ii - Sels de sodium et de potassium de complexes cupriques de chlorophyllines",
+  "risk": "unknown"
+ },
+ "e142": {
+  "classes": [],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2010.1851",
+  "name": "E142 - Green s",
+  "nameFr": "E142 - Vert acide brillant BS",
+  "risk": "moderate"
+ },
+ "e1420": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1420 - Acetylated starch",
+  "nameFr": "E1420 - Amidon acétylé",
+  "risk": "unknown"
+ },
+ "e1421": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1421 - mono starch acetate",
+  "nameFr": "E1421 - mono-acétate d'amidon",
+  "risk": "unknown"
+ },
+ "e1422": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1422 - Acetylated distarch adipate",
+  "nameFr": "E1422 - Adipate de diamidon acétylé",
+  "risk": "unknown"
+ },
+ "e1423": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1423 - Acetylated distarch glycerol",
+  "nameFr": "E1423 - Glycérol de diamidon acétylé",
+  "risk": "unknown"
+ },
+ "e143": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": null,
+  "name": "E143 - Fast Green FCF",
+  "nameFr": "E143 - Vert solide FCF",
+  "risk": "unknown"
+ },
+ "e1430": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1430 - Distarch glycerine",
+  "nameFr": "E1430 - Diamidon glycériné",
+  "risk": "unknown"
+ },
+ "e1440": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1440 - Hydroxypropyl starch",
+  "nameFr": "E1440 - Amidon hydroxypropyle",
+  "risk": "unknown"
+ },
+ "e1441": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1441 - Hydroxy propyl distarch glycerine",
+  "nameFr": "E1441 - Glycérine de diamidon hydroxypropylé",
+  "risk": "unknown"
+ },
+ "e1442": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1442 - Hydroxypropyl distarch phosphate",
+  "nameFr": "E1442 - Phosphate de diamidon hydroxypropyle",
+  "risk": "unknown"
+ },
+ "e1443": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1443 - Hydroxy propyl distarch glycerol",
+  "nameFr": "E1443 - Glycérol de diamidon hydroxypropyle",
+  "risk": "unknown"
+ },
+ "e1450": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1450 - Starch sodium octenyl succinate",
+  "nameFr": "E1450 - Octényle succinate d'amidon sodique",
+  "risk": "unknown"
+ },
+ "e1451": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1451 - Acetylated oxidised starch",
+  "nameFr": "E1451 - Amidon oxydé acétylé",
+  "risk": "unknown"
+ },
+ "e1452": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E1452 - Starch aluminium octenyl succinate",
+  "nameFr": "E1452 - Succinate octenylique aluminique d'amidon",
+  "risk": "unknown"
+ },
+ "e14xx": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E14XX - Modified Starch",
+  "nameFr": "E14XX - Amidons modifiés",
+  "risk": "unknown"
+ },
+ "e150": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.3030",
+  "name": "E150 - Caramel",
+  "nameFr": "E150 - Caramel",
+  "risk": "unknown"
+ },
+ "e1503": {
+  "classes": [
+   "carrier",
+   " en:emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E1503 - Castor oil",
+  "nameFr": "E1503 - Huile de ricin",
+  "risk": "unknown"
+ },
+ "e1504": {
+  "classes": [
+   "carrier"
+  ],
+  "efsaUrl": null,
+  "name": "E1504 - ethyl acetate",
+  "nameFr": "E1504 - Acétate d'éthyle",
+  "risk": "unknown"
+ },
+ "e1505": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E1505 - Triethyl citrate",
+  "nameFr": "E1505 - Citrate de triéthyle",
+  "risk": "unknown"
+ },
+ "e150a": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.3030",
+  "name": "E150a - Plain caramel",
+  "nameFr": "E150a - Caramel E150a",
+  "risk": "none"
+ },
+ "e150b": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2011.2004",
+  "name": "E150b - Caustic sulphite caramel",
+  "nameFr": "E150b - Caramel de sulfite caustique",
+  "risk": "none"
+ },
+ "e150c": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.3030",
+  "name": "E150c - Ammonia caramel",
+  "nameFr": "E150c - Caramel ammoniacal",
+  "risk": "moderate"
+ },
+ "e150d": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.3030",
+  "name": "E150d - Sulphite ammonia caramel",
+  "nameFr": "E150d - Caramel au sulfite d'ammonium",
+  "risk": "none"
+ },
+ "e151": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.3960",
+  "name": "E151 - Brilliant black bn",
+  "nameFr": "E151 - Noir brillant BN",
+  "risk": "none"
+ },
+ "e1510": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1510 - Ethanol",
+  "nameFr": "E1510 - Éthanol",
+  "risk": "unknown"
+ },
+ "e1517": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1517 - Glyceryl diacetate",
+  "nameFr": "E1517 - Diacétine",
+  "risk": "unknown"
+ },
+ "e1518": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant"
+  ],
+  "efsaUrl": null,
+  "name": "E1518 - Glyceryl triacetate",
+  "nameFr": "E1518 - Triacétine",
+  "risk": "unknown"
+ },
+ "e1519": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E1519 - Benzyl alcohol",
+  "nameFr": "E1519 - Alcool benzylique",
+  "risk": "unknown"
+ },
+ "e152": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E152 - Black 7984",
+  "nameFr": "E152 - Noir de carbone",
+  "risk": "unknown"
+ },
+ "e1520": {
+  "classes": [
+   "emulsifier",
+   " en:humectant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5235",
+  "name": "E1520 - Propylene glycol",
+  "nameFr": "E1520 - Propylène glycol",
+  "risk": "none"
+ },
+ "e1521": {
+  "classes": [],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5293",
+  "name": "E1521 - Polyethylene glycol",
+  "nameFr": "E1521 - Polyéthylène glycol",
+  "risk": "unknown"
+ },
+ "e153": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.2592",
+  "name": "E153 - Vegetable carbon",
+  "nameFr": "E153 - Charbon végétal médicinal",
+  "risk": "unknown"
+ },
+ "e154": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1535",
+  "name": "E154 - Brown FK",
+  "nameFr": "E154 - Brun FK",
+  "risk": "unknown"
+ },
+ "e155": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2014.3719",
+  "name": "E155 - Brown ht",
+  "nameFr": "E155 - Brun chocolat HT",
+  "risk": "high"
+ },
+ "e15x": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E15x - E15x food additive",
+  "nameFr": "E15x - CI 77266",
+  "risk": "unknown"
+ },
+ "e160": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3492",
+  "name": "E160 - Carotenoids",
+  "nameFr": "E160 - Caroténoïdes",
+  "risk": "unknown"
+ },
+ "e160a": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4434",
+  "name": "E160a - carotene",
+  "nameFr": "E160a - carotènes mélangés",
+  "risk": "unknown"
+ },
+ "e160ai": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4434",
+  "name": "E160ai - Beta-carotene",
+  "nameFr": "E160ai - Bêta-carotène",
+  "risk": "unknown"
+ },
+ "e160aii": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4434",
+  "name": "E160aii - Plant carotenes",
+  "nameFr": "E160aii - Carotènes végétaux",
+  "risk": "unknown"
+ },
+ "e160aiii": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4434",
+  "name": "E160aiii - Beta-carotene from blakeslea trispora",
+  "nameFr": "E160aiii - Bêta-carotène issu de blakeslea trispora",
+  "risk": "unknown"
+ },
+ "e160aiv": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4434",
+  "name": "E160aiv - Algal carotenes",
+  "nameFr": "E160aiv - Carotènes d'algues",
+  "risk": "unknown"
+ },
+ "e160b": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4544",
+  "name": "E160b - Annatto",
+  "nameFr": "E160b - Rocou",
+  "risk": "unknown"
+ },
+ "e160bi": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": null,
+  "name": "E160bi - Annatto bixin",
+  "nameFr": "E160bi - Bixine",
+  "risk": "unknown"
+ },
+ "e160bii": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": null,
+  "name": "E160bii - Annatto norbixin",
+  "nameFr": "E160bii - Norbixine",
+  "risk": "unknown"
+ },
+ "e160biii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E160biii - Oil-extracted annatto",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e160c": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4320",
+  "name": "E160c - Paprika extract",
+  "nameFr": "E160c - Extrait de paprika",
+  "risk": "unknown"
+ },
+ "e160ci": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E160ci",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e160cii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E160cii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e160d": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3492",
+  "name": "E160d - Lycopene",
+  "nameFr": "E160d - Lycopène",
+  "risk": "unknown"
+ },
+ "e160di": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E160di - Lycopene‚ synthetic",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e160dii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E160dii - Lycopene‚ tomato",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e160diii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E160diii - Lycopene‚ Blakeslea trispora",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e160e": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3492",
+  "name": "E160e - Beta-apo-8′-carotenal (c30)",
+  "nameFr": "E160e - Apocaroténal 8'",
+  "risk": "unknown"
+ },
+ "e160f": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3492",
+  "name": "E160f - Ethyl ester of beta-apo-8'-carotenic acid (C 30)",
+  "nameFr": "E160f - Ester éthylique de l'acide -apocaroténique-8'",
+  "risk": "unknown"
+ },
+ "e161": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161 - Xanthophylls",
+  "nameFr": "E161 - Xanthophylles",
+  "risk": "unknown"
+ },
+ "e161a": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161a - Flavoxanthin",
+  "nameFr": "E161a - Flavoxanthine",
+  "risk": "unknown"
+ },
+ "e161b": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1678",
+  "name": "E161b - Lutein",
+  "nameFr": "E161b - Lutéine",
+  "risk": "unknown"
+ },
+ "e161bi": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E161bi - Lutein from Tagetes erecta",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e161bii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E161bii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e161biii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E161biii - Lutein esters from Tagetes erecta",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e161c": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161c - Cryptoaxanthin",
+  "nameFr": "E161c - Cryptoxanthine",
+  "risk": "unknown"
+ },
+ "e161d": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161d - Rubixanthin",
+  "nameFr": "E161d - Rubixanthine",
+  "risk": "unknown"
+ },
+ "e161e": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161e - Violaxanthin",
+  "nameFr": "E161e - Violaxanthine",
+  "risk": "unknown"
+ },
+ "e161f": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161f - Rhodoxanthin",
+  "nameFr": "E161f - Rhodoxanthine",
+  "risk": "unknown"
+ },
+ "e161g": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161g - Canthaxanthin",
+  "nameFr": "E161g - Canthaxanthine",
+  "risk": "unknown"
+ },
+ "e161h": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161h - Zeaxanthin",
+  "nameFr": "E161h - Zéaxanthine",
+  "risk": "unknown"
+ },
+ "e161hi": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E161hi - Zeaxanthin‚ synthetic",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e161hii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E161hii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e161i": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161i - Citranaxanthin",
+  "nameFr": "E161i - Citranaxanthine",
+  "risk": "unknown"
+ },
+ "e161j": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1852",
+  "name": "E161j - Astaxanthin",
+  "nameFr": "E161j - Astaxanthine",
+  "risk": "unknown"
+ },
+ "e162": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4318",
+  "name": "E162 - Beetroot red",
+  "nameFr": "E162 - Rouge de betterave",
+  "risk": "unknown"
+ },
+ "e163": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3145",
+  "name": "E163 - Anthocyanins",
+  "nameFr": "E163 - Anthocyanes",
+  "risk": "unknown"
+ },
+ "e163a": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3145",
+  "name": "E163a - Cyanidin",
+  "nameFr": "E163a - Cyanidine",
+  "risk": "unknown"
+ },
+ "e163b": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3145",
+  "name": "E163b - Delphinidin",
+  "nameFr": "E163b - Delphinidine",
+  "risk": "unknown"
+ },
+ "e163c": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3145",
+  "name": "E163c - Malvidin",
+  "nameFr": "E163c - Malvidine",
+  "risk": "unknown"
+ },
+ "e163d": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3145",
+  "name": "E163d - Pelargonidin",
+  "nameFr": "E163d - Pélargonidine",
+  "risk": "unknown"
+ },
+ "e163e": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3145",
+  "name": "E163e - Peonidin",
+  "nameFr": "E163e - Péonidine",
+  "risk": "unknown"
+ },
+ "e163f": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3145",
+  "name": "E163f - Petunidin",
+  "nameFr": "E163f - Pétunidine",
+  "risk": "unknown"
+ },
+ "e163ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163ii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163iii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163iv": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163iv",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163ix": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163ix",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163v": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163v",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163vi": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163vi",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163vii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163vii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163viii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163viii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163x": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163x",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e163xi": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E163xi",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e164": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E164 - saffron",
+  "nameFr": "E164 - safran",
+  "risk": "unknown"
+ },
+ "e165": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E165 - Gardenia Blue",
+  "nameFr": "E165 - Bleu de gardénia",
+  "risk": "unknown"
+ },
+ "e166": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E166 - Sandalwood",
+  "nameFr": "E166 - Bois de santal",
+  "risk": "unknown"
+ },
+ "e170": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E170 - Calcium carbonates",
+  "nameFr": "E170 - Carbonates de calcium",
+  "risk": "unknown"
+ },
+ "e170i": {
+  "classes": [
+   "colour",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://www.efsa.europa.eu/fr/efsajournal/doc/2318.pdf",
+  "name": "E170i - Calcium carbonate",
+  "nameFr": "E170i - Carbonate de calcium",
+  "risk": "none"
+ },
+ "e170ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E170ii - Calcium hydrogen carbonate",
+  "nameFr": "E170ii - carbonate acide de calcium",
+  "risk": "unknown"
+ },
+ "e171": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4545",
+  "name": "E171 - Titanium dioxide",
+  "nameFr": "E171 - Oxyde de titane",
+  "risk": "unknown"
+ },
+ "e172": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "",
+  "name": "E172 - Iron oxides and iron hydroxides",
+  "nameFr": "E172 - Oxyde et hydroxyde de fer",
+  "risk": "unknown"
+ },
+ "e172i": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4317",
+  "name": "E172i - Black iron oxide",
+  "nameFr": "E172i - Oxyde de fer noir",
+  "risk": "unknown"
+ },
+ "e172ii": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4317",
+  "name": "E172ii - Red iron oxide",
+  "nameFr": "E172ii - Oxyde de fer rouge",
+  "risk": "unknown"
+ },
+ "e172iii": {
+  "classes": [
+   "colour"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4317",
+  "name": "E172iii - Yellow iron oxide",
+  "nameFr": "E172iii - Oxyde de fer jaune",
+  "risk": "unknown"
+ },
+ "e173": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E173 - Aluminium",
+  "nameFr": "E173 - Aluminium",
+  "risk": "unknown"
+ },
+ "e174": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4364",
+  "name": "E174 - Silver",
+  "nameFr": "E174 - Argent",
+  "risk": "unknown"
+ },
+ "e175": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4362",
+  "name": "E175 - Gold",
+  "nameFr": "E175 - Or",
+  "risk": "unknown"
+ },
+ "e180": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1586",
+  "name": "E180 - Litholrubine bk",
+  "nameFr": "E180 - Lithol-rubine BK",
+  "risk": "unknown"
+ },
+ "e181": {
+  "classes": [
+   "colour",
+   " en:emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E181 - Tannin",
+  "nameFr": "E181 - Tannin",
+  "risk": "unknown"
+ },
+ "e182": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E182 - Orcein",
+  "nameFr": "E182 - Orseille",
+  "risk": "unknown"
+ },
+ "e200": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4144",
+  "name": "E200 - Sorbic acid",
+  "nameFr": "E200 - Acide sorbique",
+  "risk": "high"
+ },
+ "e201": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E201 - Sodium sorbate",
+  "nameFr": "E201 - Sorbate de sodium",
+  "risk": "unknown"
+ },
+ "e202": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4144",
+  "name": "E202 - Potassium sorbate",
+  "nameFr": "E202 - Sorbate de potassium",
+  "risk": "high"
+ },
+ "e203": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4144",
+  "name": "E203 - Calcium sorbate",
+  "nameFr": "E203 - Sorbate de calcium",
+  "risk": "unknown"
+ },
+ "e209": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E209 - Heptylparaben",
+  "nameFr": "E209 - Hydroxybenzoate d'hépthyle",
+  "risk": "unknown"
+ },
+ "e210": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4433",
+  "name": "E210 - Benzoic acid",
+  "nameFr": "E210 - Acide benzoïque",
+  "risk": "high"
+ },
+ "e211": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4433",
+  "name": "E211 - Sodium benzoate",
+  "nameFr": "E211 - Benzoate de sodium",
+  "risk": "high"
+ },
+ "e212": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4433",
+  "name": "E212 - Potassium benzoate",
+  "nameFr": "E212 - Benzoate de potassium",
+  "risk": "high"
+ },
+ "e213": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4433",
+  "name": "E213 - Calcium benzoate",
+  "nameFr": "E213 - Benzoate de calcium",
+  "risk": "high"
+ },
+ "e214": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2004.83",
+  "name": "E214 - Ethyl p-hydroxybenzoate",
+  "nameFr": "E214 - 4-hydroxybenzoate d'éthyle",
+  "risk": "unknown"
+ },
+ "e215": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E215 - Sodium ethyl p-hydroxybenzoate",
+  "nameFr": "E215 - Dérivé sodique du 4-hydroxybenzoate d'éthyle",
+  "risk": "unknown"
+ },
+ "e216": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E216 - Propyl para-hydroxybenzoate",
+  "nameFr": "E216 - 4-hydroxybenzoate de propyle",
+  "risk": "unknown"
+ },
+ "e217": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E217 - Sodium propyl para-hydroxybenzoate",
+  "nameFr": "E217 - Dérivé sodique du 4-hydroxybenzoate de propyle",
+  "risk": "unknown"
+ },
+ "e218": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E218 - Methyl p-hydroxybenzoate",
+  "nameFr": "E218 - 4-hydroxybenzoate de méthyle",
+  "risk": "unknown"
+ },
+ "e219": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E219 - Sodium methyl p-hydroxybenzoate",
+  "nameFr": "E219 - Dérivé sodique du 4-hydroxybenzoate de méthyle",
+  "risk": "unknown"
+ },
+ "e220": {
+  "classes": [
+   "antioxidant",
+   " en:preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4438",
+  "name": "E220 - Sulphur dioxide",
+  "nameFr": "E220 - Anhydride sulfureux",
+  "risk": "high"
+ },
+ "e221": {
+  "classes": [
+   "antioxidant",
+   " en:preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4438",
+  "name": "E221 - Sodium sulphite",
+  "nameFr": "E221 - Sulfite de sodium",
+  "risk": "high"
+ },
+ "e222": {
+  "classes": [
+   "antioxidant",
+   " en:preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4438",
+  "name": "E222 - Sodium bisulphite",
+  "nameFr": "E222 - Bisulfite de sodium",
+  "risk": "high"
+ },
+ "e223": {
+  "classes": [
+   "antioxidant",
+   " en:preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4438",
+  "name": "E223 - Sodium metabisulphite",
+  "nameFr": "E223 - Disulfite de sodium",
+  "risk": "high"
+ },
+ "e224": {
+  "classes": [
+   "antioxidant",
+   " en:preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4438",
+  "name": "E224 - Potassium metabisulphite",
+  "nameFr": "E224 - Disulfite de potassium",
+  "risk": "high"
+ },
+ "e225": {
+  "classes": [
+   "antioxidant",
+   " en:preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E225 - Calcium Disulphite",
+  "nameFr": "E225 - Disulfite de calcium",
+  "risk": "unknown"
+ },
+ "e226": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4438",
+  "name": "E226 - Calcium sulphite",
+  "nameFr": "E226 - Sulfite de calcium",
+  "risk": "high"
+ },
+ "e227": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4438",
+  "name": "E227 - Calcium bisulphite",
+  "nameFr": "E227 - Sulfite acide de calcium",
+  "risk": "high"
+ },
+ "e228": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4438",
+  "name": "E228 - Potassium bisulphite",
+  "nameFr": "E228 - Sulfite acide de potassium",
+  "risk": "high"
+ },
+ "e230": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E230 - Biphenyl",
+  "nameFr": "E230 - Biphényle",
+  "risk": "unknown"
+ },
+ "e231": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E231 - Orthophenyl phenol",
+  "nameFr": "E231 - Orthophénylphénol",
+  "risk": "unknown"
+ },
+ "e232": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E232 - Sodium orthophenyl phenol",
+  "nameFr": "E232 - Orthophénylphénate de sodium",
+  "risk": "unknown"
+ },
+ "e233": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E233 - Thiabendazole",
+  "nameFr": "E233 - Thiabendazole",
+  "risk": "unknown"
+ },
+ "e234": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2006.314",
+  "name": "E234 - Nisin",
+  "nameFr": "E234 - Nisine",
+  "risk": "unknown"
+ },
+ "e235": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2009.1412",
+  "name": "E235 - Natamycin",
+  "nameFr": "E235 - Natamycine",
+  "risk": "unknown"
+ },
+ "e236": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E236 - Formic acid",
+  "nameFr": "E236 - Acide formique",
+  "risk": "unknown"
+ },
+ "e237": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E237 - Sodium formiate",
+  "nameFr": "E237 - Formiate de sodium",
+  "risk": "unknown"
+ },
+ "e238": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E238 - Calcium formiate",
+  "nameFr": "E238 - Formiate de calcium",
+  "risk": "unknown"
+ },
+ "e239": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3696",
+  "name": "E239 - Hexamethylene tetramine",
+  "nameFr": "E239 - Hexaméthylènetétramine",
+  "risk": "unknown"
+ },
+ "e240": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E240 - Formaldehyde",
+  "nameFr": "E240 - Formaldéhyde",
+  "risk": "unknown"
+ },
+ "e241": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E241 - Gum Guaicum",
+  "nameFr": "E241 - Gomme gaïac",
+  "risk": "unknown"
+ },
+ "e242": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4319",
+  "name": "E242 - Dimethyl dicarbonate",
+  "nameFr": "E242 - Dicarbonate de diméthyle",
+  "risk": "unknown"
+ },
+ "e243": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5621",
+  "name": "E243 - Ethyl lauroyl arginate",
+  "nameFr": "E243 - Arginate d'éthyle laurique",
+  "risk": "unknown"
+ },
+ "e246": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E246 - Glycolipids",
+  "nameFr": "E246 - Glycolipides",
+  "risk": "unknown"
+ },
+ "e249": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E249 - Potassium nitrite",
+  "nameFr": "E249 - Nitrite de potassium",
+  "risk": "unknown"
+ },
+ "e250": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "https://zenodo.org/record/1252752/files/EFSAOutputs_KJ_2018.xlsx",
+  "name": "E250 - Sodium nitrite",
+  "nameFr": "E250 - Nitrite de sodium",
+  "risk": "high"
+ },
+ "e251": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4787",
+  "name": "E251 - Sodium nitrate",
+  "nameFr": "E251 - Nitrate de sodium",
+  "risk": "high"
+ },
+ "e252": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4787",
+  "name": "E252 - Potassium nitrate",
+  "nameFr": "E252 - Nitrate de potassium",
+  "risk": "high"
+ },
+ "e260": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E260 - Acetic acid",
+  "nameFr": "E260 - Acide acétique",
+  "risk": "unknown"
+ },
+ "e261": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E261 - Potassium acetate",
+  "nameFr": "E261 - Acétates de potassium",
+  "risk": "unknown"
+ },
+ "e261i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E261i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e261ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E261ii - Potassium diacetate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e262": {
+  "classes": [
+   "preservative",
+   " en:sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E262 - Sodium acetates",
+  "nameFr": "E262 - Acétates de sodium",
+  "risk": "unknown"
+ },
+ "e262i": {
+  "classes": [
+   "preservative",
+   " en:sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E262i - Sodium acetate",
+  "nameFr": "E262i - Acétate de sodium",
+  "risk": "unknown"
+ },
+ "e262ii": {
+  "classes": [
+   "preservative",
+   " en:sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E262ii - Sodium diacetate",
+  "nameFr": "E262ii - Diacétate de sodium",
+  "risk": "unknown"
+ },
+ "e263": {
+  "classes": [
+   "preservative",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E263 - Calcium acetate",
+  "nameFr": "E263 - Acétate de calcium",
+  "risk": "unknown"
+ },
+ "e264": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E264 - Ammonium acetate",
+  "nameFr": "E264 - Acétate d'ammonium",
+  "risk": "unknown"
+ },
+ "e265": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E265 - Dehydroacetic acid",
+  "nameFr": "E265 - Acide déhydracétique",
+  "risk": "unknown"
+ },
+ "e266": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E266 - Sodium dehydroacetate",
+  "nameFr": "E266 - Déhydroacétate de sodium",
+  "risk": "unknown"
+ },
+ "e267": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E267 - Buffered vinegar",
+  "nameFr": "E267 - Vinaigre tamponné",
+  "risk": "unknown"
+ },
+ "e270": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E270 - Lactic acid",
+  "nameFr": "E270 - Acide lactique",
+  "risk": "unknown"
+ },
+ "e280": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3779",
+  "name": "E280 - Propionic acid",
+  "nameFr": "E280 - Acide propionique",
+  "risk": "unknown"
+ },
+ "e281": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3779",
+  "name": "E281 - Sodium propionate",
+  "nameFr": "E281 - Propionate de sodium",
+  "risk": "unknown"
+ },
+ "e282": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3779",
+  "name": "E282 - calcium propionate",
+  "nameFr": "E282 - propionate de calcium",
+  "risk": "unknown"
+ },
+ "e283": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3779",
+  "name": "E283 - Potassium propionate",
+  "nameFr": "E283 - Propionate de potassium",
+  "risk": "unknown"
+ },
+ "e284": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3407",
+  "name": "E284 - Boric acid",
+  "nameFr": "E284 - Acide borique",
+  "risk": "unknown"
+ },
+ "e285": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3407",
+  "name": "E285 - Sodium tetraborate (borax)",
+  "nameFr": "E285 - Tétraborate de sodium",
+  "risk": "unknown"
+ },
+ "e290": {
+  "classes": [
+   "preservative",
+   " en:propellent-gas"
+  ],
+  "efsaUrl": null,
+  "name": "E290 - Carbon dioxide",
+  "nameFr": "E290 - Dioxyde de carbone",
+  "risk": "unknown"
+ },
+ "e296": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E296 - Malic acid",
+  "nameFr": "E296 - Acide malique",
+  "risk": "unknown"
+ },
+ "e297": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E297 - Fumaric acid",
+  "nameFr": "E297 - Acide fumarique",
+  "risk": "unknown"
+ },
+ "e300": {
+  "classes": [
+   "antioxidant",
+   " en:sequestrant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087",
+  "name": "E300 - Ascorbic acid",
+  "nameFr": "E300 - Acide ascorbique",
+  "risk": "unknown"
+ },
+ "e301": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087",
+  "name": "E301 - Sodium ascorbate",
+  "nameFr": "E301 - Ascorbate de sodium",
+  "risk": "unknown"
+ },
+ "e302": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2015.4087",
+  "name": "E302 - Calcium ascorbate",
+  "nameFr": "E302 - Ascorbate de calcium",
+  "risk": "unknown"
+ },
+ "e303": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E303 - Potassium ascorbate",
+  "nameFr": "E303 - Diacétate d'ascorbyle",
+  "risk": "unknown"
+ },
+ "e304": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4289",
+  "name": "E304 - Fatty acid esters of ascorbic acid",
+  "nameFr": "Acide palmityle-6-L-ascorbique - esters d'acides gras de l'acide ascorbique",
+  "risk": "unknown"
+ },
+ "e304i": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4289",
+  "name": "E304i - Ascorbyl palmitate",
+  "nameFr": "E304i - Palmitate d'ascorbyle",
+  "risk": "unknown"
+ },
+ "e304ii": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4289",
+  "name": "E304ii - Ascorbyl stearate",
+  "nameFr": "E304ii - Stéarate d'ascorbyle",
+  "risk": "unknown"
+ },
+ "e306": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4247",
+  "name": "E306 - Tocopherol-rich extract",
+  "nameFr": "E306 - Extrait riche en tocophérols",
+  "risk": "unknown"
+ },
+ "e307": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4247",
+  "name": "E307 - Alpha-tocopherol",
+  "nameFr": "E307 - Alphatocophérol",
+  "risk": "unknown"
+ },
+ "e307a": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4247",
+  "name": "E307a - D-Alpha-tocopherol",
+  "nameFr": "E307a - D-alpha-tocophérol",
+  "risk": "unknown"
+ },
+ "e307b": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4247",
+  "name": "E307b - concentrated tocopherol",
+  "nameFr": "E307b - tocophérol concentré",
+  "risk": "unknown"
+ },
+ "e307c": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4247",
+  "name": "E307c - DL-Alpha-tocopherol",
+  "nameFr": "E307c - DL-alpha-Tocophérol",
+  "risk": "unknown"
+ },
+ "e308": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4247",
+  "name": "E308 - Gamme-tocopherol",
+  "nameFr": "E308 - Gamma-tocophérol de synthèse",
+  "risk": "unknown"
+ },
+ "e309": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4247",
+  "name": "E309 - Delta-tocopherol",
+  "nameFr": "E309 - Delta-tocophérol de synthèse",
+  "risk": "unknown"
+ },
+ "e310": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3642",
+  "name": "E310 - Propyl gallate",
+  "nameFr": "E310 - Gallate de propyle",
+  "risk": "unknown"
+ },
+ "e311": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4248",
+  "name": "E311 - Octyl gallate",
+  "nameFr": "E311 - Gallate d'octyle",
+  "risk": "unknown"
+ },
+ "e312": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4086",
+  "name": "E312 - Dodecyl gallate",
+  "nameFr": "E312 - Gallate dodécyle",
+  "risk": "unknown"
+ },
+ "e313": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E313 - Ethyl gallate",
+  "nameFr": "E313 - Gallate d'éthyle",
+  "risk": "unknown"
+ },
+ "e314": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": null,
+  "name": "E314 - Guaiacum",
+  "nameFr": "E314 - résine de gaïac",
+  "risk": "unknown"
+ },
+ "e315": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2016.4360",
+  "name": "E315 - Erythorbic acid",
+  "nameFr": "E315 - Acide érythorbique",
+  "risk": "none"
+ },
+ "e316": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2016.4360",
+  "name": "E316 - sodium erythorbate",
+  "nameFr": "E316 - érythorbate de sodium",
+  "risk": "none"
+ },
+ "e317": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E317 - Erythorbin acid",
+  "nameFr": "E317 - Isoascorbate de potassium",
+  "risk": "unknown"
+ },
+ "e318": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E318 - Calcium erythorbin",
+  "nameFr": "E318 - Isoascorbate de calcium",
+  "risk": "unknown"
+ },
+ "e319": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4363",
+  "name": "E319 - Tertiary-butylhydroquinone (tbhq)",
+  "nameFr": "E319 - Butylhydroquinone tertiaire",
+  "risk": "unknown"
+ },
+ "e320": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.2759",
+  "name": "E320 - Butylated hydroxyanisole (bha)",
+  "nameFr": "E320 - Butylhydroxyanisol",
+  "risk": "unknown"
+ },
+ "e321": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.2588",
+  "name": "E321 - Butylated hydroxytoluene",
+  "nameFr": "E321 - Butylhydroxytoluène",
+  "risk": "unknown"
+ },
+ "e322": {
+  "classes": [
+   "antioxidant",
+   " en:emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E322 - Lecithins",
+  "nameFr": "E322 - Lécithines",
+  "risk": "unknown"
+ },
+ "e322a": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E322a - Oat lecithin",
+  "nameFr": "E322a - Lécithine d'avoine",
+  "risk": "unknown"
+ },
+ "e322i": {
+  "classes": [
+   "antioxidant",
+   " en:emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E322i - Lecithin",
+  "nameFr": "E322i - Lécithine",
+  "risk": "unknown"
+ },
+ "e322ii": {
+  "classes": [
+   "antioxidant",
+   " en:emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E322ii - Partially hydrolyzed lecithin",
+  "nameFr": "E322ii - Lécithine partiellement hydrolysée",
+  "risk": "unknown"
+ },
+ "e322iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E322iii - Lecithin‚ hydroxylated",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e323": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E323 - Anoxomer",
+  "nameFr": "E323 - Anoxomère",
+  "risk": "unknown"
+ },
+ "e324": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E324 - Ethoxyquin",
+  "nameFr": "E324 - Étoxyquine",
+  "risk": "unknown"
+ },
+ "e325": {
+  "classes": [
+   "antioxidant",
+   " en:emulsifier",
+   " en:humectant",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E325 - sodium lactate",
+  "nameFr": "E325 - lactate de sodium",
+  "risk": "unknown"
+ },
+ "e326": {
+  "classes": [
+   "antioxidant",
+   " en:emulsifier",
+   " en:humectant"
+  ],
+  "efsaUrl": null,
+  "name": "E326 - potassium lactate",
+  "nameFr": "E326 - lactate de potassium",
+  "risk": "unknown"
+ },
+ "e327": {
+  "classes": [
+   "thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E327 - calcium lactate",
+  "nameFr": "E327 - lactate de calcium",
+  "risk": "unknown"
+ },
+ "e328": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E328 - ammonium lactate",
+  "nameFr": "E328 - Lactate d'ammonium",
+  "risk": "unknown"
+ },
+ "e329": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E329 - Magnesium lactate",
+  "nameFr": "E329 - Lactate de magnésium",
+  "risk": "unknown"
+ },
+ "e330": {
+  "classes": [
+   "antioxidant",
+   " en:sequestrant"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3152",
+  "name": "E330 - Citric acid",
+  "nameFr": "E330 - Acide citrique",
+  "risk": "unknown"
+ },
+ "e331": {
+  "classes": [
+   "emulsifier",
+   " en:sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E331 - Sodium citrates",
+  "nameFr": "E331 - Citrates de sodium",
+  "risk": "unknown"
+ },
+ "e331i": {
+  "classes": [
+   "emulsifier",
+   " en:sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E331i - Monosodium citrate",
+  "nameFr": "E331i - Citrate monosodique",
+  "risk": "unknown"
+ },
+ "e331ii": {
+  "classes": [
+   "emulsifier",
+   " en:sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E331ii - Disodium citrate",
+  "nameFr": "E331ii - Citrate disodique",
+  "risk": "unknown"
+ },
+ "e331iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E331iii - Trisodium citrate",
+  "nameFr": "E331iii - Citrate trisodique",
+  "risk": "unknown"
+ },
+ "e332": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E332 - Potassium citrates",
+  "nameFr": "E332 - Citrates de potassium",
+  "risk": "unknown"
+ },
+ "e332i": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E332i - Monopotassium citrate",
+  "nameFr": "E332i - Citrate monopotassique",
+  "risk": "unknown"
+ },
+ "e332ii": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E332ii - Tripotassium citrate",
+  "nameFr": "E332ii - Citrate tripotassique",
+  "risk": "unknown"
+ },
+ "e333": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E333 - Calcium citrates",
+  "nameFr": "E333 - Citrates de calcium",
+  "risk": "unknown"
+ },
+ "e333i": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E333i - Monocalcium citrate",
+  "nameFr": "E333i - Citrate monocalcique",
+  "risk": "unknown"
+ },
+ "e333ii": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E333ii - Dicalcium citrate",
+  "nameFr": "E333ii - Citrate dicalcique",
+  "risk": "unknown"
+ },
+ "e333iii": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E333iii - Tricalcium citrate",
+  "nameFr": "E333iii - Citrate tricalcique",
+  "risk": "unknown"
+ },
+ "e334": {
+  "classes": [
+   "antioxidant",
+   " en:sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E334 - L(+)-tartaric acid",
+  "nameFr": "E334 - Acide L-tartrique",
+  "risk": "unknown"
+ },
+ "e335": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E335 - Sodium tartrates",
+  "nameFr": "E335 - Tartrates de sodium",
+  "risk": "unknown"
+ },
+ "e335i": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E335i - Monosodium tartrate",
+  "nameFr": "E335i - Tartrate monosodique",
+  "risk": "unknown"
+ },
+ "e335ii": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E335ii - Disodium tartrate",
+  "nameFr": "E335ii - Tartrate disodique",
+  "risk": "unknown"
+ },
+ "e336": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E336 - Potassium tartrates",
+  "nameFr": "E336 - Tartrates de potassium",
+  "risk": "unknown"
+ },
+ "e336i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E336i - Monopotassium tartrate",
+  "nameFr": "E336i - Tartrate monopotassique",
+  "risk": "unknown"
+ },
+ "e336ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E336ii - Dipotassium tartrate",
+  "nameFr": "E336ii - Tartrate dipotassique",
+  "risk": "unknown"
+ },
+ "e337": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E337 - Potassium sodium tartrate",
+  "nameFr": "E337 - Tartrate double de sodium et de potassium",
+  "risk": "unknown"
+ },
+ "e338": {
+  "classes": [
+   "antioxidant",
+   " en:sequestrant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674",
+  "name": "E338 - Phosphoric acid",
+  "nameFr": "E338 - Acide orthophosphorique",
+  "risk": "high"
+ },
+ "e339": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:preservative",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674",
+  "name": "E339 - Sodium phosphates",
+  "nameFr": "E339 - phosphates de sodium",
+  "risk": "high"
+ },
+ "e339i": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:preservative",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E339i - Monosodium phosphate",
+  "nameFr": "E339i - Phosphate monosodique",
+  "risk": "unknown"
+ },
+ "e339ii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:preservative",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E339ii - Disodium phosphate",
+  "nameFr": "E339ii - Phosphate disodique",
+  "risk": "unknown"
+ },
+ "e339iii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:preservative",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E339iii - Trisodium phosphate",
+  "nameFr": "E339iii - Phosphate trisodique",
+  "risk": "unknown"
+ },
+ "e340": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674",
+  "name": "E340 - Potassium phosphates",
+  "nameFr": "E340 - Orthophosphates de potassium",
+  "risk": "high"
+ },
+ "e340i": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E340i - Monopotassium phosphate",
+  "nameFr": "E340i - Phosphate monopotassique",
+  "risk": "unknown"
+ },
+ "e340ii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E340ii - Dipotassium phosphate",
+  "nameFr": "E340ii - Phosphate dipotassique",
+  "risk": "unknown"
+ },
+ "e340iii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E340iii - Tripotassium phosphate",
+  "nameFr": "E340iii - Phosphate tripotassique",
+  "risk": "unknown"
+ },
+ "e341": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674",
+  "name": "E341 - Calcium phosphates",
+  "nameFr": "E341 - Phosphates de calcium",
+  "risk": "high"
+ },
+ "e341i": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E341i - Monocalcium phosphate",
+  "nameFr": "E341i - Phosphate monocalcique",
+  "risk": "unknown"
+ },
+ "e341ii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E341ii - Dicalcium phosphate",
+  "nameFr": "E341ii - Phosphate dicalcique",
+  "risk": "unknown"
+ },
+ "e341iii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E341iii - Tricalcium phosphate",
+  "nameFr": "E341iii - Phosphate tricalcique",
+  "risk": "unknown"
+ },
+ "e342": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E342 - Ammonium phosphate",
+  "nameFr": "E342 - Phosphates d'ammonium",
+  "risk": "unknown"
+ },
+ "e342i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E342i - Ammonium dihydrogen phosphate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e342ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E342ii - Diammonium hydrogen phosphate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e343": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674",
+  "name": "E343 - Magnesium phosphates",
+  "nameFr": "E343 - Phosphates de magnésium",
+  "risk": "high"
+ },
+ "e343i": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E343i - Monomagnesium phosphate",
+  "nameFr": "E343i - Phosphate monomagnésique",
+  "risk": "unknown"
+ },
+ "e343ii": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E343ii - Dimagnesium phosphate",
+  "nameFr": "E343ii - dimagnésium phosphate",
+  "risk": "unknown"
+ },
+ "e343iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E343iii - Trimagnesium phosphate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e344": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E344 - Lecithin citrate",
+  "nameFr": "E344 - Citrate de lécithine",
+  "risk": "unknown"
+ },
+ "e345": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E345 - Magnesium citrate",
+  "nameFr": "E345 - Citrate de magnésium",
+  "risk": "unknown"
+ },
+ "e349": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E349 - ammonium malate",
+  "nameFr": "E349 - Malate d'ammonium",
+  "risk": "unknown"
+ },
+ "e350": {
+  "classes": [
+   "humectant"
+  ],
+  "efsaUrl": null,
+  "name": "E350 - Sodium malates",
+  "nameFr": "E350 - malates de sodium",
+  "risk": "unknown"
+ },
+ "e350i": {
+  "classes": [
+   "humectant"
+  ],
+  "efsaUrl": null,
+  "name": "E350i - Sodium malate",
+  "nameFr": "E350i - Malate de sodium",
+  "risk": "unknown"
+ },
+ "e350ii": {
+  "classes": [
+   "humectant"
+  ],
+  "efsaUrl": null,
+  "name": "E350ii - Sodium hydrogen malate",
+  "nameFr": "E350ii - Malate acide de sodium",
+  "risk": "unknown"
+ },
+ "e351": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E351 - Potassium malate",
+  "nameFr": "E351 - Malate de potassium",
+  "risk": "unknown"
+ },
+ "e351i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E351i - Potassium hydrogen malate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e351ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E351ii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e352": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E352 - Calcium malates",
+  "nameFr": "E352 - Malates de calcium",
+  "risk": "unknown"
+ },
+ "e352i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E352i - Calcium malate",
+  "nameFr": "E352i - Malate de calcium",
+  "risk": "unknown"
+ },
+ "e352ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E352ii - Calcium hydrogen malate",
+  "nameFr": "E352ii - Malate acide de calcium",
+  "risk": "unknown"
+ },
+ "e353": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E353 - Metatartaric acid",
+  "nameFr": "E353 - Acide métatartrique",
+  "risk": "unknown"
+ },
+ "e354": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E354 - Calcium tartrate",
+  "nameFr": "E354 - Tartrate de calcium",
+  "risk": "unknown"
+ },
+ "e355": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E355 - Adipic acid",
+  "nameFr": "E355 - Acide adipique",
+  "risk": "unknown"
+ },
+ "e356": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E356 - Sodium adipate",
+  "nameFr": "E356 - Adipate de sodium",
+  "risk": "unknown"
+ },
+ "e357": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E357 - Potassium adipate",
+  "nameFr": "E357 - Adipate de potassium",
+  "risk": "unknown"
+ },
+ "e359": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E359 - ammonium adipate",
+  "nameFr": "E359 - Adipates d'ammonium",
+  "risk": "unknown"
+ },
+ "e363": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E363 - Succinic acid",
+  "nameFr": "E363 - Acide succinique",
+  "risk": "unknown"
+ },
+ "e364": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E364 - Sodium succinates",
+  "nameFr": "E364 - Succinates de sodium",
+  "risk": "unknown"
+ },
+ "e364i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E364i - Monosodium succinate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e364ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E364ii - Disodium succinate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e365": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E365 - Sodium fumarate",
+  "nameFr": "E365 - Fumarate de sodium",
+  "risk": "unknown"
+ },
+ "e366": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E366 - Potassium fumarate",
+  "nameFr": "E366 - Fumarate de potassium",
+  "risk": "unknown"
+ },
+ "e367": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E367 - Calcium fumarate",
+  "nameFr": "E367 - Fumarate de calcium",
+  "risk": "unknown"
+ },
+ "e368": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E368 - ammonium fumarate",
+  "nameFr": "E368 - Fumarate d'ammonium",
+  "risk": "unknown"
+ },
+ "e369": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E369 - Alanin",
+  "nameFr": "E639 - Alanine",
+  "risk": "unknown"
+ },
+ "e370": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E370 - 1‚4-Heptonolactone",
+  "nameFr": "E370 - 4-Heptonolactone",
+  "risk": "unknown"
+ },
+ "e375": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E375 - Nicotinic acid",
+  "nameFr": "E375 - Acide nicotinique",
+  "risk": "unknown"
+ },
+ "e380": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E380 - Triammonium citrate",
+  "nameFr": "E380 - Citrate de triammonium",
+  "risk": "unknown"
+ },
+ "e381": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E381 - ferric ammonium citrate",
+  "nameFr": "E381 - citrate ferrique d'ammonium",
+  "risk": "unknown"
+ },
+ "e383": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E383 - calcium glycerophosphate",
+  "nameFr": "E383 - glycérophosphate de calcium",
+  "risk": "unknown"
+ },
+ "e384": {
+  "classes": [
+   "antioxidant",
+   " en:preservative",
+   " en:sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E384 - Isopropyl citrates",
+  "nameFr": "E384 - Citrates d'isopropyle",
+  "risk": "unknown"
+ },
+ "e385": {
+  "classes": [
+   "antioxidant",
+   " en:preservative",
+   " en:sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E385 - Calcium disodium ethylenediaminetetraacetate",
+  "nameFr": "E385 - Éthylène diamine tétra-acétate de calcium disodium",
+  "risk": "unknown"
+ },
+ "e388": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": null,
+  "name": "E388 - Thiodipropionic acid",
+  "nameFr": "E388 - Acide thiodipropanoïque",
+  "risk": "unknown"
+ },
+ "e391": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E391 - Phytic acid",
+  "nameFr": "E391 - Acide phytique",
+  "risk": "unknown"
+ },
+ "e392": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4090",
+  "name": "E392 - Extracts of rosemary",
+  "nameFr": "E392 - Extrait de romarin",
+  "risk": "unknown"
+ },
+ "e399": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E399 - Calcium lactobionate",
+  "nameFr": "E399 - Lactobionate de calcium",
+  "risk": "unknown"
+ },
+ "e400": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049",
+  "name": "E400 - Alginic acid",
+  "nameFr": "E400 - Acide alginique",
+  "risk": "unknown"
+ },
+ "e401": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049",
+  "name": "E401 - sodium alginate",
+  "nameFr": "E401 - alginate de sodium",
+  "risk": "unknown"
+ },
+ "e402": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049",
+  "name": "E402 - Potassium alginate",
+  "nameFr": "E402 - Alginate de potassium",
+  "risk": "unknown"
+ },
+ "e403": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049",
+  "name": "E403 - Ammonium alginate",
+  "nameFr": "E403 - Alginate d'ammonium",
+  "risk": "unknown"
+ },
+ "e404": {
+  "classes": [
+   "carrier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.5049",
+  "name": "E404 - Calcium alginate",
+  "nameFr": "E404 - Alginate de calcium",
+  "risk": "unknown"
+ },
+ "e405": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E405 - Propane-1‚2-diol alginate",
+  "nameFr": "E405 - Alginate de propane-1",
+  "risk": "unknown"
+ },
+ "e406": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E406 - Agar",
+  "nameFr": "E406 - Agar-agar",
+  "risk": "unknown"
+ },
+ "e407": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238",
+  "name": "E407 - Carrageenan",
+  "nameFr": "E407 - Carraghénanes",
+  "risk": "high"
+ },
+ "e407a": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5238",
+  "name": "E407a - Processed eucheuma seaweed",
+  "nameFr": "E407a - Algues euchema transformées",
+  "risk": "high"
+ },
+ "e408": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E408 - Bakers yeast glycan",
+  "nameFr": "E408 - Glycane de levure de boulanger",
+  "risk": "unknown"
+ },
+ "e409": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E409 - Arabinogalactan",
+  "nameFr": "E409 - Arabinogalactane",
+  "risk": "unknown"
+ },
+ "e410": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4646",
+  "name": "E410 - Locust bean gum",
+  "nameFr": "E410 - gomme de caroube",
+  "risk": "unknown"
+ },
+ "e411": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E411 - E411 food additive",
+  "nameFr": "E411 - Gomme d'avoine",
+  "risk": "unknown"
+ },
+ "e412": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E412 - Guar gum",
+  "nameFr": "E412 - Gomme de guar",
+  "risk": "unknown"
+ },
+ "e413": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4789",
+  "name": "E413 - Tragacanth",
+  "nameFr": "E413 - Gomme de dragon",
+  "risk": "unknown"
+ },
+ "e414": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E414 - Acacia gum",
+  "nameFr": "E414 - Gomme d'acacia",
+  "risk": "unknown"
+ },
+ "e414a": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E414a - E414a food additive",
+  "nameFr": "E414a - Acide octénylsuccinique",
+  "risk": "unknown"
+ },
+ "e415": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4909",
+  "name": "E415 - Xanthan gum",
+  "nameFr": "E415 - Gomme xanthane",
+  "risk": "unknown"
+ },
+ "e416": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4598",
+  "name": "E416 - Karaya-gum",
+  "nameFr": "E416 - Gomme karaya",
+  "risk": "unknown"
+ },
+ "e417": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4863",
+  "name": "E417 - Tara gum",
+  "nameFr": "E417 - Gomme tara",
+  "risk": "unknown"
+ },
+ "e418": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5296",
+  "name": "E418 - Gellan gum",
+  "nameFr": "E418 - Gomme gellane",
+  "risk": "unknown"
+ },
+ "e418i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E418i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e418ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E418ii - Low-acyl clarified gellan gum",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e419": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E419 - Gum ghatti",
+  "nameFr": "E419 - Gomme ghatti",
+  "risk": "unknown"
+ },
+ "e420": {
+  "classes": [
+   "humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E420 - Sorbitol",
+  "nameFr": "E420 - Sorbitol",
+  "risk": "unknown"
+ },
+ "e420i": {
+  "classes": [
+   "humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E420i - D-sorbitol",
+  "nameFr": "E420i - D-glucitol",
+  "risk": "unknown"
+ },
+ "e420ii": {
+  "classes": [
+   "humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E420ii - Sorbitol syrup",
+  "nameFr": "E420ii - sirop de sorbitol",
+  "risk": "unknown"
+ },
+ "e421": {
+  "classes": [
+   "humectant",
+   " en:stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E421 - Mannitol",
+  "nameFr": "E421 - Mannitol",
+  "risk": "unknown"
+ },
+ "e422": {
+  "classes": [
+   "humectant",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E422 - Glycerol",
+  "nameFr": "E422 - Glycérol",
+  "risk": "unknown"
+ },
+ "e424": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E424 - Curdlan",
+  "nameFr": "E424 - Curdlan",
+  "risk": "unknown"
+ },
+ "e425": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E425 - Konjac",
+  "nameFr": "E425 - extrait de racine de Konjac",
+  "risk": "unknown"
+ },
+ "e425i": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E425i - Konjac gum",
+  "nameFr": "E425i - Gomme de konjac",
+  "risk": "unknown"
+ },
+ "e425ii": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E425ii - Konjac glucomannan",
+  "nameFr": "E425ii - Glucomannane de konjac",
+  "risk": "unknown"
+ },
+ "e426": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E426 - Soybean hemicellulose",
+  "nameFr": "E426 - Hémicellulose de soja",
+  "risk": "unknown"
+ },
+ "e427": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E427 - Cassia gum",
+  "nameFr": "E427 - Gomme de casse",
+  "risk": "unknown"
+ },
+ "e428": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E428 - Gelatine",
+  "nameFr": "E428 - Gélatine",
+  "risk": "unknown"
+ },
+ "e429": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E429 - peptone",
+  "nameFr": "E429 - Peptones",
+  "risk": "unknown"
+ },
+ "e430": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E430 - Polyoxyethylene (8) stearate",
+  "nameFr": "E430 - Stéarate de polyoxyéthylène (8)",
+  "risk": "unknown"
+ },
+ "e431": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E431 - Polyoxyethylene (40) stearate",
+  "nameFr": "E431 - Stéarate de polyoxyéthylène (40)",
+  "risk": "unknown"
+ },
+ "e432": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4152",
+  "name": "E432 - Polyoxyethylene sorbitan monolaurate",
+  "nameFr": "E432 - Monolaurate de polyoxyéthylène sorbitane",
+  "risk": "moderate"
+ },
+ "e433": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4152",
+  "name": "E433 - Polyoxyethylene sorbitan monooleate",
+  "nameFr": "E433 - Monooléate de polyoxyéthylène de sorbitane",
+  "risk": "moderate"
+ },
+ "e434": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4152",
+  "name": "E434 - Polyoxyethylene sorbitan monopalmitate",
+  "nameFr": "E434 - Monopalmitate de polyoxyéthylène sorbitane",
+  "risk": "moderate"
+ },
+ "e435": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4152",
+  "name": "E435 - Polyoxyethylene sorbitan monostearate",
+  "nameFr": "E435 - Monostéarate de polyoxyéthylène sorbitane",
+  "risk": "moderate"
+ },
+ "e436": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4152",
+  "name": "E436 - Polyoxyethylene sorbitan tristearate",
+  "nameFr": "E436 - Tristéarate de polyoxyéthylène sorbitane",
+  "risk": "moderate"
+ },
+ "e440": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E440 - Pectins",
+  "nameFr": "E440 - Pectines",
+  "risk": "unknown"
+ },
+ "e440a": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E440a",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e440aii": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E440aii - Sodium pectate",
+  "nameFr": "E440aii - Pectate de sodium",
+  "risk": "unknown"
+ },
+ "e440aiii": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E440aiii - Potassium pectate",
+  "nameFr": "E440aiii - Pectate de potassium",
+  "risk": "unknown"
+ },
+ "e440aiv": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E440aiv - Ammonium Pectate",
+  "nameFr": "E440aiv - Pectate d'ammonium",
+  "risk": "unknown"
+ },
+ "e440b": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E440b",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e440i": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E440i - non-amidated pectin",
+  "nameFr": "E440i - Pectine non amidée",
+  "risk": "unknown"
+ },
+ "e440ii": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E440ii - Amidated pectin",
+  "nameFr": "E440ii - Pectine amidée",
+  "risk": "unknown"
+ },
+ "e441": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E441 - Superglycerinated hydrogenated rapeseed oil",
+  "nameFr": "E441 - Huile de colza superglycérinée hydrogénée",
+  "risk": "unknown"
+ },
+ "e442": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E442 - Ammonium phosphatides",
+  "nameFr": "E442 - Phosphatides d'ammonium",
+  "risk": "unknown"
+ },
+ "e443": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E443 - Brominated vegetable oil",
+  "nameFr": "E443 - Huile végétale bromée",
+  "risk": "unknown"
+ },
+ "e444": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4489",
+  "name": "E444 - Sucrose acetate isobutyrate",
+  "nameFr": "E444 - Acétate isobutyrate de saccharose",
+  "risk": "unknown"
+ },
+ "e445": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E445 - Glycerol esters of wood rosin",
+  "nameFr": "E445 - Esters glycériques de résine de bois",
+  "risk": "unknown"
+ },
+ "e445i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E445i - Glycerol ester of gum rosin",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e445ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E445ii - Glycerol ester of tall oil rosin",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e445iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E445iii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e446": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E446 - Succistearin",
+  "nameFr": "E446 - Succistéarine",
+  "risk": "unknown"
+ },
+ "e450": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674",
+  "name": "E450 - Diphosphates",
+  "nameFr": "E450 - Diphosphates",
+  "risk": "high"
+ },
+ "e450i": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E450i - Disodium diphosphate",
+  "nameFr": "E450i - Pyrophosphate de sodium acide",
+  "risk": "unknown"
+ },
+ "e450ii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E450ii - Trisodium diphosphate",
+  "nameFr": "E450ii - Diphosphate trisodique",
+  "risk": "unknown"
+ },
+ "e450iii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E450iii - Tetrasodium diphosphate",
+  "nameFr": "E450iii - Diphosphate tétrasodique",
+  "risk": "unknown"
+ },
+ "e450iv": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E450iv - dipotassium dihydrogenpyrophosphate",
+  "nameFr": "E450iv - Diphosphate dipotasique",
+  "risk": "unknown"
+ },
+ "e450ix": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E450ix - Magnesium dihydrogen diphosphate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e450v": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E450v - Tetrapotassium diphosphate",
+  "nameFr": "E450v - Diphosphate tétrapotassique",
+  "risk": "unknown"
+ },
+ "e450vi": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E450vi - Dicalcium diphosphate",
+  "nameFr": "E450vi - Diphosphate dicalcique",
+  "risk": "unknown"
+ },
+ "e450vii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E450vii - Calcium dihydrogen diphosphate",
+  "nameFr": "E450vii - Diphosphate biacide de calcium",
+  "risk": "unknown"
+ },
+ "e450viii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E450viii",
+  "nameFr": "E450viii - Diphosphate dimagnésien",
+  "risk": "unknown"
+ },
+ "e451": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674",
+  "name": "E451 - Triphosphates",
+  "nameFr": "E451 - Triphosphates",
+  "risk": "high"
+ },
+ "e451i": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E451i - Pentasodium triphosphate",
+  "nameFr": "E451i - TPP",
+  "risk": "unknown"
+ },
+ "e451ii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E451ii - Pentapotassium triphosphate",
+  "nameFr": "E451ii - Triphosphate pentapotassique",
+  "risk": "unknown"
+ },
+ "e451iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E451iii - Sodium potassium triphosphate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e452": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674",
+  "name": "E452 - Polyphosphates",
+  "nameFr": "E452 - Polyphosphates",
+  "risk": "high"
+ },
+ "e452i": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E452i - Sodium polyphosphate",
+  "nameFr": "E452i - Polyphosphate de sodium",
+  "risk": "unknown"
+ },
+ "e452ii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E452ii - Potassium polyphosphate",
+  "nameFr": "E452ii - Polyphosphate potassique",
+  "risk": "unknown"
+ },
+ "e452iii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E452iii - Sodium calcium polyphosphate",
+  "nameFr": "E452iii - Polyphosphate de sodium-calcium",
+  "risk": "unknown"
+ },
+ "e452iv": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E452iv - Calcium polyphosphate",
+  "nameFr": "E452iv - Polyphosphate de calcium",
+  "risk": "unknown"
+ },
+ "e452v": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E452v - Ammonium polyphosphate",
+  "nameFr": "E452v - Polyphosphate d'ammonium",
+  "risk": "unknown"
+ },
+ "e452vi": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E452vi - Sodium tripolyphosphate",
+  "nameFr": "E452vi - Tripolyphosphate de sodium et de potassium",
+  "risk": "unknown"
+ },
+ "e457": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E457 - Alpha-Cyclodextrine",
+  "nameFr": "E457 - Alpha-Cyclodextrine",
+  "risk": "unknown"
+ },
+ "e458": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E458 - Gamma-Cyclodextrine",
+  "nameFr": "E458 - Gamma-Cyclodextrine",
+  "risk": "unknown"
+ },
+ "e459": {
+  "classes": [
+   "carrier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4628",
+  "name": "E459 - Beta-cyclodextrine",
+  "nameFr": "E459 - Béta-cyclodextrine",
+  "risk": "high"
+ },
+ "e460": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E460 - Cellulose",
+  "nameFr": "E460 - cellulose",
+  "risk": "unknown"
+ },
+ "e460i": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E460i - Microcrystalline cellulose",
+  "nameFr": "E460i - Cellulose microcristalline",
+  "risk": "unknown"
+ },
+ "e460ii": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E460ii - Powdered cellulose",
+  "nameFr": "E460ii - Cellulose en poudre",
+  "risk": "unknown"
+ },
+ "e461": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E461 - methyl cellulose",
+  "nameFr": "E461 - méthylcellulose",
+  "risk": "unknown"
+ },
+ "e462": {
+  "classes": [
+   "carrier",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E462 - Ethyl cellulose",
+  "nameFr": "E462 - Éthylcellulose",
+  "risk": "unknown"
+ },
+ "e463": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E463 - Hydroxypropyl cellulose",
+  "nameFr": "E463 - Hydroxypropylcellulose",
+  "risk": "unknown"
+ },
+ "e464": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4088",
+  "name": "E464 - Hydroxypropyl methyl cellulose",
+  "nameFr": "E464 - Hydroxypropylméthylcellulose",
+  "risk": "unknown"
+ },
+ "e465": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E465 - Ethyl methyl cellulose",
+  "nameFr": "E465 - Éthylméthylcellulose",
+  "risk": "unknown"
+ },
+ "e466": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E466 - Sodium carboxy methyl cellulose",
+  "nameFr": "E466 - Carboxyméthylcellulose",
+  "risk": "unknown"
+ },
+ "e467": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E467 - Ethulose",
+  "nameFr": "E467 - Ethyl-hydroxyéthyl-cellulose",
+  "risk": "unknown"
+ },
+ "e468": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E468 - Cross-linked sodium carboxymethylcellulose",
+  "nameFr": "E468 - Carboxyméthylcellulose de sodium réticulée",
+  "risk": "unknown"
+ },
+ "e469": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E469 - Enzymatically hydrolysed carboxymethylcellulose",
+  "nameFr": "E469 - Carboxyméthylcellulose hydrolysée de manière enzymatique",
+  "risk": "unknown"
+ },
+ "e470": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E470 - Sodium/potassium/calcium and magnesium salts of fatty acids",
+  "nameFr": "E470 - Sels de sodium/potassium/calcium d'acides gras",
+  "risk": "unknown"
+ },
+ "e470a": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E470a - Sodium/potassium and calcium salts of fatty acids",
+  "nameFr": "E470a - Stéarate de sodium/potassium/calcium",
+  "risk": "unknown"
+ },
+ "e470ai": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E470ai - Sodium salts of fatty acids",
+  "nameFr": "E470ai - Sels de sodium d'acides gras",
+  "risk": "unknown"
+ },
+ "e470aii": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E470aii - Potassium salts of fatty acids",
+  "nameFr": "E470aii - Sels de potassium d'acides gras",
+  "risk": "unknown"
+ },
+ "e470aiii": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E470aiii - Calcium salts of fatty acids",
+  "nameFr": "E470aiii - Sels de calcium d'acides gras",
+  "risk": "unknown"
+ },
+ "e470b": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E470b - Magnesium salts of fatty acids",
+  "nameFr": "E470b - Sels de magnésium d'acides gras",
+  "risk": "unknown"
+ },
+ "e470i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E470i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e470ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E470ii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e470iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E470iii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e471": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E471 - Mono- and diglycerides of fatty acids",
+  "nameFr": "E471 - Mono- et diglycérides d'acides gras",
+  "risk": "unknown"
+ },
+ "e472": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E472 - acid esters of mono- and diglycerides of fatty acids",
+  "nameFr": "E472 - Esters d'acides gras alimentaires",
+  "risk": "unknown"
+ },
+ "e472a": {
+  "classes": [
+   "emulsifier",
+   " en:sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E472a - Acetic acid esters of mono- and diglycerides of fatty acids",
+  "nameFr": "E472a - Ester diacétyl-acétique d'acides gras",
+  "risk": "unknown"
+ },
+ "e472b": {
+  "classes": [
+   "emulsifier",
+   " en:sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E472b - Lactic acid esters of mono- and diglycerides of fatty acids",
+  "nameFr": "E472b - Ester diacétyl-lactique de mono- et diglycérides d'acides gras",
+  "risk": "unknown"
+ },
+ "e472c": {
+  "classes": [
+   "antioxidant",
+   " en:emulsifier",
+   " en:sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E472c - Citric acid esters of mono- and diglycerides of fatty acids",
+  "nameFr": "E472c - Ester citrique des mono et diglycérides d'acides gras alimentaires",
+  "risk": "unknown"
+ },
+ "e472d": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E472d - Tartaric acid esters of mono- and diglycerides of fatty acids",
+  "nameFr": "E472d - Ester tartrique de mono- et diglycérides d'acides gras",
+  "risk": "unknown"
+ },
+ "e472e": {
+  "classes": [
+   "emulsifier",
+   " en:sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E472e - Mono- and diacetyltartaric acid esters of mono- and diglycerides of fatty acids",
+  "nameFr": "E472e - Ester Monoacéthyltartrique de mono- et diglycérides d'acides gras",
+  "risk": "unknown"
+ },
+ "e472f": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E472f - Mixed acetic and tartaric acid esters of mono- and diglycerides of fatty acids",
+  "nameFr": "E472f - Esters mixtes acétiques et tartriques des mono- et diglycérides d'acides gras",
+  "risk": "unknown"
+ },
+ "e472g": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E472g - Succinylated monoglycerides",
+  "nameFr": "E472g - Monoglycérides succinyles",
+  "risk": "unknown"
+ },
+ "e473": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2018.5087",
+  "name": "E473 - Sucrose esters of fatty acids",
+  "nameFr": "E473 - Sucroester",
+  "risk": "high"
+ },
+ "e473a": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2004.106",
+  "name": "E473a - Oligoesters of sucrose type I",
+  "nameFr": "E473a - Oligoesters de saccharose de type I",
+  "risk": "unknown"
+ },
+ "e474": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2004.106",
+  "name": "E474 - Sucroglycerides",
+  "nameFr": "E474 - Sucroglycérides",
+  "risk": "unknown"
+ },
+ "e475": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E475 - Polyglycerol esters of fatty acids",
+  "nameFr": "E475 - Esters polyglycériques d'acides gras",
+  "risk": "unknown"
+ },
+ "e476": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E476 - Polyglycerol polyricinoleate",
+  "nameFr": "E476 - Polyricinoléate de polyglycérol",
+  "risk": "unknown"
+ },
+ "e477": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E477 - Propane-1‚2-diol esters of fatty acids",
+  "nameFr": "E477 - Esters du propylène-glycol d'acide gras",
+  "risk": "unknown"
+ },
+ "e478": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E478 - Lactylated fatty acid esters of glycerol and propane-1",
+  "nameFr": "E478 - Esters lactyles d'acides gras du glycérol et du propane-1",
+  "risk": "unknown"
+ },
+ "e479b": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E479b - Thermally oxidised soya bean oil interacted with mono- and diglycerides of fatty acids",
+  "nameFr": "E479b - Huile de soja oxydée par chauffage ayant réagi avec des mono- et diglycérides d'acides gras",
+  "risk": "unknown"
+ },
+ "e481": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3144",
+  "name": "E481 - Sodium stearoyl-2-lactylate",
+  "nameFr": "E481 - Stéaroyl-2-lactylate de sodium",
+  "risk": "high"
+ },
+ "e481i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E481i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e481ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E481ii - Sodium oleyl lactylate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e482": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3144",
+  "name": "E482 - Calcium stearoyl-2-lactylate",
+  "nameFr": "E482 - Stéaroyl-2-lactylate de calcium",
+  "risk": "high"
+ },
+ "e482i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E482i - Calcium stearoyl lactylate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e482ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E482ii - Calcium oleyl lactylate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e483": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E483 - Stearyl tartrate",
+  "nameFr": "E483 - Tartrate de stéaryle",
+  "risk": "unknown"
+ },
+ "e484": {
+  "classes": [
+   "antioxidant",
+   " en:emulsifier",
+   " en:sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E484 - Stearyl citrate",
+  "nameFr": "E484 - Citrate de stéaryle",
+  "risk": "unknown"
+ },
+ "e485": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E485 - Sodium stearoyl fumarate",
+  "nameFr": "E485 - Fumarate de stéaroyle sodique",
+  "risk": "unknown"
+ },
+ "e486": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E486 - Calcium stearoyl fumarate",
+  "nameFr": "E486 - Stearoylfumarate de calcium",
+  "risk": "unknown"
+ },
+ "e487": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E487 - sodium dodecyl sulfate",
+  "nameFr": "E487 - Laurylsulfate de sodium",
+  "risk": "unknown"
+ },
+ "e488": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E488 - Ethoxylated Mono- and Di-Glycerides",
+  "nameFr": "E488 - Mono- et diglycérides éthoxylés",
+  "risk": "unknown"
+ },
+ "e489": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E489 - Methyl glucoside-coconut oil ester",
+  "nameFr": "E489 - Ester de méthylglycoside d'huile de coco",
+  "risk": "unknown"
+ },
+ "e490": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E490",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e491": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788",
+  "name": "E491 - Sorbitan monostearate",
+  "nameFr": "E491 - Monostéarate de sorbitane",
+  "risk": "high"
+ },
+ "e492": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788",
+  "name": "E492 - Sorbitan tristearate",
+  "nameFr": "E492 - Tristéarate de sorbitane",
+  "risk": "high"
+ },
+ "e493": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788",
+  "name": "E493 - Sorbitan monolaurate",
+  "nameFr": "E493 - Monolaurate de sorbitane",
+  "risk": "high"
+ },
+ "e494": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser"
+  ],
+  "efsaUrl": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788",
+  "name": "E494 - Sorbitan monooleate",
+  "nameFr": "E494 - Monoléate de sorbitane",
+  "risk": "high"
+ },
+ "e495": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": "hhttps://efsa.onlinelibrary.wiley.com/doi/epdf/10.2903/j.efsa.2017.4788",
+  "name": "E495 - Sorbitan monopalmitate",
+  "nameFr": "E495 - Monopalmitate de sorbitane",
+  "risk": "high"
+ },
+ "e496": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E496 - Sorbitan trioleate",
+  "nameFr": "E496 - Trioléate de sorbitane",
+  "risk": "unknown"
+ },
+ "e500": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3152",
+  "name": "E500 - Sodium carbonates",
+  "nameFr": "E500 - Carbonates de sodium",
+  "risk": "unknown"
+ },
+ "e500i": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3152",
+  "name": "E500i - Sodium carbonate",
+  "nameFr": "E500i - Carbonate de sodium",
+  "risk": "unknown"
+ },
+ "e500ii": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3152",
+  "name": "E500ii - Sodium hydrogen carbonate",
+  "nameFr": "E500ii - Carbonate acide de sodium",
+  "risk": "unknown"
+ },
+ "e500iii": {
+  "classes": [
+   "stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3152",
+  "name": "E500iii - Sodium sesquicarbonate",
+  "nameFr": "E500iii - Sesquicarbonate de sodium",
+  "risk": "unknown"
+ },
+ "e501": {
+  "classes": [
+   "stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E501 - Potassium carbonates",
+  "nameFr": "E501 - Carbonates de potassium",
+  "risk": "unknown"
+ },
+ "e501i": {
+  "classes": [
+   "stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E501i - Potassium carbonate",
+  "nameFr": "E501i - Carbonate de potassium",
+  "risk": "unknown"
+ },
+ "e501ii": {
+  "classes": [
+   "stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E501ii - Potassium hydrogen carbonate",
+  "nameFr": "E501ii - Carbonate acide de potassium",
+  "risk": "unknown"
+ },
+ "e502": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E502 - Carbonates",
+  "nameFr": "E502 - Carbonates",
+  "risk": "unknown"
+ },
+ "e503": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E503 - Ammonium carbonates",
+  "nameFr": "E503 - Carbonates d'ammonium",
+  "risk": "unknown"
+ },
+ "e503i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E503i - Ammonium carbonate",
+  "nameFr": "E503i - Carbonate d'ammonium",
+  "risk": "unknown"
+ },
+ "e503ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E503ii - Ammonium hydrogen carbonate",
+  "nameFr": "E503ii - Carbonate acide d'ammonium",
+  "risk": "unknown"
+ },
+ "e504": {
+  "classes": [
+   "carrier"
+  ],
+  "efsaUrl": null,
+  "name": "E504 - Magnesium carbonates",
+  "nameFr": "E504 - Carbonates de magnésium",
+  "risk": "unknown"
+ },
+ "e504i": {
+  "classes": [
+   "carrier"
+  ],
+  "efsaUrl": null,
+  "name": "E504i - Magnesium carbonate",
+  "nameFr": "E504i - Carbonate de magnésium",
+  "risk": "unknown"
+ },
+ "e504ii": {
+  "classes": [
+   "carrier"
+  ],
+  "efsaUrl": null,
+  "name": "E504ii - Magnesium hydroxide carbonate",
+  "nameFr": "E504ii - Carbonate acide de magnésium",
+  "risk": "unknown"
+ },
+ "e505": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E505 - Ferrous carbonate",
+  "nameFr": "E505 - Carbonate de fer",
+  "risk": "unknown"
+ },
+ "e507": {
+  "classes": [],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751",
+  "name": "E507 - Hydrochloric acid",
+  "nameFr": "E507 - Acide chlorhydrique",
+  "risk": "moderate"
+ },
+ "e508": {
+  "classes": [
+   "stabiliser",
+   " en:thickener",
+   " en:preservative"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751",
+  "name": "E508 - Potassium chloride",
+  "nameFr": "E508 - Chlorure de potassium",
+  "risk": "moderate"
+ },
+ "e509": {
+  "classes": [
+   "stabiliser",
+   " en:thickener",
+   " en:coagulant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751",
+  "name": "E509 - Calcium chloride",
+  "nameFr": "E509 - Chlorure de calcium",
+  "risk": "moderate"
+ },
+ "e510": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E510 - ammonium chloride",
+  "nameFr": "E510 - Chlorure d'ammonium",
+  "risk": "unknown"
+ },
+ "e511": {
+  "classes": [
+   "stabiliser",
+   " en:coagulant"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5751",
+  "name": "E511 - Magnesium chloride",
+  "nameFr": "E511 - Chlorure de magnésium",
+  "risk": "moderate"
+ },
+ "e512": {
+  "classes": [
+   "antioxidant"
+  ],
+  "efsaUrl": null,
+  "name": "E512 - Stannous chloride",
+  "nameFr": "E512 - Chlorure stanneux",
+  "risk": "unknown"
+ },
+ "e513": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E513 - Sulphuric acid",
+  "nameFr": "E513 - Acide sulfurique",
+  "risk": "unknown"
+ },
+ "e514": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E514 - Sodium sulphates",
+  "nameFr": "E514 - Sulfates de sodium",
+  "risk": "unknown"
+ },
+ "e514i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E514i - Sodium sulphate",
+  "nameFr": "E514i - Sulfate de sodium",
+  "risk": "unknown"
+ },
+ "e514ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E514ii - Sodium hydrogen sulphate",
+  "nameFr": "E514ii - Sulfate acide de sodium",
+  "risk": "unknown"
+ },
+ "e515": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E515 - Potassium sulphates",
+  "nameFr": "E515 - Sulfates de potassium",
+  "risk": "unknown"
+ },
+ "e515i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E515i - Potassium sulphate",
+  "nameFr": "E515i - Sulfate de potassium",
+  "risk": "unknown"
+ },
+ "e515ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E515ii - Potassium hydrogen sulphate",
+  "nameFr": "E515ii - Sulfate acide de potassium",
+  "risk": "unknown"
+ },
+ "e516": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E516 - Calcium sulphate",
+  "nameFr": "E516 - Sulfate de calcium",
+  "risk": "unknown"
+ },
+ "e517": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E517 - Ammonium sulphate",
+  "nameFr": "E517 - Sulfate d'ammonium",
+  "risk": "unknown"
+ },
+ "e518": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E518 - Magnesium sulphate",
+  "nameFr": "E518 - Sulfate de magnésium",
+  "risk": "unknown"
+ },
+ "e519": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E519 - Copper sulphate",
+  "nameFr": "E519 - Sulfate de cuivre",
+  "risk": "unknown"
+ },
+ "e520": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E520 - Aluminium sulphate",
+  "nameFr": "E520 - Sulfate d'aluminium",
+  "risk": "unknown"
+ },
+ "e521": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E521 - Aluminium sodium sulphate",
+  "nameFr": "E521 - Sulfate d'aluminium sodique",
+  "risk": "unknown"
+ },
+ "e522": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E522 - Aluminium potassium sulphate",
+  "nameFr": "E522 - Sulfate d'aluminium potassique",
+  "risk": "unknown"
+ },
+ "e523": {
+  "classes": [
+   "stabiliser"
+  ],
+  "efsaUrl": null,
+  "name": "E523 - Aluminium ammonium sulphate",
+  "nameFr": "E523 - Sulfate d'aluminium ammonique",
+  "risk": "unknown"
+ },
+ "e524": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E524 - Sodium hydroxide",
+  "nameFr": "E524 - Hydroxyde de sodium",
+  "risk": "unknown"
+ },
+ "e525": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E525 - Potassium hydroxide",
+  "nameFr": "E525 - Hydroxyde de potassium",
+  "risk": "unknown"
+ },
+ "e526": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E526 - Calcium hydroxide",
+  "nameFr": "E526 - Hydroxyde de calcium",
+  "risk": "unknown"
+ },
+ "e527": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E527 - Ammonium hydroxide",
+  "nameFr": "E527 - Hydroxyde d'ammonium",
+  "risk": "unknown"
+ },
+ "e528": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E528 - Magnesium hydroxide",
+  "nameFr": "E528 - Hydroxyde de magnésium",
+  "risk": "unknown"
+ },
+ "e529": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E529 - Calcium oxide",
+  "nameFr": "E529 - Oxyde de calcium",
+  "risk": "unknown"
+ },
+ "e530": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E530 - Magnesium oxide",
+  "nameFr": "E530 - Oxyde de magnésium Périclase",
+  "risk": "unknown"
+ },
+ "e535": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E535 - Sodium ferrocyanide",
+  "nameFr": "E535 - Ferrocyanure de sodium",
+  "risk": "unknown"
+ },
+ "e536": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E536 - Potassium ferrocyanide",
+  "nameFr": "E536 - Ferrocyanure de potassium",
+  "risk": "unknown"
+ },
+ "e537": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E537 - ferrous hexacyanomanganate",
+  "nameFr": "E537 - hexacyanomanganate ferreux",
+  "risk": "unknown"
+ },
+ "e538": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E538 - Calcium ferrocyanide",
+  "nameFr": "E538 - Ferrocyanure de calcium",
+  "risk": "unknown"
+ },
+ "e539": {
+  "classes": [
+   "antioxidant",
+   " en:sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E539 - sodium thiosulfate",
+  "nameFr": "E539 - Thiosulfate de sodium",
+  "risk": "unknown"
+ },
+ "e540": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E540",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e541": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E541 - Sodium aluminium phosphate",
+  "nameFr": "E541 - Phosphate d'aluminium et de sodium",
+  "risk": "unknown"
+ },
+ "e541i": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E541i - Acid sodium aluminium phosphate",
+  "nameFr": "E541i - Phosphate de sodium-aluminium acide",
+  "risk": "unknown"
+ },
+ "e541ii": {
+  "classes": [
+   "emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E541ii - Alkaline sodium aluminium phosphate",
+  "nameFr": "E541ii - Phosphate de sodium-aluminium basique",
+  "risk": "unknown"
+ },
+ "e542": {
+  "classes": [
+   "emulsifier",
+   " en:humectant"
+  ],
+  "efsaUrl": null,
+  "name": "E542 - Bone phosphate",
+  "nameFr": "E542 - Phosphate d'os comestible",
+  "risk": "unknown"
+ },
+ "e543": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E543 - E543 food additive",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e544": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E544",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e545": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E545",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e546": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E546 - Magnesium pyrophosphate",
+  "nameFr": "Pyrophosphate de magnésium",
+  "risk": "unknown"
+ },
+ "e550": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E550 - Sodium silicate",
+  "nameFr": "E550 - Silicate de sodium",
+  "risk": "unknown"
+ },
+ "e550i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E550i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e550ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E550ii - Sodium metasilicate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e551": {
+  "classes": [
+   "carrier"
+  ],
+  "efsaUrl": null,
+  "name": "E551 - Silicon dioxide",
+  "nameFr": "E551 - Dioxyde de silicium",
+  "risk": "unknown"
+ },
+ "e552": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E552 - Calcium silicate",
+  "nameFr": "E552 - Silicate de calcium",
+  "risk": "unknown"
+ },
+ "e553": {
+  "classes": [
+   "thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E553 - Magnesium silicates",
+  "nameFr": "E553 - Silicate de magnésium",
+  "risk": "unknown"
+ },
+ "e553a": {
+  "classes": [
+   "thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E553a - synthetic magnesium silicates",
+  "nameFr": "E553a - silicates de magnésium synthétiques",
+  "risk": "unknown"
+ },
+ "e553ai": {
+  "classes": [
+   "thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E553ai - Synthetic magnesium silicate",
+  "nameFr": "E553ai - Silicate de magnésium synthétique",
+  "risk": "unknown"
+ },
+ "e553aii": {
+  "classes": [
+   "thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E553aii - Magnesium trisilicate",
+  "nameFr": "E553aii - Trisilicate de magnésium",
+  "risk": "unknown"
+ },
+ "e553b": {
+  "classes": [
+   "thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E553b - Talc",
+  "nameFr": "E553b - Talc",
+  "risk": "unknown"
+ },
+ "e553i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E553i - Magnesium silicate‚ synthetic",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e553ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E553ii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e553iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E553iii",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e554": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E554 - Sodium aluminium silicate",
+  "nameFr": "E554 - Silicate alumino-sodique",
+  "risk": "unknown"
+ },
+ "e555": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E555 - Potassium aluminium silicate",
+  "nameFr": "E555 - Silicate alumino-potassique",
+  "risk": "unknown"
+ },
+ "e556": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E556 - Calcium aluminium silicate",
+  "nameFr": "E556 - Silicate alumino-calcique",
+  "risk": "unknown"
+ },
+ "e557": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E557 - hemimorphite",
+  "nameFr": "E557 - Silicate de zinc",
+  "risk": "unknown"
+ },
+ "e558": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E558 - Bentonite",
+  "nameFr": "E558 - Bentonite",
+  "risk": "unknown"
+ },
+ "e559": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E559 - Aluminium silicate",
+  "nameFr": "E559 - Silicate d'aluminium",
+  "risk": "unknown"
+ },
+ "e560": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E560 - Potassium silicate",
+  "nameFr": "E560 - Silicate de potassium",
+  "risk": "unknown"
+ },
+ "e570": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E570 - Fatty acids",
+  "nameFr": "E570 - Acide stéarique",
+  "risk": "unknown"
+ },
+ "e571": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E571",
+  "nameFr": "E571 - Stéarate d'ammonium",
+  "risk": "unknown"
+ },
+ "e572": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E572 - Magnesium stearate",
+  "nameFr": "E572 - Stéarate de magnésium",
+  "risk": "unknown"
+ },
+ "e573": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E573 - Aluminium stearate",
+  "nameFr": "E573 - Stéarate d'aluminium",
+  "risk": "unknown"
+ },
+ "e574": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E574 - Gluconic acid",
+  "nameFr": "E574 - Acide gluconique",
+  "risk": "unknown"
+ },
+ "e575": {
+  "classes": [
+   "sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E575 - Glucono-delta-lactone",
+  "nameFr": "E575 - Glucono-delta-lactone",
+  "risk": "unknown"
+ },
+ "e576": {
+  "classes": [
+   "sequestrant",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E576 - Sodium gluconate",
+  "nameFr": "E576 - Gluconate de sodium",
+  "risk": "unknown"
+ },
+ "e577": {
+  "classes": [
+   "sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E577 - Potassium gluconate",
+  "nameFr": "E577 - Gluconate de potassium",
+  "risk": "unknown"
+ },
+ "e578": {
+  "classes": [
+   "sequestrant"
+  ],
+  "efsaUrl": null,
+  "name": "E578 - calcium gluconate",
+  "nameFr": "E578 - Gluconate de calcium",
+  "risk": "unknown"
+ },
+ "e579": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E579 - iron gluconate",
+  "nameFr": "E579 - gluconate de fer",
+  "risk": "unknown"
+ },
+ "e580": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E580 - Magnesium Gluconate",
+  "nameFr": "E580 - Gluconate de magnésium",
+  "risk": "unknown"
+ },
+ "e585": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E585 - Ferrous lactate",
+  "nameFr": "E585 - Lactate ferreux",
+  "risk": "unknown"
+ },
+ "e586": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2014.3643",
+  "name": "E586 - 4-hexylresorcinol",
+  "nameFr": "E586 - Héxylresorcinol",
+  "risk": "unknown"
+ },
+ "e620": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.3981",
+  "name": "E620 - Glutamic acid",
+  "nameFr": "E620 - Acide glutamique",
+  "risk": "unknown"
+ },
+ "e621": {
+  "classes": [
+   "flavour-enhancer"
+  ],
+  "efsaUrl": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2017.4910",
+  "name": "E621 - Monosodium glutamate",
+  "nameFr": "E621 - Glutamate monosodique",
+  "risk": "high"
+ },
+ "e622": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.3981",
+  "name": "E622 - Monopotassium glutamate",
+  "nameFr": "E622 - Glutamate monopotassique",
+  "risk": "unknown"
+ },
+ "e623": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.3981",
+  "name": "E623 - Calcium diglutamate",
+  "nameFr": "E623 - Diglutamate de calcium",
+  "risk": "unknown"
+ },
+ "e624": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.3981",
+  "name": "E624 - Monoammonium glutamate",
+  "nameFr": "E624 - Glutamate d'ammonium",
+  "risk": "unknown"
+ },
+ "e625": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.3981",
+  "name": "E625 - Magnesium diglutamate",
+  "nameFr": "E625 - Diglutamate de magnésium",
+  "risk": "unknown"
+ },
+ "e626": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E626 - Guanylic acid",
+  "nameFr": "E626 - Acide guanylique",
+  "risk": "unknown"
+ },
+ "e627": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E627 - Disodium guanylate",
+  "nameFr": "E627 - Guanylate disodique",
+  "risk": "unknown"
+ },
+ "e628": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E628 - Dipotassium guanylate",
+  "nameFr": "E628 - Guanylate dipotassique",
+  "risk": "unknown"
+ },
+ "e629": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E629 - Calcium guanylate",
+  "nameFr": "E629 - Guanylate de calcium",
+  "risk": "unknown"
+ },
+ "e630": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E630 - Inosinic acid",
+  "nameFr": "E630 - Acide inosinique",
+  "risk": "unknown"
+ },
+ "e631": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E631 - Disodium inosinate",
+  "nameFr": "E631 - Inosinate disodique",
+  "risk": "unknown"
+ },
+ "e632": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E632 - Dipotassium inosinate",
+  "nameFr": "E632 - Inosinate dipotassique",
+  "risk": "unknown"
+ },
+ "e633": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E633 - Calcium inosinate",
+  "nameFr": "E633 - Inosinate de calcium",
+  "risk": "unknown"
+ },
+ "e634": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E634 - Calcium 5'-ribonucleotide",
+  "nameFr": "E634 - 5'-ribonucléotide calcique",
+  "risk": "unknown"
+ },
+ "e635": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E635 - Disodium 5'-ribonucleotide",
+  "nameFr": "E635 - 5'-ribonucléotide disodique",
+  "risk": "unknown"
+ },
+ "e636": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E636 - Maltol",
+  "nameFr": "E636 - Maltol",
+  "risk": "unknown"
+ },
+ "e637": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E637 - Ethyl maltol",
+  "nameFr": "E637 - Éthyl maltol",
+  "risk": "unknown"
+ },
+ "e638": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E638",
+  "nameFr": "E638 - Aspartame de sodium",
+  "risk": "unknown"
+ },
+ "e640": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E640 - Glycine and its sodium salt",
+  "nameFr": "E640 - Glycines et son sel de sodium",
+  "risk": "unknown"
+ },
+ "e640i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E640i - Glycine",
+  "nameFr": "E640i - Glycine",
+  "risk": "unknown"
+ },
+ "e640ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E640ii - Sodiumglycinate",
+  "nameFr": "E640ii - Sodiumglycinate",
+  "risk": "unknown"
+ },
+ "e641": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E641 - Leucine",
+  "nameFr": "E641 - l-leucine",
+  "risk": "unknown"
+ },
+ "e642": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E642",
+  "nameFr": "E642 - Hydrochlorure de lysine",
+  "risk": "unknown"
+ },
+ "e650": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E650 - Zinc acetate",
+  "nameFr": "E650 - Acétate de zinc",
+  "risk": "unknown"
+ },
+ "e710": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E710 - Spiramycin",
+  "nameFr": "E710 - Spiramycines Antibiotique",
+  "risk": "unknown"
+ },
+ "e713": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E713 - Tylosin",
+  "nameFr": "E713 - Tylosine Antibiotique",
+  "risk": "unknown"
+ },
+ "e900": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E900 - Dimethylpolysiloxane and Methylphenylpolysiloxane",
+  "nameFr": "E900 - Diméthylpolysiloxane et Méthylphénylpolysiloxane",
+  "risk": "unknown"
+ },
+ "e900a": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E900a - Dimethyl polysiloxane",
+  "nameFr": "E900a - Polydiméthylsiloxane",
+  "risk": "unknown"
+ },
+ "e900b": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E900b - Methylphenylpolysiloxane",
+  "nameFr": "E900b - Méthylphénylpolysiloxane",
+  "risk": "unknown"
+ },
+ "e901": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:stabiliser",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2007.615",
+  "name": "E901 - white and yellow beeswax",
+  "nameFr": "E901 - Cire d'abeille",
+  "risk": "unknown"
+ },
+ "e902": {
+  "classes": [
+   "carrier",
+   " en:emulsifier",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.2946",
+  "name": "E902 - Candelilla wax",
+  "nameFr": "E902 - Cire de Candelilla",
+  "risk": "unknown"
+ },
+ "e903": {
+  "classes": [
+   "carrier"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2012.2880",
+  "name": "E903 - Carnauba wax",
+  "nameFr": "E903 - Cire de carnauba",
+  "risk": "unknown"
+ },
+ "e904": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E904 - Shellac",
+  "nameFr": "E904 - Gomme-laque",
+  "risk": "unknown"
+ },
+ "e905": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905 - Synthetic wax",
+  "nameFr": "E905 - Cire synthétique",
+  "risk": "unknown"
+ },
+ "e905a": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905a - mineral oil",
+  "nameFr": "E905a - Huile minérale de qualité alimentaire",
+  "risk": "unknown"
+ },
+ "e905b": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905b - petroleum jelly",
+  "nameFr": "E905b - Petrolatum",
+  "risk": "unknown"
+ },
+ "e905c": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905c - Petroleum wax",
+  "nameFr": "E905c - Cire de pétrole",
+  "risk": "unknown"
+ },
+ "e905ci": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905ci - Microcrystalline wax",
+  "nameFr": "E905ci - Cire microcristalline",
+  "risk": "unknown"
+ },
+ "e905cii": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905cii - Paraffin wax",
+  "nameFr": "E905cii - Cire de paraffine",
+  "risk": "unknown"
+ },
+ "e905d": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905d - Mineral oil high viscosity",
+  "nameFr": "E905d - Paraffine liquide",
+  "risk": "unknown"
+ },
+ "e905e": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905e - Mineral oil medium viscosity",
+  "nameFr": "E905e - Huile minérale de viscosité moyenne",
+  "risk": "unknown"
+ },
+ "e905f": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905f - Mineral oil medium and low viscosity class II",
+  "nameFr": "E905f - Huile minérale de viscosité moyenne et faible classe II",
+  "risk": "unknown"
+ },
+ "e905g": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3146",
+  "name": "E905g - Mineral oil medium and low viscosity class III",
+  "nameFr": "E905g - Huile minérale de viscosité moyenne et faible classe III",
+  "risk": "unknown"
+ },
+ "e906": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E906 - Benzoin resin",
+  "nameFr": "E906 - Gomme benzoïque",
+  "risk": "unknown"
+ },
+ "e907": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E907 - Hydrogenated poly-1-decene",
+  "nameFr": "E907 - Poly-1-décène hydrogéné",
+  "risk": "unknown"
+ },
+ "e908": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E908 - Rice bran wax",
+  "nameFr": "E908 - Cire de son de riz",
+  "risk": "unknown"
+ },
+ "e909": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E909 - Spermaceti",
+  "nameFr": "E909 - Cire de blanc de baleine",
+  "risk": "unknown"
+ },
+ "e910": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E910 - Wax ester",
+  "nameFr": "E910 - Esters de cires",
+  "risk": "unknown"
+ },
+ "e911": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E911 - Fatty acid methyl ester",
+  "nameFr": "E911 - Esters méthyliques d'acides gras",
+  "risk": "unknown"
+ },
+ "e912": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3236",
+  "name": "E912 - Montanic acid esters",
+  "nameFr": "E912 - Ester de l'acide montanique",
+  "risk": "unknown"
+ },
+ "e913": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E913 - Lanolin",
+  "nameFr": "E913 - Lanoline",
+  "risk": "unknown"
+ },
+ "e914": {
+  "classes": [],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4145",
+  "name": "E914 - Oxidised polyethylene wax",
+  "nameFr": "E914 - Cire de polyéthylène oxydée",
+  "risk": "unknown"
+ },
+ "e915": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E915 - Esters of Colophane",
+  "nameFr": "E915 - Esters de colophane",
+  "risk": "unknown"
+ },
+ "e916": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E916 - Calcium iodate",
+  "nameFr": "E916 - Iodate de calcium",
+  "risk": "unknown"
+ },
+ "e917": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E917 - potassium iodate",
+  "nameFr": "E917 - Iodate de potassium",
+  "risk": "unknown"
+ },
+ "e918": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E918 - Nitrogen oxides",
+  "nameFr": "E918 - Oxydes d'azote",
+  "risk": "unknown"
+ },
+ "e919": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E919 - Nitrosyl chloride",
+  "nameFr": "E919 - Chlorure de nitrosyle",
+  "risk": "unknown"
+ },
+ "e920": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E920 - l-cysteine",
+  "nameFr": "E920 - L-Cystéine et ses chlorhydrates",
+  "risk": "unknown"
+ },
+ "e921": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E921 - L-cysteine hydrochloride monohydrate",
+  "nameFr": "E921 - Cystine",
+  "risk": "unknown"
+ },
+ "e922": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E922 - Potassium persulfate",
+  "nameFr": "E922 - Persulfate de potassium",
+  "risk": "unknown"
+ },
+ "e923": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E923 - ammonium persulfate",
+  "nameFr": "E923 - Persulfate d'ammonium",
+  "risk": "unknown"
+ },
+ "e924": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E924",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e924a": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E924a - Potassium bromate",
+  "nameFr": "E924a - Bromate de potassium",
+  "risk": "unknown"
+ },
+ "e924b": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E924b - Calcium bromate",
+  "nameFr": "E924b - Bromate de calcium",
+  "risk": "unknown"
+ },
+ "e925": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E925 - Chlorine",
+  "nameFr": "E925 - Chlore",
+  "risk": "unknown"
+ },
+ "e926": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E926 - Chlorine dioxide",
+  "nameFr": "E926 - Dioxyde de chlore",
+  "risk": "unknown"
+ },
+ "e927": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E927 - Azodicarbonamide and Carbamide",
+  "nameFr": "E927 - Azoformamide et Carbamide",
+  "risk": "unknown"
+ },
+ "e927a": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E927a - Azodicarbonamide",
+  "nameFr": "E927a - Azoformamide",
+  "risk": "unknown"
+ },
+ "e927b": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E927b - Carbamide",
+  "nameFr": "E927b - Carbamide",
+  "risk": "unknown"
+ },
+ "e928": {
+  "classes": [
+   "preservative"
+  ],
+  "efsaUrl": null,
+  "name": "E928 - Benzole peroxide",
+  "nameFr": "E928 - peroxyde de benzoyle",
+  "risk": "unknown"
+ },
+ "e929": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E929 - acetone peroxide",
+  "nameFr": "E929 - Peroxyde d'acétone",
+  "risk": "unknown"
+ },
+ "e930": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E930 - calcium peroxide",
+  "nameFr": "E930 - Peroxyde de Calcium",
+  "risk": "unknown"
+ },
+ "e931": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E931",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e932": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E932 - Nitrogen oxide",
+  "nameFr": "E932 - Oxyde d'azote",
+  "risk": "unknown"
+ },
+ "e938": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E938 - Argon",
+  "nameFr": "E938 - Argon",
+  "risk": "unknown"
+ },
+ "e939": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E939 - Helium",
+  "nameFr": "E939 - Hélium",
+  "risk": "unknown"
+ },
+ "e940": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E940 - Dichlorodifluoromethane",
+  "nameFr": "E940 - Dichlorodifluorométhane",
+  "risk": "unknown"
+ },
+ "e941": {
+  "classes": [
+   "propellent-gas"
+  ],
+  "efsaUrl": null,
+  "name": "E941 - Nitrogen",
+  "nameFr": "E941 - Azote",
+  "risk": "unknown"
+ },
+ "e942": {
+  "classes": [
+   "antioxidant",
+   " en:propellent-gas"
+  ],
+  "efsaUrl": null,
+  "name": "E942 - Nitrous oxide",
+  "nameFr": "E942 - Protoxyde d'azote",
+  "risk": "unknown"
+ },
+ "e943a": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E943a - Butane",
+  "nameFr": "E943a - Butane",
+  "risk": "unknown"
+ },
+ "e943b": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E943b - Isobutane",
+  "nameFr": "E943b - Isobutane",
+  "risk": "unknown"
+ },
+ "e944": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E944 - Propane",
+  "nameFr": "E944 - Propane",
+  "risk": "unknown"
+ },
+ "e945": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E945 - chloropentafluoroethane",
+  "nameFr": "E945 - Chloropentafluoroéthane",
+  "risk": "unknown"
+ },
+ "e946": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E946 - octafluorocyclobutane",
+  "nameFr": "E946 - Octafluorocyclobutane",
+  "risk": "unknown"
+ },
+ "e948": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E948 - Oxygen",
+  "nameFr": "E948 - Dioxygène",
+  "risk": "unknown"
+ },
+ "e949": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E949 - Hydrogen",
+  "nameFr": "E949 - Hydrogène",
+  "risk": "unknown"
+ },
+ "e950": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4437",
+  "name": "E950 - Acesulfame k",
+  "nameFr": "E950 - Acésulfame K",
+  "risk": "unknown"
+ },
+ "e951": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2013.3496",
+  "name": "E951 - Aspartame",
+  "nameFr": "E951 - Aspartame",
+  "risk": "none"
+ },
+ "e952": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E952 - Cyclamic acid and its Na and Ca salts",
+  "nameFr": "E952 - Acide cyclamique et ses sels",
+  "risk": "unknown"
+ },
+ "e952i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E952i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e952ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E952ii - Calcium cyclamate",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e952iv": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E952iv",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e953": {
+  "classes": [
+   "stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E953 - isomalt",
+  "nameFr": "E953 - isomalt",
+  "risk": "unknown"
+ },
+ "e954": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E954 - saccharin and its salts",
+  "nameFr": "E954 - Saccharine et ses sels",
+  "risk": "unknown"
+ },
+ "e954i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E954i",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e954ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E954ii - Calcium saccharin",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e954iii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E954iii - Potassium saccharin",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e954iv": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E954iv",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e955": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2016.4361",
+  "name": "E955 - Sucralose",
+  "nameFr": "E955 - Sucralose",
+  "risk": "unknown"
+ },
+ "e956": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E956 - Alitame",
+  "nameFr": "E956 - Alitame",
+  "risk": "unknown"
+ },
+ "e957": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4290",
+  "name": "E957 - Thaumatin",
+  "nameFr": "E957 - Thaumatine",
+  "risk": "unknown"
+ },
+ "e958": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E958 - Glycyrrhizin",
+  "nameFr": "E958 - Acide glycyrrhizique et sels",
+  "risk": "unknown"
+ },
+ "e959": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E959 - Neohesperidine dihydrochalcone",
+  "nameFr": "E959 - Néohespéridine dihydrochalcone",
+  "risk": "unknown"
+ },
+ "e960": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2015.4146",
+  "name": "E960 - Steviol glycosides",
+  "nameFr": "E960 - Glucosides de stéviol",
+  "risk": "moderate"
+ },
+ "e960a": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E960a - Steviol glycosides from Stevia",
+  "nameFr": "E960a - Glycosides de stéviol issus de Stevia",
+  "risk": "unknown"
+ },
+ "e960b": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E960b - Rebaudioside from multiple gene donors expressed in Yarrowia lipolityca",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e960c": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E960c - Enzymatically produced steviol glycosides",
+  "nameFr": "E960c - Glycosides de stéviol produits par voie enzymatique",
+  "risk": "unknown"
+ },
+ "e960d": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E960d - Glucosylated steviol glycosides",
+  "nameFr": "E960d - Glycosides de stéviol glucosylés",
+  "risk": "unknown"
+ },
+ "e961": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E961 - Neotame",
+  "nameFr": "E961 - Néotame",
+  "risk": "unknown"
+ },
+ "e962": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E962 - Salt of aspartame-acesulfame",
+  "nameFr": "E962 - Sel d'aspartame-acésulfame",
+  "risk": "unknown"
+ },
+ "e963": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E963 - Tagatose",
+  "nameFr": "E963 - Tagatose",
+  "risk": "unknown"
+ },
+ "e964": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E964 - Polyglycitol syrup",
+  "nameFr": "E964 - Sirop de polyglycitol",
+  "risk": "unknown"
+ },
+ "e965": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2006.354",
+  "name": "E965 - maltitol",
+  "nameFr": "E965 - maltitol",
+  "risk": "unknown"
+ },
+ "e965i": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2006.354",
+  "name": "E965i - D-Maltitol",
+  "nameFr": "E965i - D-Maltitol",
+  "risk": "unknown"
+ },
+ "e965ii": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2006.354",
+  "name": "E965ii - Maltitol syrup",
+  "nameFr": "E965ii - Sirop de maltitol",
+  "risk": "unknown"
+ },
+ "e966": {
+  "classes": [
+   "emulsifier",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E966 - Lactitol",
+  "nameFr": "E966 - Lactitol",
+  "risk": "unknown"
+ },
+ "e967": {
+  "classes": [
+   "emulsifier",
+   " en:humectant",
+   " en:stabiliser",
+   " en:sweetener",
+   " en:thickener"
+  ],
+  "efsaUrl": null,
+  "name": "E967 - Xylitol",
+  "nameFr": "E967 - Xylitol",
+  "risk": "unknown"
+ },
+ "e968": {
+  "classes": [
+   "humectant",
+   " en:sweetener"
+  ],
+  "efsaUrl": "http://dx.doi.org/10.2903/j.efsa.2010.1650",
+  "name": "E968 - Erythritol",
+  "nameFr": "E968 - Érythritol",
+  "risk": "unknown"
+ },
+ "e969": {
+  "classes": [
+   "sweetener"
+  ],
+  "efsaUrl": null,
+  "name": "E969 - Advantame",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e999": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "E999 - Quillaia extract",
+  "nameFr": "E999 - Extraits de quillaia",
+  "risk": "unknown"
+ },
+ "e999i": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E999i - Quillaia extract type 1",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "e999ii": {
+  "classes": [],
+  "efsaUrl": null,
+  "name": "E999ii - Quillaia extract type 2",
+  "nameFr": null,
+  "risk": "unknown"
+ },
+ "exxx": {
+  "classes": [
+   "emulsifier"
+  ],
+  "efsaUrl": null,
+  "name": "Exxx - Exxx food additive",
+  "nameFr": "Exxx - Rouge citrin n°2",
+  "risk": "unknown"
+ }
+}

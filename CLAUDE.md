@@ -7,7 +7,7 @@ This project lives on Ahmed's home-lab server (HP ProBook 450 G7, Ubuntu 24.04).
 - **Machine state:** `~/setup/MACHINE.md`. **Any change outside this repo** must be appended to `~/setup/CHANGELOG.md` as `- YYYY-MM-DD HH:MM <what changed>: <why> (undo: <how>)`.
 - Toolchain: Node LTS via fnm + pnpm, Python via uv, gh. Use `pnpm` and `uv`.
 - No Mac: iOS builds go through EAS cloud builds; day-to-day dev uses a dev build or Expo Go.
-- Large data (Open Food Facts dump, built packs) lives in `~/.cache/mizan/` and `pipeline/out/` (gitignored), never in git and never elsewhere in `~/Projects` (nightly backups).
+- Large data (Open Food Facts dump, built packs) lives in `~/.cache/mizan/` (raw dump in `raw/`, built packs in `out/`), never in git and never elsewhere in `~/Projects` (nightly backups).
 
 ## Rules
 - **Never write secrets** into code, docs, commits or logs. `.env` is gitignored; commit only `.env.example`.
@@ -29,5 +29,5 @@ Local-first: all user data in on-device SQLite, no backend. Food data comes from
 - Install: `pnpm install` · pipeline: `cd pipeline && uv sync --dev`
 - Dev: `pnpm start` (needs a dev build for native modules)
 - All checks: `pnpm check` (`lint`, `typecheck`, `test`, `lint:dead`)
-- Food pack: `cd pipeline && uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet --out out/foods.sqlite`
+- Food pack: `cd pipeline && uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet --out ~/.cache/mizan/out/foods.sqlite`
 - Additives table: `uv run python -m mizan_pipeline.additives <additives.json> ../src/core/data/additives.json`

@@ -25,5 +25,17 @@ Open Food Facts store tags are free text ("Carrefour", "carrefour.fr", "Magasins
 curl -L -o ~/.cache/mizan/raw/food.parquet \
   https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/food.parquet
 cd pipeline && uv sync --dev
-uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet --out out/foods.sqlite
+uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet --out ~/.cache/mizan/out/foods.sqlite
 ```
+
+## Current build (2026-11-29)
+| | |
+|---|---|
+| Products | 4,527,038 |
+| With calories | 3.43M |
+| With Nutri-Score | 1.36M |
+| With NOVA group | 1.11M |
+| With a photo | 3.24M |
+| Linked to a store | 260k (Lidl 63k, Carrefour 46k, Aldi 34k, U 29k, Auchan 22k, Leclerc 21k, …) |
+| Size | 1.18 GB SQLite · 389 MB compressed (zstd -12) |
+| Build time | ~8 min on the home-lab server |

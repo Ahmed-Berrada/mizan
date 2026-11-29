@@ -1,6 +1,6 @@
 # Mizan · ميزان
 
-**Scan · Eat · Train.** A local-first nutrition and training app for iOS and Android with a built-in product scanner.
+**Scan · Eat · Train.** A self-hosted nutrition and training app for iOS and Android with a built-in product scanner.
 
 - **Scanner:** scan any barcode and get a transparent 0–100 health score (nutrition, additives, processing). Every point taken off says why, with its source. Better alternatives come from the same category, and you can filter them by store: Lidl, Aldi, Carrefour, Auchan, Leclerc, U and more.
 - **Nutrition:** fast food logging from about 4.5M products plus generic foods, with macro targets that adapt to your real weight trend.

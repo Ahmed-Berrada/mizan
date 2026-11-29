@@ -2,7 +2,7 @@
 
 Usage:
     uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet \
-        --out out/foods.sqlite [--limit 10000]
+        [--out ~/.cache/mizan/out/foods.sqlite] [--limit 10000]
 """
 
 from __future__ import annotations
@@ -161,12 +161,12 @@ def build(parquet: Path, out: Path, limit: int | None = None) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parquet", type=Path, required=True)
-    parser.add_argument("--out", type=Path, default=Path("out/foods.sqlite"))
+    parser.add_argument("--out", type=Path, default=Path("~/.cache/mizan/out/foods.sqlite"))
     parser.add_argument("--limit", type=int, default=None)
     args = parser.parse_args()
-    count = build(args.parquet.expanduser(), args.out, args.limit)
-    size_mb = args.out.stat().st_size / 1e6
-    print(f"done: {count:,} products, {size_mb:,.0f} MB -> {args.out}")
+    count = build(args.parquet.expanduser(), args.out.expanduser(), args.limit)
+    size_mb = args.out.expanduser().stat().st_size / 1e6
+    print(f"done: {count:,} products, {size_mb:,.0f} MB -> {args.out.expanduser()}")
 
 
 if __name__ == "__main__":

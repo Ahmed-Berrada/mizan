@@ -1,0 +1,26 @@
+# Mizan server on the home server. Published on 127.0.0.1 only; reach it from the phone
+# through `tailscale serve` (HTTPS, tailnet only). Settings come from apps/server/.env
+# (copy .env.example). Data and the food database live outside the repo.
+name: mizan
+
+services:
+  server:
+    build:
+      context: ../..
+      dockerfile: apps/server/Dockerfile
+    image: mizan-server:local
+    restart: unless-stopped
+    user: "${MIZAN_UID:-10001}:${MIZAN_GID:-10001}"
+    env_file: .env
+    ports:
+      - "127.0.0.1:${MIZAN_PORT:-8790}:8790"
+    volumes:
+      - "${MIZAN_DATA_HOST_DIR:?set MIZAN_DATA_HOST_DIR}:/data"
+      - "${MIZAN_FOODS_HOST_DIR:?set MIZAN_FOODS_HOST_DIR}:/foods:ro"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 128

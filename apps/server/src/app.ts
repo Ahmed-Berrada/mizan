@@ -1,0 +1,183 @@
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { secureHeaders } from 'hono/secure-headers';
+import { z } from 'zod';
+
+import { eventBatchSchema } from '@mizan/core';
+
+import type { FoodDb } from './foods';
+import { RateLimiter } from './ratelimit';
+import {
+  createDevice,
+  deviceForToken,
+  eventsSince,
+  insertEvents,
+  listDevices,
+  revokeDevice,
+  type Device,
+} from './userdb';
+import { MIN_PASSPHRASE, type UnlockResult, type Vault } from './vault';
+
+/** Header set by `tailscale serve` for requests from a tailnet user. */
+export const TAILSCALE_LOGIN_HEADER = 'tailscale-user-login';
+
+export interface AppDeps {
+  vault: Vault;
+  foods: FoodDb;
+  /** Lower-cased Tailscale logins allowed in. Empty = no identity check (local dev only). */
+  allowedLogins: string[];
+}
+
+type Env = { Variables: { device: Device; identity: string } };
+
+const passphraseSchema = z.object({ passphrase: z.string().min(MIN_PASSPHRASE).max(1024) });
+const pairSchema = passphraseSchema.extend({ name: z.string().trim().min(1).max(60) });
+const searchSchema = z.object({
+  q: z.string().trim().min(1).max(100),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+const sinceSchema = z.object({
+  since: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(1000).default(500),
+});
+
+const error = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 423 | 429, code: string) =>
+  c.json({ error: code }, status);
+
+function unlockFailure(c: Context, result: Exclude<UnlockResult, { ok: true }>) {
+  if (result.reason === 'locked_out') {
+    c.header('Retry-After', String(result.retryAfterSeconds));
+    return error(c, 429, 'locked_out');
+  }
+  if (result.reason === 'not_initialized') return error(c, 409, 'not_initialized');
+  return error(c, 401, 'wrong_passphrase');
+}
+
+async function readJson<T>(c: Context, schema: z.ZodType<T>): Promise<T | null> {
+  const body: unknown = await c.req.json().catch(() => undefined);
+  const parsed = schema.safeParse(body);
+  return parsed.success ? parsed.data : null;
+}
+
+export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
+  const app = new Hono<Env>();
+  const general = new RateLimiter(300, 60_000);
+  const sensitive = new RateLimiter(10, 60_000);
+
+  app.use('*', secureHeaders());
+  app.use(
+    '*',
+    bodyLimit({ maxSize: 256 * 1024, onError: (c) => error(c, 413, 'body_too_large') }),
+  );
+
+  // Liveness for the container healthcheck: no data, no identity needed.
+  app.get('/healthz', (c) => c.text('ok'));
+
+  // Layer 2a: only allowlisted Tailscale identities get in.
+  app.use('/api/*', async (c, next) => {
+    const login = (c.req.header(TAILSCALE_LOGIN_HEADER) ?? '').toLowerCase();
+    if (allowedLogins.length > 0 && !allowedLogins.includes(login)) return error(c, 403, 'forbidden');
+    c.set('identity', login || 'local');
+    const wait = general.hit(login || 'local');
+    if (wait > 0) {
+      c.header('Retry-After', String(wait));
+      return error(c, 429, 'rate_limited');
+    }
+    await next();
+  });
+
+  const sensitiveLimit: MiddlewareHandler<Env> = async (c, next) => {
+    const wait = sensitive.hit(c.get('identity'));
+    if (wait > 0) {
+      c.header('Retry-After', String(wait));
+      return error(c, 429, 'rate_limited');
+    }
+    await next();
+  };
+
+  // Layer 2b: every data route needs an unlocked vault and a valid device token.
+  const requireDevice: MiddlewareHandler<Env> = async (c, next) => {
+    if (!vault.unlocked) return error(c, 423, 'locked');
+    const auth = c.req.header('authorization') ?? '';
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const device = token ? deviceForToken(vault.database, token) : null;
+    if (!device) return error(c, 401, 'unauthorized');
+    c.set('device', device);
+    await next();
+  };
+
+  app.get('/api/status', (c) =>
+    c.json({ initialized: vault.initialized, unlocked: vault.unlocked, foods: foods.meta() }),
+  );
+
+  app.post('/api/init', sensitiveLimit, async (c) => {
+    if (vault.initialized) return error(c, 409, 'already_initialized');
+    const body = await readJson(c, passphraseSchema);
+    if (!body) return error(c, 400, 'invalid_body');
+    await vault.init(body.passphrase);
+    return c.json({ ok: true }, 201);
+  });
+
+  app.post('/api/unlock', sensitiveLimit, async (c) => {
+    const body = await readJson(c, passphraseSchema);
+    if (!body) return error(c, 400, 'invalid_body');
+    const result = await vault.unlock(body.passphrase);
+    return result.ok ? c.json({ ok: true }) : unlockFailure(c, result);
+  });
+
+  app.post('/api/devices', sensitiveLimit, async (c) => {
+    const body = await readJson(c, pairSchema);
+    if (!body) return error(c, 400, 'invalid_body');
+    const result = await vault.unlock(body.passphrase);
+    if (!result.ok) return unlockFailure(c, result);
+    const { device, token } = createDevice(vault.database, body.name);
+    return c.json({ device, token }, 201);
+  });
+
+  app.delete('/api/devices/:id', sensitiveLimit, async (c) => {
+    const body = await readJson(c, passphraseSchema);
+    if (!body) return error(c, 400, 'invalid_body');
+    const result = await vault.unlock(body.passphrase);
+    if (!result.ok) return unlockFailure(c, result);
+    return revokeDevice(vault.database, c.req.param('id')) ? c.json({ ok: true }) : error(c, 404, 'not_found');
+  });
+
+  app.get('/api/devices', requireDevice, (c) => c.json({ devices: listDevices(vault.database) }));
+
+  app.get('/api/me', requireDevice, (c) => c.json({ device: c.get('device') }));
+
+  app.get('/api/products/:code', requireDevice, (c) => {
+    const code = c.req.param('code');
+    if (!/^\d{6,14}$/.test(code)) return error(c, 400, 'invalid_code');
+    const product = foods.product(code);
+    return product ? c.json({ product }) : error(c, 404, 'not_found');
+  });
+
+  app.get('/api/search', requireDevice, (c) => {
+    const parsed = searchSchema.safeParse(c.req.query());
+    if (!parsed.success) return error(c, 400, 'invalid_query');
+    return c.json({ products: foods.search(parsed.data.q, parsed.data.limit) });
+  });
+
+  app.post('/api/events', requireDevice, async (c) => {
+    const body = await readJson(c, eventBatchSchema);
+    if (!body) return error(c, 400, 'invalid_body');
+    const added = insertEvents(vault.database, c.get('device').id, body.events);
+    return c.json({ received: body.events.length, added });
+  });
+
+  app.get('/api/events', requireDevice, (c) => {
+    const parsed = sinceSchema.safeParse(c.req.query());
+    if (!parsed.success) return error(c, 400, 'invalid_query');
+    const events = eventsSince(vault.database, parsed.data.since, parsed.data.limit);
+    return c.json({ events, next: events.at(-1)?.seq ?? parsed.data.since });
+  });
+
+  app.notFound((c) => error(c, 404, 'not_found'));
+  app.onError((err, c) => {
+    console.error(err);
+    return c.json({ error: 'internal' }, 500);
+  });
+
+  return app;
+}

@@ -1,0 +1,75 @@
+import Database from 'better-sqlite3-multiple-ciphers';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { createApp } from '../src/app';
+import { FoodDb } from '../src/foods';
+import { Vault } from '../src/vault';
+
+export const PASS = 'correct horse battery staple';
+export const LOGIN = 'me@example.com';
+
+/** A tiny food database with the same schema as the pipeline output. */
+export function makeFoodsDb(dir: string): string {
+  const path = join(dir, 'foods.sqlite');
+  const db = new Database(path);
+  db.exec(`
+    CREATE TABLE products (
+      code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, brand TEXT, quantity TEXT, serving_size TEXT,
+      serving_g REAL, kcal REAL, protein REAL, carbs REAL, sugars REAL, fat REAL, sat_fat REAL,
+      fiber REAL, salt REAL, fvl REAL, nutriscore_grade TEXT, nutriscore_score INTEGER, nova INTEGER,
+      additives TEXT, category TEXT, categories TEXT, stores TEXT, countries TEXT, img_key TEXT,
+      img_rev INTEGER, popularity INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE VIRTUAL TABLE products_fts USING fts5(name, brand, content='products', content_rowid='rowid',
+      tokenize='unicode61 remove_diacritics 2', prefix='2 3');
+  `);
+  const insert = db.prepare(`INSERT INTO products (code, name, brand, kcal, protein, nutriscore_grade,
+    nutriscore_score, nova, additives, category, stores, img_key, img_rev, popularity)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  insert.run('3017620422003', 'Nutella', 'Ferrero', 539, 6.3, 'e', 26, 4, 'e322', 'cocoa-and-hazelnuts-spreads', 'carrefour auchan', 'front_fr', 12, 5000);
+  insert.run('3033490004743', 'Skyr nature', 'Danone', 57, 10, 'a', -4, 1, null, 'skyrs', 'lidl', null, null, 900);
+  insert.run('2000000000001', 'Skyr à la fraise', 'Milbona', 80, 9, 'b', 1, 3, 'e412', 'skyrs', 'lidl', null, null, 300);
+  db.exec(`INSERT INTO products_fts (rowid, name, brand) SELECT rowid, name, brand FROM products;
+    INSERT INTO meta VALUES ('product_count', '3'), ('built_at', '2026-11-29T20:00:00+00:00');`);
+  db.close();
+  return path;
+}
+
+export function setup(allowedLogins: string[] = [LOGIN]) {
+  const dir = mkdtempSync(join(tmpdir(), 'mizan-test-'));
+  const foods = new FoodDb(makeFoodsDb(dir));
+  let clock = 1_000_000;
+  const vault = new Vault({ dataDir: join(dir, 'data'), memoryKib: 1024, now: () => clock });
+  const app = createApp({ vault, foods, allowedLogins });
+
+  const request = (path: string, init: RequestInit & { token?: string; login?: string | null } = {}) => {
+    const headers = new Headers(init.headers);
+    const login = init.login === undefined ? LOGIN : init.login;
+    if (login) headers.set('tailscale-user-login', login);
+    if (init.token) headers.set('authorization', `Bearer ${init.token}`);
+    if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
+    return app.request(path, { ...init, headers });
+  };
+  const json = (path: string, method: string, body: unknown, extra: { token?: string; login?: string | null } = {}) =>
+    request(path, { method, body: JSON.stringify(body), ...extra });
+
+  /** Init the vault and pair one device; returns its token. */
+  const pair = async (): Promise<string> => {
+    await json('/api/init', 'POST', { passphrase: PASS });
+    const res = await json('/api/devices', 'POST', { passphrase: PASS, name: 'phone' });
+    return ((await res.json()) as { token: string }).token;
+  };
+
+  return {
+    dir,
+    vault,
+    request,
+    json,
+    pair,
+    advance: (ms: number) => {
+      clock += ms;
+    },
+  };
+}

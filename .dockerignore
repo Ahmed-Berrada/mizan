@@ -1,0 +1,9 @@
+**/node_modules
+**/.expo
+.git
+pipeline
+apps/mobile
+docs
+**/.env
+**/*.sqlite
+**/data

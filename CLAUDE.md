@@ -2,26 +2,22 @@
 
 Personal nutrition + training app with a built-in product scanner (MacroFactor + Hevy + Yuka in one), for iOS and Android. Not commercial: built for Ahmed's own use, for learning, and as a GitHub portfolio piece.
 
-## Machine context (read first)
-This project lives on Ahmed's home-lab server (HP ProBook 450 G7, Ubuntu 24.04).
-- **Machine state:** `~/setup/MACHINE.md`. **Any change outside this repo** must be appended to `~/setup/CHANGELOG.md` as `- YYYY-MM-DD HH:MM <what changed>: <why> (undo: <how>)`.
-- Toolchain: Node LTS via fnm + pnpm, Python via uv, gh. Use `pnpm` and `uv`.
-- No Mac: iOS builds go through EAS cloud builds; day-to-day dev uses a dev build or Expo Go.
-- Large data (Open Food Facts dump, built packs) lives in `~/.cache/mizan/` (raw dump in `raw/`, built packs in `out/`), never in git and never elsewhere in `~/Projects` (nightly backups).
+## Local notes
+Machine-specific context (server, paths, network) lives in `CLAUDE.local.md`, which is gitignored. Read it first when it exists.
 
 ## Rules
 - **Never write secrets** into code, docs, commits or logs. `.env` is gitignored; commit only `.env.example`.
-- Remote is a **private** GitHub repo for now. It is meant to become public (portfolio), but only when Ahmed says so.
+- The repo is **public** (portfolio). Never commit hostnames, tailnet names, IPs, tokens, personal data or anything from `CLAUDE.local.md`.
 - Small conventional commits (`feat:`, `fix:`, `chore:`, `docs:`), pushed straight to `main` after each milestone checklist item. Keep CI green.
 - Run `pnpm check` (lint, typecheck, tests, knip) and, for the pipeline, `uv run pytest && uv run ruff check .` before committing.
 - Sole author: Ahmed BERRADA. No AI attribution in commits, PRs or code.
 
 ## Architecture in one paragraph
-Local-first: all user data in on-device SQLite, no backend. Food data comes from an offline pack (`foods.sqlite`, built by `pipeline/` from the Open Food Facts dump, downloaded by the app once) with the live OFF API as a fallback for missing barcodes. All logic (scores, recommendations, calorie estimate, progression) lives in `src/core/` as pure, tested TypeScript; screens in `src/app/` (Expo Router) only render. See `docs/ARCHITECTURE.md` and `docs/SCORING.md`.
+The home server is the source of truth (ADR 0002): `apps/server` (TypeScript, Docker, 127.0.0.1, tailnet-only via `tailscale serve`) holds the read-only food DB built by `pipeline/` and my database. `apps/mobile` (Expo) is a thin client with an offline outbox and product cache. All logic (scores, data-quality rules, recommendations, calorie estimate, progression) lives in `packages/core` as pure, tested TypeScript shared by both. The monorepo split lands in M1; until then the app is at the repo root. See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DATA-QUALITY.md`.
 
 ## Docs workflow
 - `docs/PLAN.md`: milestones and checklist; tick items as they land.
-- `docs/ARCHITECTURE.md`, `docs/DATA.md`, `docs/SCORING.md`: how it works.
+- `docs/ARCHITECTURE.md`, `docs/DATA.md`, `docs/DATA-QUALITY.md`, `docs/SCORING.md`, `docs/SECURITY.md`: how it works.
 - `docs/adr/NNNN-title.md`: one ADR per significant decision.
 - `docs/LOG.md`: dated session log, one short entry per working session.
 

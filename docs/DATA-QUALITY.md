@@ -1,0 +1,36 @@
+# Data quality and bias
+
+Mizan only gives advice if the data behind it deserves trust. There are three kinds of problem, each handled differently.
+
+## 1. Bad product data (Open Food Facts is crowdsourced)
+Measured on the 2026-11-29 pack (3.43M products with calories):
+
+| Check | Products | Share |
+|---|---|---|
+| Energy ≠ 4·protein + 4·carbs + 9·fat + 2·fibre (±20 %, >40 kcal off) | 138,758 | 4.05 % |
+| Macros + salt add up to more than 100 g per 100 g | 75,459 | 2.20 % |
+| Above 900 kcal per 100 g (above pure fat) | 18,953 | 0.55 % |
+| Calories at zero macros | 13,587 | 0.40 % |
+| Calories look like kJ (≈ 4.184 × expected) | 10,188 | 0.30 % |
+| Sugars > carbohydrates | 2,940 | 0.09 % |
+| Saturated fat > fat | 1,786 | 0.05 % |
+
+Plan:
+- Rule checks in `packages/core/quality/` give each product a **confidence** (high, medium, low) plus the list of issues. The energy check allows for alcohol (7 kcal/g) and polyols before flagging.
+- Open Food Facts' own `data_quality_errors_tags` are added to the pack and combined with these rules.
+- Low-confidence products are labelled as such, are never used as recommended alternatives, and their score shows as uncertain.
+- Data is only fixed automatically when the fix is unambiguous (for example kJ entered as kcal), and the original value is always kept and the fix shown.
+- My own corrections are stored on the server and take priority over the pack.
+- A hand-checked **gold set** of about 50 products I really buy tests the whole chain.
+
+## 2. Bad personal data (my own logging)
+- **Incomplete days:** days with few entries, or intake far below the current estimate, are flagged and left out of the calorie estimate instead of being read as "ate little". MacroFactor does the same.
+- **Weight outliers:** a robust filter (Hampel) flags water spikes and typos, and the trend uses the robust series.
+- **Gaps are missing, never zero.**
+- **Logging bias:** weekday/weekend logging completeness is measured and shown, because under-logging weekends skews every estimate.
+
+## 3. Bias
+- **Coverage:** France is 25 % of products and the US 22 %; 61 % of French products have no Nutri-Score. Missing parts of the score are shown as unknown, and the score carries its confidence. They're never treated as neutral.
+- **Popularity and completeness:** well-documented products shouldn't win just because they're documented. Completeness affects confidence, not the health score.
+- **Known limits of the score:** the gaps Nutri-Score itself acknowledges (olive oil, cheese, sweeteners, the 2023 changes) are listed in [SCORING.md](SCORING.md).
+- **My own history:** models trained on my habits would reinforce them. So my data personalises *convenience* (portions, quick-add, which of several good options I'd actually accept), while *health ranking* always comes from the transparent score.

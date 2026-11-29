@@ -50,3 +50,6 @@ pipeline/out/
 *.sqlite
 *.sqlite.zst
 *.parquet
+
+# --- local agent notes ---
+CLAUDE.local.md

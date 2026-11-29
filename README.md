@@ -13,8 +13,8 @@
 ## How it works
 - `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).
 - The server (in progress) serves it, along with my history, to the phone over Tailscale ([ADR 0002](docs/adr/0002-home-server-over-tailscale.md), [SECURITY.md](docs/SECURITY.md)).
-- `src/core/` holds all the logic as pure, tested TypeScript: scores, recommendations, the calorie estimate and progression.
-- `src/app/` is the Expo Router UI.
+- `packages/core/` holds all the logic as pure, tested TypeScript shared by server and phone: scores, data-quality rules, recommendations, the calorie estimate and progression.
+- `apps/server/` is the API; `apps/mobile/` is the Expo Router app.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the scoring method in [docs/SCORING.md](docs/SCORING.md).
 
@@ -22,7 +22,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the scoring method in [docs
 ```bash
 pnpm install
 pnpm check        # lint, typecheck, tests, dead code
-pnpm start        # dev server (use a development build)
+pnpm --filter @mizan/mobile start   # phone app (development build)
 
 cd pipeline && uv sync --dev && uv run pytest
 ```

@@ -19,10 +19,9 @@ jobs:
           node-version: lts/*
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test --ci
-      - run: pnpm lint:dead
+      - run: pnpm check
+        env:
+          CI: true
 
   pipeline:
     runs-on: ubuntu-latest

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { isValidBarcode, offImageFolder, offImageUrl } from './barcode';
 
 describe('isValidBarcode', () => {

@@ -13,7 +13,7 @@ Machine-specific context (server, paths, network) lives in `CLAUDE.local.md`, wh
 - Sole author: Ahmed BERRADA. No AI attribution in commits, PRs or code.
 
 ## Architecture in one paragraph
-The home server is the source of truth (ADR 0002): `apps/server` (TypeScript, Docker, 127.0.0.1, tailnet-only via `tailscale serve`) holds the read-only food DB built by `pipeline/` and my database. `apps/mobile` (Expo) is a thin client with an offline outbox and product cache. All logic (scores, data-quality rules, recommendations, calorie estimate, progression) lives in `packages/core` as pure, tested TypeScript shared by both. The monorepo split lands in M1; until then the app is at the repo root. See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DATA-QUALITY.md`.
+The home server is the source of truth (ADR 0002): `apps/server` (TypeScript, Docker, 127.0.0.1, tailnet-only via `tailscale serve`) holds the read-only food DB built by `pipeline/` and my database. `apps/mobile` (Expo) is a thin client with an offline outbox and product cache. All logic (scores, data-quality rules, recommendations, calorie estimate, progression) lives in `packages/core` as pure, tested TypeScript shared by both. See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DATA-QUALITY.md`.
 
 ## Docs workflow
 - `docs/PLAN.md`: milestones and checklist; tick items as they land.
@@ -23,7 +23,7 @@ The home server is the source of truth (ADR 0002): `apps/server` (TypeScript, Do
 
 ## Commands
 - Install: `pnpm install` · pipeline: `cd pipeline && uv sync --dev`
-- Dev: `pnpm start` (needs a dev build for native modules)
+- Dev: `pnpm --filter @mizan/mobile start` · server: `pnpm --filter @mizan/server dev`
 - All checks: `pnpm check` (`lint`, `typecheck`, `test`, `lint:dead`)
 - Food pack: `cd pipeline && uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet --out ~/.cache/mizan/out/foods.sqlite`
-- Additives table: `uv run python -m mizan_pipeline.additives <additives.json> ../src/core/data/additives.json`
+- Additives table: `uv run python -m mizan_pipeline.additives <additives.json> ../packages/core/src/data/additives.json`

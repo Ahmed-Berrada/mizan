@@ -13,7 +13,7 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Repo public, machine-specific notes kept out of git
 
 ## M1 · Server foundation
-- [ ] pnpm monorepo: `apps/mobile`, `apps/server`, `packages/core`, `pipeline/`
+- [x] pnpm monorepo: `apps/mobile`, `apps/server`, `packages/core`, `pipeline/`
 - [ ] Server skeleton (TypeScript): health, product by barcode, search; food DB read-only
 - [ ] User DB schema + migrations (events: scans, entries, weights, sets)
 - [ ] Auth: Tailscale identity allowlist + per-device hashed tokens, pairing flow, revoke

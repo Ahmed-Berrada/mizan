@@ -1,28 +1,34 @@
 # Architecture
 
 ```
-Open Food Facts dump (parquet, ~7.7 GB)
-        │  pipeline/ (Python, DuckDB)
-        ▼
-foods.sqlite  ── GitHub Release asset (zstd) ──►  phone: downloaded once, opened read-only
-                                                     │
-            live OFF API (missing barcodes) ────────►├─ src/data/   lookups, cache, user DB (Drizzle)
-                                                     ├─ src/core/   pure TS: scores, recommendations,
-                                                     │              calorie estimate, progression
-                                                     └─ src/app/    Expo Router screens (render only)
+Open Food Facts dump ──► pipeline/ (Python, DuckDB) ──► foods.sqlite (read-only)
+                                                             │
+                     home server (Docker, 127.0.0.1)         ▼
+                     ┌────────────────────────────────────────────┐
+                     │ apps/server (TypeScript)                   │
+                     │   food lookup/search · quality · scores     │
+                     │   recommendations · my DB (events, stats)   │
+                     └───────────────▲────────────────────────────┘
+                                     │ HTTPS, tailnet only (tailscale serve)
+                     ┌───────────────┴────────────────────────────┐
+                     │ apps/mobile (Expo)                          │
+                     │   camera scan · UI · small SQLite:          │
+                     │   offline outbox + product cache            │
+                     └────────────────────────────────────────────┘
+        packages/core: pure TS shared by both (scores, quality, algorithms)
 ```
 
 ## Components
-- **pipeline/**: builds the food pack. `normalize.py` holds pure cleaning helpers (names, stores, house brands, additives, images) with tests; `build.py` streams the dump through DuckDB into SQLite and builds an FTS5 index; `additives.py` extracts the additive risk table into `src/core/data/additives.json`.
-- **src/core/**: everything worth testing. No React, no I/O.
-- **src/data/**: food pack access, Open Food Facts client, user database.
-- **src/app/**: screens.
+- **pipeline/**: builds the food database from the Open Food Facts dump. `normalize.py` holds tested cleaning helpers (names, stores, house brands, additives, images); `build.py` streams the dump through DuckDB into SQLite with FTS5; `additives.py` produces the additive risk table.
+- **packages/core/**: everything worth testing, with no I/O: health score, data-quality rules, recommendations ranking, expenditure estimate, progression.
+- **apps/server/**: API, auth, my database, food database access. Runs as a hardened container.
+- **apps/mobile/**: Expo Router screens, camera, offline outbox and cache.
+
+## Sync
+The phone writes events (scan, food entry, weight, set…) with client-generated IDs to its outbox, then pushes them when the server is reachable. The server applies them idempotently and is the source of truth. Edits and deletes are events too, so history is never lost.
 
 ## Key decisions
-- [0001 Local-first with an offline food pack](adr/0001-local-first-offline-food-pack.md)
+- [0001 Local-first with an offline food pack](adr/0001-local-first-offline-food-pack.md) (superseded)
+- [0002 Home server over Tailscale, thin phone client](adr/0002-home-server-over-tailscale.md)
 
-## Data stores on the phone
-| Database | Content | Writable |
-|---|---|---|
-| `foods.sqlite` | ~4.5M products from Open Food Facts | no (replaced on pack update) |
-| `mizan.sqlite` | my logs, weights, workouts, scan history, cached API products | yes |
+See also [SECURITY.md](SECURITY.md), [DATA-QUALITY.md](DATA-QUALITY.md), [DATA.md](DATA.md), [SCORING.md](SCORING.md).

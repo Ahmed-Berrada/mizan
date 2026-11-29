@@ -5,12 +5,14 @@
 - **Scanner:** scan any barcode and get a transparent 0–100 health score (nutrition, additives, processing). Every point taken off says why, with its source. Better alternatives come from the same category, and you can filter them by store: Lidl, Aldi, Carrefour, Auchan, Leclerc, U and more.
 - **Nutrition:** fast food logging from about 4.5M products plus generic foods, with macro targets that adapt to your real weight trend.
 - **Training:** routines, sets/reps/RIR, PRs, progression suggestions, volume per muscle.
-- **Offline and private:** the whole food database lives on the phone. No account, no server, no tracking.
+- **Self-hosted and private:** runs on my own home server, reachable only over my private Tailscale network. The phone stays light and works offline. No third-party account, no tracking.
+- **Trustworthy data:** bad product data is detected and flagged (about 5 % of Open Food Facts entries have impossible values), and every score shows its confidence. See [docs/DATA-QUALITY.md](docs/DATA-QUALITY.md).
 
 > Status: early development. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 - `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).
+- The server (in progress) serves it, along with my history, to the phone over Tailscale ([ADR 0002](docs/adr/0002-home-server-over-tailscale.md), [SECURITY.md](docs/SECURITY.md)).
 - `src/core/` holds all the logic as pure, tested TypeScript: scores, recommendations, the calorie estimate and progression.
 - `src/app/` is the Expo Router UI.
 

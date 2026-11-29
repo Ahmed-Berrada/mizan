@@ -1,7 +1,7 @@
 # 0001. Local-first with an offline food pack
 
 - Date: 2026-11-29
-- Status: accepted
+- Status: superseded by [0002](0002-home-server-over-tailscale.md)
 
 ## Context
 Mizan is personal and non-commercial, so there is no budget for a server. Scanning in a supermarket must be instant even with poor signal. I want every product: generic foods and everything sold at Lidl, Aldi, Carrefour, Auchan, Leclerc, U and the rest, worldwide.

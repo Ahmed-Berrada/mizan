@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const schema = z.object({
-  MIZAN_PORT: z.coerce.number().int().min(1).max(65535).default(8790),
+  MIZAN_PORT: z.coerce.number().int().min(1).max(65535).default(8795),
   MIZAN_DATA_DIR: z.string().min(1).default('./data'),
   MIZAN_FOODS_DB: z.string().min(1).default('./data/foods.sqlite'),
   /** Comma-separated Tailscale logins allowed in. Empty disables the check (local dev only). */

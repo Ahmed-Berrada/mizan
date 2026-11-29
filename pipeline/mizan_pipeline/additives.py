@@ -2,7 +2,8 @@
 
 Usage:
     curl -s https://static.openfoodfacts.org/data/taxonomies/additives.json -o additives.json
-    uv run python -m mizan_pipeline.additives additives.json ../packages/core/src/data/additives.json
+    uv run python -m mizan_pipeline.additives additives.json \
+        ../packages/core/src/data/additives.json
 """
 
 from __future__ import annotations

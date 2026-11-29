@@ -15,7 +15,8 @@ WORKDIR /app
 COPY --from=deps /app ./
 COPY packages/core/src packages/core/src
 COPY apps/server/src apps/server/src
+WORKDIR /app/apps/server
 USER 10001:10001
-EXPOSE 8790
-HEALTHCHECK --interval=60s --timeout=5s CMD node -e "fetch('http://127.0.0.1:8790/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
-CMD ["node", "--import", "tsx", "apps/server/src/main.ts"]
+EXPOSE 8795
+HEALTHCHECK --interval=60s --timeout=5s CMD node -e "fetch('http://127.0.0.1:8795/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+CMD ["node", "--import", "tsx", "src/main.ts"]

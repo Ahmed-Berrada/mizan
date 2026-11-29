@@ -20,7 +20,8 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Auth: Tailscale identity allowlist + per-device hashed tokens, pairing flow, revoke
 - [x] Hardening: Zod everywhere, limits, rate limiting; Docker non-root, read-only, no caps
 - [x] Encrypted snapshots every 6 h, restore tested
-- [ ] Deploy: container up, `tailscale serve` on its own HTTPS port, snapshots in the nightly backup
+- [x] Deploy: container up, `tailscale serve` on its own HTTPS port, snapshots in the nightly backup
+- [ ] Ahmed: create the vault with his passphrase, pair a device
 - [x] Encryption at rest: SQLCipher, key from passphrase via Argon2id, locked after each restart (same model as the Hikaya hub)
 - [x] Security tests (auth bypass, revoked tokens, lockout, oversized and malformed input, FTS injection, encrypted file)
 

@@ -13,7 +13,7 @@ services:
     user: "${MIZAN_UID:-10001}:${MIZAN_GID:-10001}"
     env_file: .env
     ports:
-      - "127.0.0.1:${MIZAN_PORT:-8790}:8790"
+      - "127.0.0.1:${MIZAN_PORT:-8795}:8795"
     volumes:
       - "${MIZAN_DATA_HOST_DIR:?set MIZAN_DATA_HOST_DIR}:/data"
       - "${MIZAN_FOODS_HOST_DIR:?set MIZAN_FOODS_HOST_DIR}:/foods:ro"

@@ -6,3 +6,8 @@
 - Full pack built: 4,527,038 products, 1.18 GB SQLite (389 MB zstd -12), 8 min. Coverage: 3.43M with calories, 1.36M Nutri-Score, 1.11M NOVA, 3.24M photos, 260k linked to a store (Lidl 63k, Carrefour 46k, Aldi 34k, U 29k, Auchan 22k, Leclerc 21k…).
 - Next: publish the pack, then M1 (scanner + health score).
 - Decision: the home server becomes the source of truth, tailnet-only (ADR 0002); the phone becomes a thin offline-capable client. Measured bad product data (4 % energy mismatch, 2.2 % macros over 100 g…) → DATA-QUALITY.md. Plan rewritten (M1 server → M9 learning from my data), with a one-week real-use gate per milestone.
+
+## 2026-11-30
+- M1: monorepo; server (Hono) with SQLCipher vault (Argon2id key, locked after restart, doubling lockout), device pairing with hashed tokens, Tailscale identity allowlist, food lookup + FTS search over 4.53M products (lookup 0.07 ms, search 70–500 ms), idempotent event sync, Zod validation, body/rate limits, encrypted snapshots with a tested restore. 22 server tests + 7 core tests.
+- Deployed as a hardened container, tailnet-only HTTPS, snapshots in the nightly backup.
+- Seen: search ranking favours junk entries (no brand), to fix in M3.

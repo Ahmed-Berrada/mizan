@@ -11,7 +11,7 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Food pipeline: full Open Food Facts dump → SQLite (4.53M products, stores, Nutri-Score, NOVA, additives, FTS5)
 - [x] Additive risk table (EFSA overexposure risk)
 - [x] Machine-specific notes kept out of git
-- [ ] Repo public (Ahmed flips it)
+- [x] Repo public, secret scanning and push protection on
 
 ## M1 · Server foundation
 - [x] pnpm monorepo: `apps/mobile`, `apps/server`, `packages/core`, `pipeline/`

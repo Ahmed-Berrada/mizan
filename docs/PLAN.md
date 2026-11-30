@@ -78,7 +78,8 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 ## M10 · Installable and safe
 - [x] Biometric app lock (Face ID / fingerprint, re-locks after 1 min in background)
 - [x] Android: no cloud backup of app data, unneeded permissions blocked
-- [ ] Release APK built on the home server, signed with a key kept outside the repo
+- [x] Release APK built on the home server, signed with a key kept outside the repo (v2 signature, not debuggable, only the permissions it needs)
+- [x] End-to-end test of the APK on an Android 16 emulator: pairing over Tailscale HTTPS, product page, journal, weigh-in, Health Connect permissions, sync to the server
 - [x] APK download page on the server, tailnet only (`/download`)
 - [ ] iOS build via EAS (needs Ahmed's Apple developer account; config and steps in docs/INSTALL.md)
 - [x] Security review of the whole app; all medium findings fixed (docs/SECURITY.md)

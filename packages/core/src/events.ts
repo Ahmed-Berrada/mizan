@@ -144,6 +144,12 @@ export type Routine = z.infer<typeof routineSchema>;
 const routine = z.object({ type: z.literal('routine'), payload: routineSchema });
 const routineDelete = z.object({ type: z.literal('routine_delete'), payload: z.object({ routineId: z.uuid() }) });
 
+/** I opened a suggested alternative: data for learning which swaps I actually accept. */
+const alternativeOpened = z.object({
+  type: z.literal('alternative_opened'),
+  payload: z.object({ from: barcode, to: barcode, store: z.string().max(30).nullable() }),
+});
+
 export const eventSchema = z
   .object({
     id: z.uuid(),
@@ -164,6 +170,7 @@ export const eventSchema = z
       workoutFinish,
       routine,
       routineDelete,
+      alternativeOpened,
     ]));
 
 export type MizanEvent = z.infer<typeof eventSchema>;

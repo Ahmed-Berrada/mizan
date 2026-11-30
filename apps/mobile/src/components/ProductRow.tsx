@@ -9,14 +9,19 @@ interface Props {
   product: Pick<Product, 'code' | 'name' | 'brand'>;
   health: { score: number | null; label: ScoreLabel | null; confidence?: Confidence } | null;
   detail?: string;
+  /** Called before opening the product (e.g. to record a swap). */
+  onOpen?: () => void;
 }
 
-export function ProductRow({ product, health, detail }: Props) {
+export function ProductRow({ product, health, detail, onOpen }: Props) {
   const p = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/product/[code]', params: { code: product.code } })}
+      onPress={() => {
+        onOpen?.();
+        router.push({ pathname: '/product/[code]', params: { code: product.code } });
+      }}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, paddingVertical: space.sm, borderBottomWidth: 0.5, borderBottomColor: p.border })}
     >
       <Row>

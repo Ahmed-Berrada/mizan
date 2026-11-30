@@ -1,5 +1,6 @@
 import {
   addDays,
+  computeHabits,
   currentTargets,
   estimateExpenditure,
   initialExpenditure,
@@ -9,6 +10,7 @@ import {
   trendSeries,
   weeklyCheckIn,
   weighIns,
+  type Habits,
 } from '@mizan/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -37,7 +39,8 @@ export default function Progress() {
     const checkIn =
       estimate.kcal && goal && trendKg ? weeklyCheckIn({ expenditure: estimate.kcal, ratePerWeekKg: goal.ratePerWeekKg, trendKg, current: targets }) : null;
     const weekAgo = series.find((p) => p.date === addDays(today, -7))?.trend ?? null;
-    return { series: series.slice(-90), trendKg, weekAgo, profile, goal, targets, estimate, checkIn };
+    const habits = computeHabits(events, today, 28, estimate.kcal);
+    return { series: series.slice(-90), trendKg, weekAgo, profile, goal, targets, estimate, checkIn, habits };
   }, [events, today]);
 
   const value = Number(kg.replace(',', '.'));
@@ -113,6 +116,31 @@ export default function Progress() {
           </Card>
         </Section>
       ) : null}
+      {model.habits.loggedDays >= 3 ? <HabitsCard habits={model.habits} /> : null}
     </Screen>
+  );
+}
+
+const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
+
+function HabitsCard({ habits: h }: { habits: Habits }) {
+  const gap = h.completeness.weekdays !== null && h.completeness.weekends !== null && h.completeness.weekdays - h.completeness.weekends >= 0.3;
+  return (
+    <Section title={`Habits, last ${h.days} days`}>
+      <Card>
+        <Body>Ultra-processed: {pct(h.ultraProcessedShare)} of calories</Body>
+        <Body muted>Based on {pct(h.novaCoverage)} of calories with a known processing level.</Body>
+        <Body>Average health score eaten: {h.averageScore ?? '—'}</Body>
+        <Body muted>Based on {pct(h.scoreCoverage)} of calories with a score.</Body>
+        <Body>
+          Protein per meal: {h.averageProteinPerMeal ?? '—'} g · {pct(h.proteinMealsShare)} of meals with 25 g+
+        </Body>
+        <Body>After 21:00: {pct(h.lateShare)} of calories</Body>
+        <Body>
+          Fully logged days: {pct(h.completeness.weekdays)} on weekdays, {pct(h.completeness.weekends)} at weekends
+        </Body>
+        {gap ? <Body muted>Weekends are logged less, so they weigh less in your estimates. Logging them makes every number more honest.</Body> : null}
+      </Card>
+    </Section>
   );
 }

@@ -1,4 +1,4 @@
-import { entryTotals, localDate, mealForTime, MEALS, type Meal } from '@mizan/core';
+import { entryTotals, learnedPortions, localDate, mealForTime, MEALS, type Meal } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, Text } from 'react-native';
 
 import { Body, Button, Card, Field, Row, Screen, Title } from '@/components/ui';
 import { defaultGrams, toLoggedFood } from '@/lib/food';
-import { useRecord } from '@/lib/useEvents';
+import { useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
 import { usePalette } from '@/lib/theme';
 
@@ -37,6 +37,8 @@ export default function LogProduct() {
   const [typed, setGrams] = useState<string | null>(null);
   const [meal, setMeal] = useState<Meal>(params.meal ?? mealForTime(new Date()));
   const food = useMemo(() => (data?.data ? toLoggedFood(data.data) : null), [data]);
+  const { data: logEvents = [] } = useEvents(['food_entry', 'food_entry_delete']);
+  const learned = useMemo(() => learnedPortions(logEvents).get(params.code), [logEvents, params.code]);
 
 
   if (isLoading) return <Screen><ActivityIndicator /></Screen>;
@@ -48,7 +50,8 @@ export default function LogProduct() {
     );
   }
 
-  const grams = typed ?? String(defaultGrams(data?.data?.product.servingG ?? null));
+  // My usual amount first, then the product's serving, then 100 g.
+  const grams = typed ?? String(learned ?? defaultGrams(data?.data?.product.servingG ?? null));
   const amount = Number(grams.replace(',', '.'));
   const valid = amount > 0 && amount <= 5000;
   const totals = valid ? entryTotals({ grams: amount, food }) : null;

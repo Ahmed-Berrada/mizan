@@ -8,7 +8,7 @@
 - **Self-hosted and private:** runs on my own home server, reachable only over my private Tailscale network. The phone stays light and works offline. No third-party account, no tracking.
 - **Trustworthy data:** bad product data is detected and flagged (about 5 % of Open Food Facts entries have impossible values), and every score shows its confidence. See [docs/DATA-QUALITY.md](docs/DATA-QUALITY.md).
 
-> Status: early development. See [docs/PLAN.md](docs/PLAN.md).
+> Status: all milestones built (scanner, recommendations, food journal, adaptive calories, training, habits); now in real-world testing. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 - `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).

@@ -16,6 +16,7 @@ from pathlib import Path
 import duckdb
 
 from mizan_pipeline.normalize import additive_codes, front_image, pick_text, slugify, stores_for
+from mizan_pipeline.stats import add_stats
 
 NUTRIENTS = {
     "kcal": "energy-kcal",
@@ -157,6 +158,10 @@ def build(parquet: Path, out: Path, limit: int | None = None) -> int:
         ],
     )
     db.commit()
+    db.close()
+    print("category statistics...", flush=True)
+    add_stats(out)
+    db = sqlite3.connect(out)
     db.execute("VACUUM")
     db.close()
     return count

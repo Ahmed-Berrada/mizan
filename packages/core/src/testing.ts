@@ -6,7 +6,7 @@ export function makeProduct(overrides: Partial<Omit<Product, 'per100g'>> & { per
   return {
     code: '3000000000000',
     name: 'Test product',
-    brand: null,
+    brand: 'Brand',
     quantity: null,
     servingSize: null,
     servingG: null,

@@ -1,0 +1,92 @@
+import type { Product } from './product';
+import type { CategoryStats } from './quality';
+import { healthScore, type HealthScore } from './score';
+
+/**
+ * Better alternatives to a product, from candidates in the same category.
+ * Health comes first (transparent score); macro similarity only breaks ties, so a swap
+ * stays realistic (a yoghurt for a yoghurt, not for water).
+ */
+export interface RankedAlternative {
+  product: Product;
+  health: HealthScore;
+  similarity: number;
+  reasons: string[];
+}
+
+export interface AlternativeOptions {
+  /** Only products sold at this canonical store (e.g. 'lidl'). */
+  store?: string;
+  /** Minimum score improvement worth suggesting. */
+  minGain?: number;
+  limit?: number;
+  /** Category statistics, to catch implausible candidates. */
+  stats?: CategoryStats;
+}
+
+/** 0–1, 1 = same macro profile. Distance over kcal/100 and protein, carbs, fat /10 (per 100 g). */
+export function macroSimilarity(a: Product, b: Product): number {
+  const v = (p: Product) => [
+    (p.per100g.kcal ?? 0) / 100,
+    (p.per100g.protein ?? 0) / 10,
+    (p.per100g.carbs ?? 0) / 10,
+    (p.per100g.fat ?? 0) / 10,
+  ];
+  const [x, y] = [v(a), v(b)];
+  const d = Math.sqrt(x.reduce((s, xi, i) => s + (xi - (y[i] ?? 0)) ** 2, 0));
+  return 1 / (1 + d);
+}
+
+function reasonsFor(target: Product, targetScore: number, alt: Product, altHealth: HealthScore, store?: string): string[] {
+  const out = [`+${(altHealth.score ?? 0) - targetScore} points`];
+  const t = target.per100g;
+  const a = alt.per100g;
+  const less = (tv: number | null, av: number | null, what: string, min: number) => {
+    if (tv !== null && av !== null && tv - av >= min) out.push(`less ${what}`);
+  };
+  less(t.sugars, a.sugars, 'sugar', 3);
+  less(t.satFat, a.satFat, 'saturated fat', 1);
+  less(t.salt, a.salt, 'salt', 0.3);
+  if (t.protein !== null && a.protein !== null && a.protein - t.protein >= 3) out.push('more protein');
+  if (target.nova === 4 && alt.nova !== null && alt.nova < 4) out.push('not ultra-processed');
+  if (target.additives.length > alt.additives.length) out.push('fewer additives');
+  if (store && alt.stores.includes(store)) out.push(`at ${store}`);
+  return out;
+}
+
+export function rankAlternatives(target: Product, candidates: Product[], options: AlternativeOptions = {}): RankedAlternative[] {
+  const { store, minGain = 5, limit = 10, stats } = options;
+  const targetScore = healthScore(target, stats).score;
+  if (targetScore === null) return [];
+
+  const seen = new Set<string>([target.code]);
+  const ranked: (RankedAlternative & { rank: number })[] = [];
+  for (const product of candidates) {
+    if (seen.has(product.code)) continue;
+    seen.add(product.code);
+    if (store && !product.stores.includes(store)) continue;
+    // Suggestions must be real, findable products with trustworthy data.
+    if (!product.brand) continue;
+    const health = healthScore(product, stats);
+    if (health.score === null || health.confidence === 'low') continue;
+    const unusual = health.quality.issues.some((i) => i.code === 'category_outlier');
+    if (unusual && product.popularity < 5) continue;
+    if (health.score - targetScore < minGain) continue;
+    const similarity = macroSimilarity(target, product);
+    ranked.push({
+      product,
+      health,
+      similarity,
+      reasons: reasonsFor(target, targetScore, product, health, store),
+      rank:
+        health.score * 0.7 +
+        similarity * 30 +
+        (health.confidence === 'high' ? 3 : 0) +
+        Math.min(Math.log10(1 + product.popularity) * 2, 6),
+    });
+  }
+  return ranked
+    .sort((a, b) => b.rank - a.rank)
+    .slice(0, limit)
+    .map(({ rank: _rank, ...rest }) => rest);
+}

@@ -1,0 +1,156 @@
+import type { Confidence, ScoreLabel } from '@mizan/core';
+import type { ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
+
+export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+  const p = usePalette();
+  const body = scroll ? (
+    <ScrollView contentContainerStyle={styles.screenBody} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[styles.screenBody, { flex: 1 }]}>{children}</View>
+  );
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top', 'left', 'right']}>
+      {body}
+    </SafeAreaView>
+  );
+}
+
+export function Title({ children }: { children: ReactNode }) {
+  const p = usePalette();
+  return <Text style={[styles.title, { color: p.text }]}>{children}</Text>;
+}
+
+export function Body({ children, muted, style }: { children: ReactNode; muted?: boolean; style?: object }) {
+  const p = usePalette();
+  return <Text style={[styles.body, { color: muted ? p.muted : p.text }, style]}>{children}</Text>;
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  const p = usePalette();
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text style={[styles.sectionTitle, { color: p.muted }]}>{title.toUpperCase()}</Text>
+      {children}
+    </View>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const p = usePalette();
+  return <View style={[styles.card, { backgroundColor: p.card, borderColor: p.border }, style]}>{children}</View>;
+}
+
+interface ButtonProps {
+  label: string;
+  onPress: () => void;
+  kind?: 'primary' | 'secondary' | 'danger';
+  busy?: boolean;
+  disabled?: boolean;
+}
+
+export function Button({ label, onPress, kind = 'primary', busy, disabled }: ButtonProps) {
+  const p = usePalette();
+  const bg = kind === 'primary' ? p.accent : 'transparent';
+  const fg = kind === 'primary' ? p.accentText : kind === 'danger' ? p.danger : p.accent;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled || busy}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: bg, borderColor: kind === 'primary' ? bg : p.border, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+      ]}
+    >
+      {busy ? <ActivityIndicator color={fg} /> : <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+export function Field(props: TextInputProps & { label: string }) {
+  const p = usePalette();
+  const { label, style, ...rest } = props;
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text style={[styles.fieldLabel, { color: p.muted }]}>{label}</Text>
+      <TextInput
+        placeholderTextColor={p.muted}
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={[styles.input, { color: p.text, borderColor: p.border, backgroundColor: p.card }, style]}
+        {...rest}
+      />
+    </View>
+  );
+}
+
+export function ScoreBadge({ score, label, size = 44 }: { score: number | null; label: ScoreLabel | null; size?: number }) {
+  const p = usePalette();
+  const color = label ? LABEL_COLOR[label] : p.border;
+  return (
+    <View
+      accessibilityLabel={score === null ? 'No score' : `Score ${score} out of 100, ${label}`}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.38 }}>{score ?? '–'}</Text>
+    </View>
+  );
+}
+
+export function LabelText({ label }: { label: ScoreLabel | null }) {
+  const p = usePalette();
+  return (
+    <Text style={{ color: label ? LABEL_COLOR[label] : p.muted, fontWeight: '600' }}>
+      {label ? LABEL_TEXT[label] : 'Not enough data'}
+    </Text>
+  );
+}
+
+const CONFIDENCE_TEXT: Record<Confidence, string> = {
+  high: 'Reliable data',
+  medium: 'Some data doubts',
+  low: 'Unreliable data',
+};
+
+export function ConfidencePill({ confidence }: { confidence: Confidence }) {
+  const p = usePalette();
+  const color = confidence === 'high' ? p.muted : confidence === 'medium' ? '#C98A1B' : p.danger;
+  return (
+    <View style={[styles.pill, { borderColor: color }]}>
+      <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{CONFIDENCE_TEXT[confidence]}</Text>
+    </View>
+  );
+}
+
+export function Row({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.md }, style]}>{children}</View>;
+}
+
+const styles = StyleSheet.create({
+  screenBody: { padding: space.lg, gap: space.lg, paddingBottom: 48 },
+  title: { fontSize: 28, fontWeight: '700' },
+  body: { fontSize: 16, lineHeight: 22 },
+  sectionTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
+  card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.sm },
+  button: { borderRadius: radius.sm, borderWidth: 1, paddingVertical: 14, alignItems: 'center' },
+  buttonText: { fontSize: 16, fontWeight: '600' },
+  fieldLabel: { fontSize: 13, fontWeight: '600' },
+  input: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 12, fontSize: 16 },
+  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
+});

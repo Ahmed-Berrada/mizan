@@ -1,6 +1,6 @@
 import additivesTable from './data/additives.json';
 import type { Product } from './product';
-import { checkProduct, type Confidence, type QualityReport } from './quality';
+import { checkProduct, type CategoryStats, type Confidence, type QualityReport } from './quality';
 
 /** Health score: see docs/SCORING.md. Same for everyone, every point explained. */
 
@@ -140,8 +140,8 @@ export function labelFor(score: number): ScoreLabel {
   return 'bad';
 }
 
-export function healthScore(product: Product): HealthScore {
-  const quality = checkProduct(product);
+export function healthScore(product: Product, stats?: CategoryStats): HealthScore {
+  const quality = checkProduct(product, stats);
   const parts = [nutritionPart(product), additivesPart(product), processingPart(product)];
   const missing = parts.filter((p) => p.points === null).map((p) => p.key);
   const base = { parts, missing, highlights: highlights(product), quality };

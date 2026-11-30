@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
-import { eventBatchSchema, healthScore } from '@mizan/core';
+import { eventBatchSchema, healthScore, rankAlternatives } from '@mizan/core';
 
 import type { FoodDb } from './foods';
 import { RateLimiter } from './ratelimit';
@@ -35,6 +35,12 @@ const pairSchema = passphraseSchema.extend({ name: z.string().trim().min(1).max(
 const searchSchema = z.object({
   q: z.string().trim().min(1).max(100),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+const alternativesSchema = z.object({
+  store: z
+    .string()
+    .regex(/^[a-z-]{2,30}$/)
+    .optional(),
 });
 const sinceSchema = z.object({
   since: z.coerce.number().int().min(0).default(0),
@@ -150,7 +156,27 @@ export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
     const code = c.req.param('code');
     if (!/^\d{6,14}$/.test(code)) return error(c, 400, 'invalid_code');
     const product = foods.product(code);
-    return product ? c.json({ product, health: healthScore(product) }) : error(c, 404, 'not_found');
+    return product
+      ? c.json({ product, health: healthScore(product, foods.categoryStats(product.category)) })
+      : error(c, 404, 'not_found');
+  });
+
+  app.get('/api/products/:code/alternatives', requireDevice, (c) => {
+    const code = c.req.param('code');
+    const parsed = alternativesSchema.safeParse(c.req.query());
+    if (!/^\d{6,14}$/.test(code) || !parsed.success) return error(c, 400, 'invalid_query');
+    const product = foods.product(code);
+    if (!product) return error(c, 404, 'not_found');
+    if (!product.category) return c.json({ alternatives: [] });
+    const store = parsed.data.store;
+    const candidates = foods.candidates(product.category, store, 400);
+    const stats = foods.categoryStats(product.category);
+    const alternatives = rankAlternatives(product, candidates, { store, limit: 10, stats }).map((a) => ({
+      product: a.product,
+      health: { score: a.health.score, label: a.health.label, confidence: a.health.confidence },
+      reasons: a.reasons,
+    }));
+    return c.json({ alternatives });
   });
 
   app.get('/api/search', requireDevice, (c) => {
@@ -159,7 +185,7 @@ export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
     const products = foods.search(parsed.data.q, parsed.data.limit);
     return c.json({
       products: products.map((product) => {
-        const health = healthScore(product);
+        const health = healthScore(product, foods.categoryStats(product.category));
         return { product, health: { score: health.score, label: health.label, confidence: health.confidence } };
       }),
     });

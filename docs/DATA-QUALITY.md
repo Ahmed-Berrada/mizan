@@ -21,6 +21,8 @@ Plan:
 - Low-confidence products are labelled as such, are never used as recommended alternatives, and their score shows as uncertain.
 - Data is only fixed automatically when the fix is unambiguous (for example kJ entered as kcal), and the original value is always kept and the fix shown.
 - My own corrections are stored on the server and take priority over the pack.
+- **Abnormal for the category** (implemented): the pipeline stores the median and MAD of each nutrient per comparison category (26k category/nutrient pairs). A value more than 4 robust standard deviations from the median, and far in absolute terms, is flagged as "unusual for its category" (minor, since it can be a genuine recipe). Unusual, rarely scanned products and unbranded products are never suggested as alternatives. This removed a 5 g-sugar "Nutella" and an unbranded "hazelnut spread" scoring 100 from Nutella's alternatives.
+- **Next:** cross-entry consistency. Entries for the same product (same brand and name) with very different nutrients, for example a "Coca-Cola original" with no sugar, would be flagged against the majority of their group.
 - A hand-checked **gold set** of about 50 products I really buy tests the whole chain.
 
 ## 2. Bad personal data (my own logging)

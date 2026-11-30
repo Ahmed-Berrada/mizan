@@ -86,7 +86,8 @@
         {
           "faceIDPermission": "Mizan uses Face ID to lock your health data."
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true

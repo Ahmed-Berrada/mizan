@@ -1,7 +1,7 @@
 import { Algorithm, hashRaw } from '@node-rs/argon2';
 import Database from 'better-sqlite3-multiple-ciphers';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 
@@ -39,7 +39,10 @@ export class Vault {
   private db: Database.Database | null = null;
   private failures = 0;
   private lockedUntil = 0;
+  /** Serialises init/unlock so parallel guesses can't all slip past the lockout check. */
+  private queue: Promise<unknown> = Promise.resolve();
   private readonly vaultPath: string;
+  private readonly lockoutPath: string;
   private readonly dbPath: string;
   private readonly now: () => number;
 
@@ -47,7 +50,28 @@ export class Vault {
     mkdirSync(options.dataDir, { recursive: true, mode: 0o700 });
     this.vaultPath = join(options.dataDir, 'vault.json');
     this.dbPath = join(options.dataDir, 'mizan.db');
+    this.lockoutPath = join(options.dataDir, 'lockout.json');
     this.now = options.now ?? Date.now;
+    // The lockout survives restarts, so restarting the container doesn't reset the backoff.
+    try {
+      const saved = JSON.parse(readFileSync(this.lockoutPath, 'utf8')) as { failures?: unknown; lockedUntil?: unknown };
+      if (typeof saved.failures === 'number' && typeof saved.lockedUntil === 'number') {
+        this.failures = saved.failures;
+        this.lockedUntil = saved.lockedUntil;
+      }
+    } catch {
+      // No lockout recorded.
+    }
+  }
+
+  private serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(task, task);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private saveLockout(): void {
+    writeFileSync(this.lockoutPath, JSON.stringify({ failures: this.failures, lockedUntil: this.lockedUntil }), { mode: 0o600 });
   }
 
   get initialized(): boolean {
@@ -64,8 +88,15 @@ export class Vault {
     return this.db;
   }
 
-  async init(passphrase: string): Promise<void> {
+  /** Create the vault. Serialised: of two concurrent calls, the second fails cleanly. */
+  init(passphrase: string): Promise<void> {
+    return this.serial(() => this.initOnce(passphrase));
+  }
+
+  private async initOnce(passphrase: string): Promise<void> {
     if (this.initialized) throw new Error('vault already initialized');
+    // A database without vault.json is a leftover of an interrupted init: unusable, remove it.
+    for (const f of [this.dbPath, `${this.dbPath}-wal`, `${this.dbPath}-shm`]) rmSync(f, { force: true });
     const settings: VaultFile = {
       version: 1,
       kdf: 'argon2id',
@@ -78,20 +109,29 @@ export class Vault {
     this.db = openEncrypted(this.dbPath, key);
     migrate(this.db);
     const tmp = `${this.vaultPath}.tmp`;
-    writeFileSync(tmp, JSON.stringify(settings, null, 2), { mode: 0o600 });
+    writeFileSync(tmp, JSON.stringify(settings, null, 2), { mode: 0o600, flag: 'wx' });
     renameSync(tmp, this.vaultPath);
   }
 
-  async unlock(passphrase: string): Promise<UnlockResult> {
+  unlock(passphrase: string): Promise<UnlockResult> {
+    return this.serial(() => this.unlockOnce(passphrase));
+  }
+
+  private async unlockOnce(passphrase: string): Promise<UnlockResult> {
     if (!this.initialized) return { ok: false, reason: 'not_initialized' };
     const wait = this.lockedUntil - this.now();
     if (wait > 0) return { ok: false, reason: 'locked_out', retryAfterSeconds: Math.ceil(wait / 1000) };
     if (await this.verify(passphrase)) {
-      this.failures = 0;
+      if (this.failures > 0) {
+        this.failures = 0;
+        this.lockedUntil = 0;
+        this.saveLockout();
+      }
       return { ok: true };
     }
     this.failures += 1;
     this.lockedUntil = this.now() + Math.min(2 ** (this.failures - 1), 3600) * 1000;
+    this.saveLockout();
     return { ok: false, reason: 'wrong_passphrase' };
   }
 

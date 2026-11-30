@@ -25,5 +25,17 @@ Mizan stores health data (meals, weight, training), so it's handled as sensitive
 - **Backups:** an encrypted snapshot (`VACUUM INTO`) every 6 h and on shutdown, newest 3 kept. Restore = copy a snapshot to `mizan.db` next to `vault.json` and unlock. Covered by tests.
 - Tests: `apps/server/test/`.
 
+## Review 2026-11-30
+An independent review of server, app and git history found no critical issues. Fixed afterwards:
+- Unlock attempts and vault creation are serialised (parallel guesses can't bypass the lockout; two concurrent inits can't corrupt the vault), and the lockout survives restarts (`lockout.json`).
+- The server refuses to start without `MIZAN_ALLOWED_LOGINS` (explicit `MIZAN_DEV_NO_IDENTITY=1` for local development).
+- The app only talks to `https://` servers (http only for localhost), opens only `https://` source links from product data, keeps the token and the lock flag in the keychain with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, wipes its local data on unpairing, and hides content in the app switcher when the lock is on.
+- The container runs with `init: true`.
+
+Accepted: the local phone database isn't encrypted (protected by the OS sandbox, no cloud backup, optional biometric lock); the rate limiter is keyed per user (single user).
+
+## Distribution
+- Android APK served only on the tailnet at `/download` (same identity check as the API), only files named `mizan-x.y.z.apk`, with its SHA-256 shown. Signed with a key kept in `~/.config/mizan` (backed up, never in git).
+
 ## Out of scope
 - Public internet exposure. If that ever changes, it goes behind Cloudflare Tunnel + Access with a new review.

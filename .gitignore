@@ -51,3 +51,8 @@ pipeline/out/
 *.parquet
 
 # --- local agent notes ---
+
+# --- release builds ---
+apps/mobile/dist/
+*.keystore
+*.jks

@@ -10,6 +10,7 @@ services:
       dockerfile: apps/server/Dockerfile
     image: mizan-server:local
     restart: unless-stopped
+    init: true
     user: "${MIZAN_UID:-10001}:${MIZAN_GID:-10001}"
     env_file: .env
     ports:
@@ -17,6 +18,7 @@ services:
     volumes:
       - "${MIZAN_DATA_HOST_DIR:?set MIZAN_DATA_HOST_DIR}:/data"
       - "${MIZAN_FOODS_HOST_DIR:?set MIZAN_FOODS_HOST_DIR}:/foods:ro"
+      - "${MIZAN_RELEASES_HOST_DIR:?set MIZAN_RELEASES_HOST_DIR}:/releases:ro"
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import { createApi, type Api, type Connection } from './api';
 import { importFromHealth } from './health/sync';
-import { localEvents, pendingCount } from './localdb';
+import { localEvents, pendingCount, wipeLocal } from './localdb';
 import { clearConnection, loadConnection, saveConnection } from './settings';
 import { syncOnce, type SyncResult } from './sync';
 
@@ -77,6 +77,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         setConn(c);
       },
       disconnect: async () => {
+        // Unpairing removes my data from the phone too; the server keeps everything.
+        await wipeLocal();
         await clearConnection();
         setConn(null);
       },

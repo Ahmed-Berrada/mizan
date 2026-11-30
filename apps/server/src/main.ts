@@ -9,10 +9,15 @@ import { Vault } from './vault';
 const config = loadConfig();
 const foods = new FoodDb(config.foodsDb);
 const vault = new Vault({ dataDir: config.dataDir, memoryKib: config.argon2MemoryKib });
-const app = createApp({ vault, foods, allowedLogins: config.allowedLogins });
+const app = createApp({ vault, foods, allowedLogins: config.allowedLogins, releasesDir: config.releasesDir });
 
+// Fail closed: without an allowlist anyone who reaches the port could create or unlock the vault.
 if (config.allowedLogins.length === 0) {
-  console.warn('MIZAN_ALLOWED_LOGINS is empty: Tailscale identity check disabled (dev only)');
+  if (process.env.MIZAN_DEV_NO_IDENTITY !== '1') {
+    console.error('MIZAN_ALLOWED_LOGINS is empty. Refusing to start (set MIZAN_DEV_NO_IDENTITY=1 for local development only).');
+    process.exit(1);
+  }
+  console.warn('Tailscale identity check disabled (MIZAN_DEV_NO_IDENTITY=1): local development only');
 }
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {

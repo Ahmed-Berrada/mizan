@@ -35,6 +35,27 @@ describe('vault', () => {
     expect((await t.json('/api/init', 'POST', { passphrase: PASS })).status).toBe(409);
   });
 
+  it('serialises concurrent inits: exactly one wins and the vault stays usable', async () => {
+    const t = setup();
+    const [a, b] = await Promise.all([
+      t.json('/api/init', 'POST', { passphrase: PASS }),
+      t.json('/api/init', 'POST', { passphrase: 'attacker passphrase 123' }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    t.vault.lock();
+    expect((await t.json('/api/unlock', 'POST', { passphrase: PASS })).status).toBe(200);
+  });
+
+  it('serialises concurrent unlock guesses behind the lockout', async () => {
+    const t = setup();
+    await t.pair();
+    t.vault.lock();
+    const guesses = await Promise.all(
+      Array.from({ length: 5 }, (_, i) => t.json('/api/unlock', 'POST', { passphrase: `wrong passphrase ${i}` })),
+    );
+    expect(guesses.map((r) => r.status)).toEqual([401, 429, 429, 429, 429]);
+  });
+
   it('rejects short passphrases', async () => {
     const t = setup();
     expect((await t.json('/api/init', 'POST', { passphrase: 'short' })).status).toBe(400);

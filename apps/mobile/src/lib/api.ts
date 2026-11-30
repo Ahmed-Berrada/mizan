@@ -58,9 +58,19 @@ export interface StoredEvent {
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
+/**
+ * https:// is required: the passphrase and the device token travel in requests. Plain http is
+ * only allowed for local development hosts.
+ */
 export function normalizeServerUrl(url: string): string {
   const trimmed = url.trim().replace(/\/+$/, '');
-  return /^https?:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const withScheme = /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const parsed = new URL(withScheme);
+  const local = ['localhost', '127.0.0.1', '10.0.2.2'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && local)) {
+    throw new Error('The server address must use https://');
+  }
+  return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`;
 }
 
 export function createApi(conn: Connection, fetchImpl: Fetch = fetch) {

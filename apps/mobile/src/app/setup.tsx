@@ -16,6 +16,7 @@ function explain(error: unknown): string {
     if (error.status === 429) return 'Too many attempts. Wait a little and try again.';
     return `Server error (${error.code}).`;
   }
+  if (error instanceof Error && error.message.includes('https')) return 'Use the https:// address of your server.';
   return 'Something went wrong.';
 }
 

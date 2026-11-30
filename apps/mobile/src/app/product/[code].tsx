@@ -72,6 +72,15 @@ function ReportProblem({ code, onSaved }: { code: string; onSaved: () => void })
   );
 }
 
+/** Sources come from product data (untrusted): only open plain https links. */
+function openSource(url: string): void {
+  try {
+    if (new URL(url).protocol === 'https:') void Linking.openURL(url);
+  } catch {
+    // Not a URL: ignore.
+  }
+}
+
 const PART_TITLE: Record<ScorePart['key'], string> = {
   nutrition: 'Nutrition',
   additives: 'Additives',
@@ -87,7 +96,7 @@ function Part({ part }: { part: ScorePart }) {
         <Body muted>{part.points === null ? 'no data' : `${part.points} / ${part.max}`}</Body>
       </Row>
       {part.deductions.map((d) => (
-        <Pressable key={d.reason} disabled={!d.source} onPress={() => d.source && Linking.openURL(d.source)}>
+        <Pressable key={d.reason} disabled={!d.source} onPress={() => d.source && openSource(d.source)}>
           <Body muted>
             −{d.points} · {d.reason}
             {d.source ? <Body style={{ color: p.accent }}> · source</Body> : null}

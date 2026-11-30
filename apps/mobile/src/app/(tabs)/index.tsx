@@ -44,6 +44,7 @@ export default function Scan() {
         <Body muted>Mizan needs the camera to read barcodes. Nothing is recorded except the barcode.</Body>
         <Button label="Allow camera" onPress={requestPermission} />
         <Button label="Search instead" kind="secondary" onPress={() => router.push('/search')} />
+        <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
       </Screen>
     );
   }
@@ -63,6 +64,7 @@ export default function Scan() {
         <Text style={styles.hint}>Point at a barcode</Text>
         <View style={[styles.bottom, { backgroundColor: p.card }]}>
           <Button label="Search by name" kind="secondary" onPress={() => router.push('/search')} />
+          <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
         </View>
       </View>
     </View>

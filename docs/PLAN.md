@@ -58,8 +58,8 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Expenditure estimate (energy balance, blended with a Mifflin-St Jeor starting guess) that leaves incomplete days out; weekly check-in with ±300 kcal/week and 1,200 kcal guardrails
 
 ## M7 · Training
-- [ ] Exercise library, routines, sets/reps/weight/RIR, rest timer, PRs, plate calculator
-- [ ] Progression suggestions, weekly volume per muscle
+- [x] Exercise library (876, free-exercise-db), routines, sets/reps/weight/RIR, warm-ups, rest timer, PRs, plate calculator
+- [x] Progression suggestions (double progression with RIR, e1RM), weekly hard sets per muscle
 
 ## M8 · Habits + link-up
 - [ ] Habits dashboard: ultra-processed share, average basket score, protein per meal, meal timing, weekday/weekend gap

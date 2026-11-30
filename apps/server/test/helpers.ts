@@ -45,7 +45,8 @@ export function setup(allowedLogins: string[] = [LOGIN]) {
   const foods = new FoodDb(makeFoodsDb(dir));
   let clock = 1_000_000;
   const vault = new Vault({ dataDir: join(dir, 'data'), memoryKib: 1024, now: () => clock });
-  const app = createApp({ vault, foods, allowedLogins });
+  const releasesDir = join(dir, 'releases');
+  const app = createApp({ vault, foods, allowedLogins, releasesDir });
 
   const request = (path: string, init: RequestInit & { token?: string; login?: string | null } = {}) => {
     const headers = new Headers(init.headers);
@@ -67,6 +68,7 @@ export function setup(allowedLogins: string[] = [LOGIN]) {
 
   return {
     dir,
+    releasesDir,
     vault,
     request,
     json,

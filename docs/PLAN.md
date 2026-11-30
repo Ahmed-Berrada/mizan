@@ -79,6 +79,6 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Biometric app lock (Face ID / fingerprint, re-locks after 1 min in background)
 - [x] Android: no cloud backup of app data, unneeded permissions blocked
 - [ ] Release APK built on the home server, signed with a key kept outside the repo
-- [ ] APK downloadable from the server over the tailnet
-- [ ] iOS build via EAS (needs Ahmed's Apple developer account)
-- [ ] Security review of the whole app before daily use
+- [x] APK download page on the server, tailnet only (`/download`)
+- [ ] iOS build via EAS (needs Ahmed's Apple developer account; config and steps in docs/INSTALL.md)
+- [x] Security review of the whole app; all medium findings fixed (docs/SECURITY.md)

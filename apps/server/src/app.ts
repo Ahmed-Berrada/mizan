@@ -5,6 +5,10 @@ import { z } from 'zod';
 
 import { eventBatchSchema, healthScore, rankAlternatives, type Per100g, type Product } from '@mizan/core';
 
+import { createReadStream } from 'node:fs';
+import { Readable } from 'node:stream';
+
+import { downloadPage, listReleases, releasePath } from './downloads';
 import type { FoodDb } from './foods';
 import { RateLimiter } from './ratelimit';
 import {
@@ -27,6 +31,8 @@ export interface AppDeps {
   foods: FoodDb;
   /** Lower-cased Tailscale logins allowed in. Empty = no identity check (local dev only). */
   allowedLogins: string[];
+  /** Folder with release APKs offered on /download. */
+  releasesDir?: string;
 }
 
 type Env = { Variables: { device: Device; identity: string } };
@@ -74,7 +80,7 @@ function withCorrections(vault: Vault, product: Product): Product {
   return { ...product, per100g: { ...product.per100g, ...values }, corrected: keys };
 }
 
-export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
+export function createApp({ vault, foods, allowedLogins, releasesDir }: AppDeps): Hono<Env> {
   const app = new Hono<Env>();
   const general = new RateLimiter(300, 60_000);
   const sensitive = new RateLimiter(10, 60_000);
@@ -88,8 +94,8 @@ export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
   // Liveness for the container healthcheck: no data, no identity needed.
   app.get('/healthz', (c) => c.text('ok'));
 
-  // Layer 2a: only allowlisted Tailscale identities get in.
-  app.use('/api/*', async (c, next) => {
+  // Layer 2a: only allowlisted Tailscale identities get in (API and app downloads).
+  const identity: MiddlewareHandler<Env> = async (c, next) => {
     const login = (c.req.header(TAILSCALE_LOGIN_HEADER) ?? '').toLowerCase();
     if (allowedLogins.length > 0 && !allowedLogins.includes(login)) return error(c, 403, 'forbidden');
     c.set('identity', login || 'local');
@@ -99,6 +105,19 @@ export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
       return error(c, 429, 'rate_limited');
     }
     await next();
+  };
+  app.use('/api/*', identity);
+  app.use('/download', identity);
+  app.use('/download/*', identity);
+
+  // The app itself, for installing on a phone that isn't paired yet (tailnet identity only).
+  app.get('/download', (c) => c.html(downloadPage(releasesDir ? listReleases(releasesDir) : [])));
+  app.get('/download/:file', (c) => {
+    const path = releasesDir ? releasePath(releasesDir, c.req.param('file')) : null;
+    if (!path) return error(c, 404, 'not_found');
+    c.header('content-type', 'application/vnd.android.package-archive');
+    c.header('content-disposition', `attachment; filename="${c.req.param('file')}"`);
+    return c.body(Readable.toWeb(createReadStream(path)) as ReadableStream);
   });
 
   const sensitiveLimit: MiddlewareHandler<Env> = async (c, next) => {
@@ -129,7 +148,11 @@ export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
     if (vault.initialized) return error(c, 409, 'already_initialized');
     const body = await readJson(c, passphraseSchema);
     if (!body) return error(c, 400, 'invalid_body');
-    await vault.init(body.passphrase);
+    try {
+      await vault.init(body.passphrase);
+    } catch {
+      return error(c, 409, 'already_initialized');
+    }
     return c.json({ ok: true }, 201);
   });
 

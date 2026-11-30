@@ -8,6 +8,11 @@ describe('normalizeServerUrl', () => {
     expect(normalizeServerUrl(' box.tail.ts.net:10000/ ')).toBe('https://box.tail.ts.net:10000');
     expect(normalizeServerUrl('http://localhost:8795')).toBe('http://localhost:8795');
   });
+
+  it('refuses cleartext and odd schemes for real servers', () => {
+    expect(() => normalizeServerUrl('http://box.tail.ts.net:10000')).toThrow('https');
+    expect(() => normalizeServerUrl('javascript://alert(1)')).toThrow('https');
+  });
 });
 
 describe('createApi', () => {

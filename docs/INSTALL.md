@@ -1,0 +1,28 @@
+# Install Mizan
+
+Mizan talks only to your own server over Tailscale. Install Tailscale on the phone and sign in with the same account as the server first.
+
+## Android
+1. On the phone, with Tailscale on, open `https://<machine>.<tailnet>.ts.net:10000/download`.
+2. Download the APK and allow installs from your browser when Android asks. The page shows the SHA-256: it must match what `scripts/build-android.sh` printed.
+3. Open Mizan, enter `<machine>.<tailnet>.ts.net:10000`, choose your passphrase (first time) or enter it, and name the phone.
+4. Me → Health → Connect Health Connect, then allow weight, steps, active calories, sleep and nutrition.
+5. Me → Security → turn on the fingerprint lock.
+
+Updates: rebuild with `scripts/build-android.sh`, copy the APK into the releases folder, download it again. The same signing key (`~/.config/mizan/release.keystore`, backed up) is required for updates to install over the old version.
+
+## iPhone
+iOS apps can only be installed outside the App Store with an Apple Developer account ($99/year) and a cloud build, because there is no Mac:
+1. `cd apps/mobile && npx eas-cli@latest login` (your Expo account) and `npx eas-cli@latest device:create` (register the iPhone).
+2. `npx eas-cli@latest build --platform ios --profile production-ios`: EAS asks for your Apple account and creates the certificates.
+3. Open the install link EAS gives you on the iPhone, then follow steps 3–5 above (Apple Health instead of Health Connect, Face ID instead of fingerprint).
+
+Without a developer account, the app runs in Expo Go for testing, but Apple Health, Face ID lock and offline install need the real build.
+
+## Build the Android APK yourself
+```bash
+scripts/make-signing-key.sh        # once; key goes to ~/.config/mizan (back it up)
+scripts/build-android.sh           # → apps/mobile/dist/mizan-<version>.apk
+cp apps/mobile/dist/mizan-*.apk ~/mizan-releases/
+```
+Needs JDK 17 and the Android SDK (`ANDROID_HOME`).

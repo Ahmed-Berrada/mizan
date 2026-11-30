@@ -5,7 +5,7 @@ import { Alert, Switch } from 'react-native';
 import { biometricsReady } from '@/components/LockGate';
 import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
 import { useConnection } from '@/lib/connection';
-import { getSetting, setSetting, wipeLocal } from '@/lib/localdb';
+import { lockEnabled, setLockEnabled } from '@/lib/settings';
 
 const SYNC_TEXT = {
   offline: "Server unreachable: is Tailscale on? Everything is kept on the phone until it’s back.",
@@ -19,7 +19,7 @@ export default function Me() {
   const [lock, setLock] = useState(false);
   const [canLock, setCanLock] = useState(false);
   useEffect(() => {
-    void getSetting('lock.enabled').then((v) => setLock(v === '1'));
+    void lockEnabled().then(setLock);
     void biometricsReady().then(setCanLock);
   }, []);
 
@@ -30,7 +30,6 @@ export default function Me() {
         text: 'Unpair',
         style: 'destructive',
         onPress: async () => {
-          await wipeLocal();
           await disconnect();
           router.replace('/setup');
         },
@@ -65,7 +64,7 @@ export default function Me() {
               disabled={!canLock}
               onValueChange={(v) => {
                 setLock(v);
-                void setSetting('lock.enabled', v ? '1' : '0');
+                void setLockEnabled(v);
               }}
             />
           </Row>

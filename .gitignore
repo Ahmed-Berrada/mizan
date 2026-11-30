@@ -53,3 +53,8 @@ pipeline/out/
 
 # --- local agent notes ---
 CLAUDE.local.md
+
+# --- release builds ---
+apps/mobile/dist/
+*.keystore
+*.jks

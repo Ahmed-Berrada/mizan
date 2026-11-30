@@ -46,9 +46,12 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [ ] Track swaps accepted and ignored (my data, for later)
 
 ## M5 · Food log
-- [ ] Log by scan, search, recent, favourites, quick-add; meals; serving sizes
-- [ ] Generic foods (CIQUAL, USDA) in the food DB
-- [ ] Daily macros vs targets; incomplete-day flag
+- [x] Food-log events (entries with nutrient snapshots, edits, deletes, targets, day status, corrections)
+- [x] Log by scan, search, recent foods, quick add; meals; serving sizes; edit and delete
+- [ ] Favourites and recipes
+- [x] Generic foods: USDA SR Legacy (7,793, public domain)
+- [ ] CIQUAL (French names), once the ANSES site accepts automated downloads (503 on 2026-11-30)
+- [x] Daily macros vs targets; incomplete-day detection with a manual override
 
 ## M6 · Weight + adaptive calories
 - [ ] Weight log with outlier detection, robust trend

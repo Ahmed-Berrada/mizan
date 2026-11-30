@@ -5,8 +5,8 @@
 |---|---|---|
 | [Open Food Facts](https://world.openfoodfacts.org) product database (parquet export on Hugging Face) | ~4.8M packaged products worldwide: names, brands, nutrients, Nutri-Score, NOVA, additives, categories, stores, photos | Database: ODbL 1.0 · contents: DbCL 1.0 · images: CC BY-SA |
 | Open Food Facts additives taxonomy | E-number names, classes, EFSA overexposure risk | ODbL 1.0 |
-| CIQUAL (ANSES), planned M3 | ~3,200 generic French foods | Etalab Open Licence 2.0 |
-| USDA FoodData Central, planned M3 | Generic foods | Public domain |
+| CIQUAL (ANSES), planned | ~3,200 generic French foods | Etalab Open Licence 2.0 |
+| USDA FoodData Central SR Legacy (`pipeline/mizan_pipeline/usda.py`) | 7,793 generic foods (English names), codes `9900` + FDC id (GS1 coupon prefix, never a real barcode); carbohydrates converted to the EU convention (fibre excluded), salt from sodium | Public domain |
 
 Mizan's food pack is a derived Open Food Facts database, so it is shared under ODbL with attribution, and product photos load from images.openfoodfacts.org with credit.
 

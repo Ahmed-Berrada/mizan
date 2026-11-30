@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+
+import { additiveInfo, healthScore, labelFor } from './score';
+import { makeProduct } from './testing';
+
+describe('healthScore', () => {
+  it('gives 100 to a clean, minimally processed, grade-A product', () => {
+    expect(healthScore(makeProduct())).toMatchObject({ score: 100, label: 'excellent', confidence: 'high', missing: [] });
+  });
+
+  it('explains every deduction and the parts add up', () => {
+    const s = healthScore(makeProduct({ nutriscore: { grade: 'c', points: 5 }, nova: 4 }));
+    // nutrition 30/60 + additives 25/25 + processing 0/15 = 55
+    expect(s.score).toBe(55);
+    const reasons = s.parts.flatMap((p) => p.deductions.map((d) => d.reason));
+    expect(reasons).toEqual(['Nutri-Score C', 'NOVA 4: ultra-processed food']);
+    const lost = s.parts.flatMap((p) => p.deductions).reduce((a, d) => a + d.points, 0);
+    expect(lost).toBe(100 - 55);
+  });
+
+  it('caps the additive part when a high-risk additive is present', () => {
+    expect(additiveInfo('e250')?.risk).toBe('high');
+    const s = healthScore(makeProduct({ additives: ['e250'] }));
+    expect(s.parts.find((p) => p.key === 'additives')?.points).toBe(10);
+    expect(s.score).toBe(85);
+  });
+
+  it('rescales and lowers confidence when NOVA is missing', () => {
+    const s = healthScore(makeProduct({ nutriscore: { grade: 'b', points: 1 }, nova: null }));
+    // (45 + 25) / 85 = 82.4 → 82
+    expect(s).toMatchObject({ score: 82, missing: ['processing'], confidence: 'medium' });
+  });
+
+  it('refuses to score without nutrition data', () => {
+    expect(healthScore(makeProduct({ nutriscore: null }))).toMatchObject({ score: null, label: null, confidence: 'low' });
+  });
+
+  it('marks scores built on bad data as low confidence', () => {
+    expect(healthScore(makeProduct({ per100g: { kcal: 300 } })).confidence).toBe('low');
+  });
+
+  it('lists notable nutrient levels', () => {
+    const s = healthScore(makeProduct({ per100g: { kcal: 539, protein: 6.3, carbs: 57.5, sugars: 56.3, fat: 30.9, satFat: 10.6, fiber: 0, salt: 0.1 } }));
+    expect(s.highlights).toEqual(['High in sugars (56.3 g/100 g)', 'High in saturated fat (10.6 g/100 g)', 'High in fat (30.9 g/100 g)']);
+  });
+
+  it('labels bands', () => {
+    expect([90, 60, 30, 10].map(labelFor)).toEqual(['excellent', 'good', 'poor', 'bad']);
+  });
+});

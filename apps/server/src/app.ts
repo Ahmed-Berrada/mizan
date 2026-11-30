@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
-import { eventBatchSchema } from '@mizan/core';
+import { eventBatchSchema, healthScore } from '@mizan/core';
 
 import type { FoodDb } from './foods';
 import { RateLimiter } from './ratelimit';
@@ -150,13 +150,19 @@ export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
     const code = c.req.param('code');
     if (!/^\d{6,14}$/.test(code)) return error(c, 400, 'invalid_code');
     const product = foods.product(code);
-    return product ? c.json({ product }) : error(c, 404, 'not_found');
+    return product ? c.json({ product, health: healthScore(product) }) : error(c, 404, 'not_found');
   });
 
   app.get('/api/search', requireDevice, (c) => {
     const parsed = searchSchema.safeParse(c.req.query());
     if (!parsed.success) return error(c, 400, 'invalid_query');
-    return c.json({ products: foods.search(parsed.data.q, parsed.data.limit) });
+    const products = foods.search(parsed.data.q, parsed.data.limit);
+    return c.json({
+      products: products.map((product) => {
+        const health = healthScore(product);
+        return { product, health: { score: health.score, label: health.label, confidence: health.confidence } };
+      }),
+    });
   });
 
   app.post('/api/events', requireDevice, async (c) => {

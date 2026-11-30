@@ -1,34 +1,7 @@
+import type { Product } from '@mizan/core';
 import Database from 'better-sqlite3-multiple-ciphers';
 
-/** One product from the read-only food database built by pipeline/. */
-export interface Product {
-  code: string;
-  name: string;
-  brand: string | null;
-  quantity: string | null;
-  servingSize: string | null;
-  servingG: number | null;
-  per100g: {
-    kcal: number | null;
-    protein: number | null;
-    carbs: number | null;
-    sugars: number | null;
-    fat: number | null;
-    satFat: number | null;
-    fiber: number | null;
-    salt: number | null;
-    fvl: number | null;
-  };
-  nutriscore: { grade: string; points: number | null } | null;
-  nova: number | null;
-  additives: string[];
-  category: string | null;
-  categories: string[];
-  stores: string[];
-  countries: string[];
-  image: { key: string; rev: number } | null;
-  popularity: number;
-}
+export type { Product };
 
 interface ProductRow {
   code: string;
@@ -46,6 +19,8 @@ interface ProductRow {
   fiber: number | null;
   salt: number | null;
   fvl: number | null;
+  alcohol: number | null;
+  polyols: number | null;
   nutriscore_grade: string | null;
   nutriscore_score: number | null;
   nova: number | null;
@@ -54,6 +29,7 @@ interface ProductRow {
   categories: string | null;
   stores: string | null;
   countries: string | null;
+  quality_errors: string | null;
   img_key: string | null;
   img_rev: number | null;
   popularity: number;
@@ -79,6 +55,8 @@ function toProduct(row: ProductRow): Product {
       fiber: row.fiber,
       salt: row.salt,
       fvl: row.fvl,
+      alcohol: row.alcohol,
+      polyols: row.polyols,
     },
     nutriscore: row.nutriscore_grade
       ? { grade: row.nutriscore_grade, points: row.nutriscore_score }
@@ -89,6 +67,7 @@ function toProduct(row: ProductRow): Product {
     categories: words(row.categories),
     stores: words(row.stores),
     countries: words(row.countries),
+    qualityErrors: words(row.quality_errors),
     image: row.img_key && row.img_rev ? { key: row.img_key, rev: row.img_rev } : null,
     popularity: row.popularity,
   };

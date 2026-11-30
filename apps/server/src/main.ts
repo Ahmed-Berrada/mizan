@@ -15,7 +15,7 @@ if (config.allowedLogins.length === 0) {
   console.warn('MIZAN_ALLOWED_LOGINS is empty: Tailscale identity check disabled (dev only)');
 }
 
-const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
+const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
   const { productCount } = foods.meta();
   console.info(`mizan server on :${info.port} · ${productCount} products · vault ${vault.initialized ? 'locked' : 'not initialized'}`);
 });

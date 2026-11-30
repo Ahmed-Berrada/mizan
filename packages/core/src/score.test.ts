@@ -44,6 +44,14 @@ describe('healthScore', () => {
     expect(s.highlights).toEqual(['High in sugars (56.3 g/100 g)', 'High in saturated fat (10.6 g/100 g)', 'High in fat (30.9 g/100 g)']);
   });
 
+  it('caps grade D and E foods whatever their additives and processing', () => {
+    const e = healthScore(makeProduct({ nutriscore: { grade: 'e', points: 26 }, nova: 3 }));
+    // 0 + 25 + 8 = 33 → capped at 24
+    expect(e.score).toBe(24);
+    expect(e.parts[0]?.deductions.at(-1)?.reason).toBe("Capped: Nutri-Score E can't score above 24");
+    expect(healthScore(makeProduct({ nutriscore: { grade: 'd', points: 12 } })).score).toBe(49);
+  });
+
   it('labels bands', () => {
     expect([90, 60, 30, 10].map(labelFor)).toEqual(['excellent', 'good', 'poor', 'bad']);
   });

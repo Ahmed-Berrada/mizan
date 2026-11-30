@@ -1,6 +1,7 @@
 import {
   addDays,
   computeHabits,
+  healthSummary,
   currentTargets,
   estimateExpenditure,
   initialExpenditure,
@@ -19,7 +20,7 @@ import { WeightChart } from '@/components/WeightChart';
 import { Body, Button, Card, Field, Screen, Section, Title } from '@/components/ui';
 import { useEvents, useRecord } from '@/lib/useEvents';
 
-const TYPES = ['weight', 'food_entry', 'food_entry_delete', 'day_status', 'targets', 'profile', 'goal'] as const;
+const TYPES = ['weight', 'food_entry', 'food_entry_delete', 'day_status', 'targets', 'profile', 'goal', 'health_day'] as const;
 
 export default function Progress() {
   const { data: events = [] } = useEvents([...TYPES]);
@@ -40,7 +41,8 @@ export default function Progress() {
       estimate.kcal && goal && trendKg ? weeklyCheckIn({ expenditure: estimate.kcal, ratePerWeekKg: goal.ratePerWeekKg, trendKg, current: targets }) : null;
     const weekAgo = series.find((p) => p.date === addDays(today, -7))?.trend ?? null;
     const habits = computeHabits(events, today, 28, estimate.kcal);
-    return { series: series.slice(-90), trendKg, weekAgo, profile, goal, targets, estimate, checkIn, habits };
+    const healthStats = healthSummary(events, today, 14);
+    return { series: series.slice(-90), trendKg, weekAgo, profile, goal, targets, estimate, checkIn, habits, healthStats };
   }, [events, today]);
 
   const value = Number(kg.replace(',', '.'));
@@ -116,6 +118,23 @@ export default function Progress() {
           </Card>
         </Section>
       ) : null}
+      {model.healthStats.averageSleepHours !== null || model.healthStats.averageSteps !== null ? (
+        <Section title="Sleep and activity, last 14 days">
+          <Card>
+            {model.healthStats.averageSleepHours !== null ? (
+              <Body>
+                Sleep {model.healthStats.averageSleepHours} h a night
+                {model.healthStats.shortSleepNights ? ` · ${model.healthStats.shortSleepNights} nights under 6 h` : ''}
+              </Body>
+            ) : null}
+            {model.healthStats.averageSteps !== null ? <Body>{model.healthStats.averageSteps.toLocaleString()} steps a day</Body> : null}
+            {model.healthStats.shortSleepNights >= 4 ? (
+              <Body muted>Short nights raise hunger and hurt recovery; they’re worth fixing before cutting calories further.</Body>
+            ) : null}
+          </Card>
+        </Section>
+      ) : null}
+
       {model.habits.loggedDays >= 3 ? <HabitsCard habits={model.habits} /> : null}
     </Screen>
   );

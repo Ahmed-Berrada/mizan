@@ -19,6 +19,7 @@ const SCHEMA = `
     seq INTEGER
   );
   CREATE INDEX IF NOT EXISTS events_type_time ON events (type, occurred_at);
+  CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS product_cache (
     code TEXT PRIMARY KEY,
     body TEXT NOT NULL,
@@ -158,5 +159,16 @@ export async function cachedProducts(codes: string[]): Promise<Map<string, Produ
 
 export async function wipeLocal(): Promise<void> {
   const db = await localDb();
-  await db.execAsync('DELETE FROM events; DELETE FROM product_cache;');
+  await db.execAsync('DELETE FROM events; DELETE FROM product_cache; DELETE FROM settings;');
+}
+
+export async function getSetting(key: string): Promise<string | null> {
+  const db = await localDb();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+  return row?.value ?? null;
+}
+
+export async function setSetting(key: string, value: string): Promise<void> {
+  const db = await localDb();
+  await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', key, value);
 }

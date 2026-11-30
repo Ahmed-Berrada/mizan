@@ -15,9 +15,12 @@ const scan = z.object({
   }),
 });
 
+export const HEALTH_SOURCES = ['apple_health', 'health_connect'] as const;
+const source = z.enum(['manual', ...HEALTH_SOURCES]);
+
 const weight = z.object({
   type: z.literal('weight'),
-  payload: z.object({ kg: z.number().min(20).max(400) }),
+  payload: z.object({ kg: z.number().min(20).max(400), source: source.optional() }),
 });
 
 const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -167,6 +170,18 @@ const alternativeOpened = z.object({
   payload: z.object({ from: barcode, to: barcode, store: z.string().max(30).nullable() }),
 });
 
+/** Daily totals imported from Apple Health / Health Connect (latest import per day wins). */
+const healthDay = z.object({
+  type: z.literal('health_day'),
+  payload: z.object({
+    date: localDate,
+    source: z.enum(HEALTH_SOURCES),
+    steps: z.number().int().min(0).max(200_000).nullable(),
+    activeKcal: z.number().min(0).max(20_000).nullable(),
+    sleepMinutes: z.number().min(0).max(1440).nullable(),
+  }),
+});
+
 export const eventSchema = z
   .object({
     id: z.uuid(),
@@ -188,6 +203,7 @@ export const eventSchema = z
       routine,
       routineDelete,
       alternativeOpened,
+      healthDay,
     ]));
 
 export type MizanEvent = z.infer<typeof eventSchema>;

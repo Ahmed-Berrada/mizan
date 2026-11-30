@@ -28,6 +28,7 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 14, fontWeight: '600', marginBottom: 10 },
       }}
     >
+      <Tabs.Screen name="journal" options={{ title: 'Journal' }} />
       <Tabs.Screen name="index" options={{ title: 'Scan' }} />
       <Tabs.Screen name="history" options={{ title: 'History' }} />
       <Tabs.Screen name="me" options={{ title: 'Me' }} />

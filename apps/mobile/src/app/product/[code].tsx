@@ -111,6 +111,10 @@ export default function ProductScreen() {
         {data.fromCache ? <Body muted>Offline: showing the saved copy.</Body> : null}
       </Card>
 
+      {health.quality.kcal !== null ? (
+        <Button label="Log this" onPress={() => router.push({ pathname: '/log/[code]', params: { code: product.code } })} />
+      ) : null}
+
       <Section title="Why this score">
         <Card>
           {health.parts.map((part) => (

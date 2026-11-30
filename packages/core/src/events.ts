@@ -20,12 +20,74 @@ const weight = z.object({
   payload: z.object({ kg: z.number().min(20).max(400) }),
 });
 
+const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const grams = z.number().positive().max(5000);
+const nutrient = z.number().min(0).max(1000).nullable();
+
+/** Nutrients are copied into the entry so the log never changes when product data is fixed later. */
+export const loggedFoodSchema = z.object({
+  code: barcode.nullable(),
+  name: z.string().trim().min(1).max(200),
+  brand: z.string().max(100).nullable(),
+  per100g: z.object({
+    kcal: z.number().min(0).max(1000),
+    protein: nutrient,
+    carbs: nutrient,
+    fat: nutrient,
+    fiber: nutrient,
+    sugars: nutrient,
+    satFat: nutrient,
+    salt: nutrient,
+  }),
+  nova: z.number().int().min(1).max(4).nullable(),
+  score: z.number().int().min(0).max(100).nullable(),
+});
+export type LoggedFood = z.infer<typeof loggedFoodSchema>;
+
+export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
+export type Meal = (typeof MEALS)[number];
+
+const foodEntry = z.object({
+  type: z.literal('food_entry'),
+  /** Same entryId again = an edit; the latest event wins. */
+  payload: z.object({ entryId: z.uuid(), date: localDate, meal: z.enum(MEALS), grams, food: loggedFoodSchema }),
+});
+
+const foodEntryDelete = z.object({
+  type: z.literal('food_entry_delete'),
+  payload: z.object({ entryId: z.uuid() }),
+});
+
+const targets = z.object({
+  type: z.literal('targets'),
+  payload: z.object({
+    kcal: z.number().int().min(800).max(6000),
+    protein: z.number().int().min(0).max(500),
+    carbs: z.number().int().min(0).max(1000),
+    fat: z.number().int().min(0).max(400),
+    /** Why the targets changed, e.g. "weekly check-in". */
+    reason: z.string().max(200).optional(),
+  }),
+});
+
+/** Explicit day status wins over the automatic incomplete-day detection. */
+const dayStatus = z.object({
+  type: z.literal('day_status'),
+  payload: z.object({ date: localDate, status: z.enum(['complete', 'incomplete']) }),
+});
+
+/** "This product's data is wrong": kept for my own corrections and for later reporting upstream. */
+const correction = z.object({
+  type: z.literal('correction'),
+  payload: z.object({ code: barcode, note: z.string().trim().min(1).max(500) }),
+});
+
 export const eventSchema = z
   .object({
     id: z.uuid(),
     occurredAt: z.iso.datetime({ offset: true }),
   })
-  .and(z.discriminatedUnion('type', [scan, weight]));
+  .and(z.discriminatedUnion('type', [scan, weight, foodEntry, foodEntryDelete, targets, dayStatus, correction]));
 
 export type MizanEvent = z.infer<typeof eventSchema>;
 export type EventType = MizanEvent['type'];

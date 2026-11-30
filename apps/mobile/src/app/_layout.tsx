@@ -29,6 +29,10 @@ export default function RootLayout() {
           <Stack.Screen name="unlock" options={{ title: 'Unlock', presentation: 'modal' }} />
           <Stack.Screen name="product/[code]" options={{ title: '' }} />
           <Stack.Screen name="search" options={{ title: 'Search' }} />
+          <Stack.Screen name="add" options={{ title: 'Add food', presentation: 'modal' }} />
+          <Stack.Screen name="log/[code]" options={{ title: 'Log', presentation: 'modal' }} />
+          <Stack.Screen name="entry/[id]" options={{ title: 'Entry', presentation: 'modal' }} />
+          <Stack.Screen name="targets" options={{ title: 'Targets', presentation: 'modal' }} />
         </Stack>
       </ConnectionProvider>
     </QueryClientProvider>

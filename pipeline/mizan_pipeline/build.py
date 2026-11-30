@@ -17,6 +17,7 @@ import duckdb
 
 from mizan_pipeline.normalize import additive_codes, front_image, pick_text, slugify, stores_for
 from mizan_pipeline.stats import add_stats
+from mizan_pipeline.usda import add_usda
 
 NUTRIENTS = {
     "kcal": "energy-kcal",
@@ -172,8 +173,11 @@ def main() -> None:
     parser.add_argument("--parquet", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("~/.cache/mizan/out/foods.sqlite"))
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--usda", type=Path, default=None, help="USDA SR Legacy CSV zip to add")
     args = parser.parse_args()
     count = build(args.parquet.expanduser(), args.out.expanduser(), args.limit)
+    if args.usda:
+        count += add_usda(args.usda.expanduser(), args.out.expanduser())
     size_mb = args.out.expanduser().stat().st_size / 1e6
     print(f"done: {count:,} products, {size_mb:,.0f} MB -> {args.out.expanduser()}")
 

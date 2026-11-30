@@ -27,6 +27,8 @@ NUTRIENTS = {
     "fiber": "fiber",
     "salt": "salt",
     "fvl": "fruits-vegetables-legumes-estimate-from-ingredients",
+    "alcohol": "alcohol",
+    "polyols": "polyols",
 }
 
 SCHEMA = """
@@ -38,7 +40,7 @@ CREATE TABLE products (
   serving_size TEXT,
   serving_g REAL,
   kcal REAL, protein REAL, carbs REAL, sugars REAL, fat REAL,
-  sat_fat REAL, fiber REAL, salt REAL, fvl REAL,
+  sat_fat REAL, fiber REAL, salt REAL, fvl REAL, alcohol REAL, polyols REAL,
   nutriscore_grade TEXT,
   nutriscore_score INTEGER,
   nova INTEGER,
@@ -47,6 +49,7 @@ CREATE TABLE products (
   categories TEXT,
   stores TEXT,
   countries TEXT,
+  quality_errors TEXT,
   img_key TEXT,
   img_rev INTEGER,
   popularity INTEGER NOT NULL DEFAULT 0
@@ -77,7 +80,7 @@ def _select_sql(parquet: Path, limit: int | None) -> str:
       {nutrient_cols},
       nutriscore_grade, nutriscore_score, nova_group, additives_tags,
       compared_to_category, categories_tags[-5:] AS categories_tags,
-      stores_tags, brands_tags, countries_tags,
+      stores_tags, brands_tags, countries_tags, data_quality_errors_tags,
       list_transform(images, lambda x: {{'key': x.key, 'rev': x.rev}}) AS images,
       coalesce(unique_scans_n, 0) AS popularity
     FROM read_parquet('{parquet}')
@@ -112,6 +115,7 @@ def _row(r: dict) -> tuple | None:
         _tags(r["categories_tags"]),
         " ".join(stores_for(r["stores_tags"], r["brands_tags"])) or None,
         _tags(r["countries_tags"]),
+        _tags(r["data_quality_errors_tags"]),
         image[0] if image else None,
         image[1] if image else None,
         r["popularity"],
@@ -123,7 +127,7 @@ def build(parquet: Path, out: Path, limit: int | None = None) -> int:
     out.unlink(missing_ok=True)
     db = sqlite3.connect(out)
     db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;" + SCHEMA)
-    placeholders = ",".join("?" * 26)
+    placeholders = ",".join("?" * 29)
     seen: set[str] = set()
     count = 0
     started = time.monotonic()
@@ -145,7 +149,7 @@ def build(parquet: Path, out: Path, limit: int | None = None) -> int:
     db.executemany(
         "INSERT INTO meta VALUES (?, ?)",
         [
-            ("schema_version", "1"),
+            ("schema_version", "2"),
             ("built_at", datetime.now(UTC).isoformat(timespec="seconds")),
             ("product_count", str(count)),
             ("source", "Open Food Facts (https://world.openfoodfacts.org)"),

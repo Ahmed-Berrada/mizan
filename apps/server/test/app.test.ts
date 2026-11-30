@@ -159,6 +159,7 @@ describe('food data', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       product: { name: 'Nutella', nutriscore: { grade: 'e' }, stores: ['carrefour', 'auchan'], additives: ['e322'] },
+      health: { label: 'bad', parts: expect.any(Array) },
     });
     expect((await t.request('/api/products/0000000000000', { token })).status).toBe(404);
     expect((await t.request('/api/products/abc', { token })).status).toBe(400);
@@ -168,8 +169,8 @@ describe('food data', () => {
     const t = setup();
     const token = await t.pair();
     const res = await t.request('/api/search?q=fraise%20sky', { token });
-    const { products } = (await res.json()) as { products: { name: string }[] };
-    expect(products.map((p) => p.name)).toEqual(['Skyr à la fraise']);
+    const { products } = (await res.json()) as { products: { product: { name: string } }[] };
+    expect(products.map((p) => p.product.name)).toEqual(['Skyr à la fraise']);
   });
 });
 

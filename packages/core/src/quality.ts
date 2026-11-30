@@ -1,0 +1,121 @@
+import type { Per100g, Product } from './product';
+
+/**
+ * Data-quality checks on product data (see docs/DATA-QUALITY.md). Pure and deterministic:
+ * the same product always gets the same verdict, with every issue listed.
+ */
+export type QualityIssueCode =
+  | 'missing_energy'
+  | 'missing_macros'
+  | 'energy_mismatch'
+  | 'energy_looks_like_kj'
+  | 'energy_over_max'
+  | 'macros_over_100g'
+  | 'sugars_over_carbs'
+  | 'sat_fat_over_fat'
+  | 'energy_without_macros'
+  | 'negative_value'
+  | 'off_error';
+
+export type Severity = 'minor' | 'major';
+export type Confidence = 'high' | 'medium' | 'low';
+
+export interface QualityIssue {
+  code: QualityIssueCode;
+  severity: Severity;
+  message: string;
+}
+
+export interface QualityReport {
+  confidence: Confidence;
+  issues: QualityIssue[];
+  /** Calories to use: corrected when the fix is unambiguous (kJ typed as kcal), else as given. */
+  kcal: number | null;
+  /** True when `kcal` differs from the source value. */
+  kcalCorrected: boolean;
+}
+
+const KJ_PER_KCAL = 4.184;
+/** Pure fat is ~900 kcal/100 g; allow a little rounding. */
+const MAX_KCAL = 905;
+
+/** Atwater energy from macros, including alcohol (7 kcal/g) and polyols (2.4 kcal/g). */
+export function expectedKcal(n: Per100g): number | null {
+  if (n.protein === null || n.carbs === null || n.fat === null) return null;
+  return (
+    4 * n.protein +
+    4 * n.carbs +
+    9 * n.fat +
+    2 * (n.fiber ?? 0) +
+    7 * (n.alcohol ?? 0) +
+    2.4 * (n.polyols ?? 0) -
+    // Polyols are often counted inside carbohydrates already; avoid double counting.
+    4 * Math.min(n.polyols ?? 0, n.carbs)
+  );
+}
+
+const issue = (code: QualityIssueCode, severity: Severity, message: string): QualityIssue => ({
+  code,
+  severity,
+  message,
+});
+
+export function checkProduct(product: Pick<Product, 'per100g' | 'qualityErrors'>): QualityReport {
+  const n = product.per100g;
+  const issues: QualityIssue[] = [];
+  let kcal = n.kcal;
+  let kcalCorrected = false;
+
+  const values = Object.values(n).filter((v): v is number => v !== null);
+  if (values.some((v) => v < 0)) issues.push(issue('negative_value', 'major', 'A nutrient value is negative.'));
+
+  if (n.kcal === null) issues.push(issue('missing_energy', 'major', 'Energy (kcal) is missing.'));
+  if (n.protein === null || n.carbs === null || n.fat === null) {
+    issues.push(issue('missing_macros', 'major', 'Protein, carbohydrates or fat is missing.'));
+  }
+
+  const expected = expectedKcal(n);
+  if (n.kcal !== null && expected !== null) {
+    const off = Math.abs(n.kcal - expected);
+    const looksLikeKj = n.kcal > 60 && Math.abs(n.kcal - KJ_PER_KCAL * expected) < 0.05 * n.kcal;
+    if (looksLikeKj) {
+      kcal = Math.round((n.kcal / KJ_PER_KCAL) * 10) / 10;
+      kcalCorrected = true;
+      issues.push(
+        issue('energy_looks_like_kj', 'minor', `Energy looks like kJ entered as kcal; using ${kcal} kcal.`),
+      );
+    } else if (n.kcal > 20 && n.protein === 0 && n.carbs === 0 && n.fat === 0) {
+      issues.push(issue('energy_without_macros', 'major', 'Energy is given but all macros are zero.'));
+    } else if (off > Math.max(40, 0.2 * n.kcal)) {
+      issues.push(
+        issue(
+          'energy_mismatch',
+          'major',
+          `Energy (${n.kcal} kcal) doesn't match the macros (≈${Math.round(expected)} kcal).`,
+        ),
+      );
+    }
+  }
+
+  if (kcal !== null && kcal > MAX_KCAL) {
+    issues.push(issue('energy_over_max', 'major', `Energy above ${MAX_KCAL} kcal per 100 g is impossible.`));
+  }
+
+  const mass = (n.protein ?? 0) + (n.carbs ?? 0) + (n.fat ?? 0) + (n.fiber ?? 0) + (n.salt ?? 0);
+  if (mass > 105) issues.push(issue('macros_over_100g', 'major', `Nutrients add up to ${Math.round(mass)} g per 100 g.`));
+  if (n.sugars !== null && n.carbs !== null && n.sugars > n.carbs + 0.5) {
+    issues.push(issue('sugars_over_carbs', 'major', 'Sugars are higher than total carbohydrates.'));
+  }
+  if (n.satFat !== null && n.fat !== null && n.satFat > n.fat + 0.5) {
+    issues.push(issue('sat_fat_over_fat', 'major', 'Saturated fat is higher than total fat.'));
+  }
+
+  // OFF flags that our own rules don't already cover add one issue (not one per tag).
+  if (product.qualityErrors.length > 0 && !issues.some((i) => i.severity === 'major')) {
+    issues.push(issue('off_error', 'minor', `Open Food Facts flags: ${product.qualityErrors.join(', ')}.`));
+  }
+
+  const majors = issues.filter((i) => i.severity === 'major').length;
+  const confidence: Confidence = majors > 0 ? 'low' : issues.length > 0 ? 'medium' : 'high';
+  return { confidence, issues, kcal, kcalCorrected };
+}

@@ -16,7 +16,8 @@ export type QualityIssueCode =
   | 'energy_without_macros'
   | 'negative_value'
   | 'off_error'
-  | 'category_outlier';
+  | 'category_outlier'
+  | 'disagrees_with_duplicates';
 
 export type Severity = 'minor' | 'major';
 export type Confidence = 'high' | 'medium' | 'low';
@@ -79,6 +80,9 @@ export function categoryOutliers(n: Per100g, stats: CategoryStats): string[] {
   return out;
 }
 
+/** Absolute tolerance per nutrient before an entry disagrees with its duplicates. */
+const CONSENSUS_TOLERANCE = { kcal: 40, sugars: 5, fat: 5, satFat: 3, salt: 0.5, protein: 5 } as const;
+
 const KJ_PER_KCAL = 4.184;
 /** Pure fat is ~900 kcal/100 g; allow a little rounding. */
 const MAX_KCAL = 905;
@@ -104,7 +108,10 @@ const issue = (code: QualityIssueCode, severity: Severity, message: string): Qua
   message,
 });
 
-export function checkProduct(product: Pick<Product, 'per100g' | 'qualityErrors'>, stats?: CategoryStats): QualityReport {
+export function checkProduct(
+  product: Pick<Product, 'per100g' | 'qualityErrors' | 'consensus' | 'corrected'>,
+  stats?: CategoryStats,
+): QualityReport {
   const n = product.per100g;
   const issues: QualityIssue[] = [];
   let kcal = n.kcal;
@@ -152,6 +159,27 @@ export function checkProduct(product: Pick<Product, 'per100g' | 'qualityErrors'>
   }
   if (n.satFat !== null && n.fat !== null && n.satFat > n.fat + 0.5) {
     issues.push(issue('sat_fat_over_fat', 'major', 'Saturated fat is higher than total fat.'));
+  }
+
+  // Duplicates of the same product disagree: strong evidence of a data-entry error. Values I
+  // corrected myself from the label are trusted over the crowd.
+  const fixed = new Set(product.corrected ?? []);
+  const consensus = product.consensus;
+  if (consensus && consensus.n >= 3) {
+    const off: string[] = [];
+    for (const key of Object.keys(CONSENSUS_TOLERANCE) as (keyof typeof CONSENSUS_TOLERANCE)[]) {
+      const median = consensus[key];
+      const value = n[key];
+      if (median === null || value === null || fixed.has(key)) continue;
+      if (Math.abs(value - median) > Math.max(CONSENSUS_TOLERANCE[key], 0.25 * median)) {
+        off.push(`${NUTRIENT_NAME[key]} ${value} vs ${median}`);
+      }
+    }
+    if (off.length > 0) {
+      issues.push(
+        issue('disagrees_with_duplicates', 'major', `Other entries of this product say otherwise (${off.join('; ')}, ${consensus.n} entries).`),
+      );
+    }
   }
 
   // Unusual for the category: could be a genuinely different recipe or a data error, so it's

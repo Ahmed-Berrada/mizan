@@ -34,4 +34,18 @@ export interface Product {
   qualityErrors: string[];
   image: { key: string; rev: number } | null;
   popularity: number;
+  /** Medians across duplicate entries of the same product (same brand and name), if 3+ exist. */
+  consensus?: Consensus | null;
+  /** Nutrients I corrected myself from the label; they replace the source values. */
+  corrected?: (keyof Per100g)[];
+}
+
+export interface Consensus {
+  n: number;
+  kcal: number | null;
+  sugars: number | null;
+  fat: number | null;
+  satFat: number | null;
+  salt: number | null;
+  protein: number | null;
 }

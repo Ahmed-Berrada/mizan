@@ -136,3 +136,18 @@ export function eventsSince(db: Database.Database, since: number, limit: number)
     payload: JSON.parse(r.payload) as unknown,
   }));
 }
+
+export type CorrectionValues = Partial<Record<'kcal' | 'protein' | 'carbs' | 'sugars' | 'fat' | 'satFat' | 'fiber' | 'salt', number>>;
+
+/** My label corrections for a product, merged oldest to newest (latest value per field wins). */
+export function correctionsFor(db: Database.Database, code: string): CorrectionValues {
+  const rows = db
+    .prepare(
+      `SELECT payload FROM events WHERE type = 'correction' AND json_extract(payload, '$.code') = ?
+       ORDER BY occurred_at`,
+    )
+    .all(code) as { payload: string }[];
+  const merged: CorrectionValues = {};
+  for (const r of rows) Object.assign(merged, (JSON.parse(r.payload) as { values?: CorrectionValues }).values ?? {});
+  return merged;
+}

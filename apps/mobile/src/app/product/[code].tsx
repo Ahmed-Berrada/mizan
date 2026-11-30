@@ -7,28 +7,65 @@ import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import { Alternatives } from '@/components/Alternatives';
 import { NutrientTable } from '@/components/NutrientTable';
 import { Body, Button, Card, ConfidencePill, Field, LabelText, Row, Screen, ScoreBadge, Section, Title } from '@/components/ui';
+import { useConnection } from '@/lib/connection';
 import { defaultGrams } from '@/lib/food';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
 import { space, usePalette } from '@/lib/theme';
 
-/** Flag wrong data; stored as a correction event (my notes, later usable to fix or report upstream). */
-function ReportProblem({ code }: { code: string }) {
+const LABEL_FIELDS = [
+  ['kcal', 'kcal'],
+  ['protein', 'Protein g'],
+  ['carbs', 'Carbs g'],
+  ['sugars', 'Sugars g'],
+  ['fat', 'Fat g'],
+  ['satFat', 'Sat. fat g'],
+  ['fiber', 'Fibre g'],
+  ['salt', 'Salt g'],
+] as const;
+type LabelKey = (typeof LABEL_FIELDS)[number][0];
+
+/**
+ * Fix wrong data from the label (per 100 g). Saved as a correction event: the server applies it
+ * over the source data for me, and it can be reported upstream later.
+ */
+function ReportProblem({ code, onSaved }: { code: string; onSaved: () => void }) {
   const save = useRecord();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
+  const [values, setValues] = useState<Partial<Record<LabelKey, string>>>({});
   const [sent, setSent] = useState(false);
-  if (sent) return <Body muted>Thanks, noted. It syncs with your other data.</Body>;
-  if (!open) return <Button label="Report a data problem" kind="secondary" onPress={() => setOpen(true)} />;
+  if (sent) return <Body muted>Saved. Your values now replace the wrong ones.</Body>;
+  if (!open) return <Button label="Fix data from the label" kind="secondary" onPress={() => setOpen(true)} />;
+
+  const parsed = Object.fromEntries(
+    Object.entries(values)
+      .filter(([, v]) => v !== undefined && v.trim() !== '')
+      .map(([k, v]) => [k, Number((v as string).replace(',', '.'))]),
+  ) as Partial<Record<LabelKey, number>>;
+  const valid = Object.entries(parsed).every(([k, v]) => Number.isFinite(v) && v >= 0 && v <= (k === 'kcal' ? 1000 : 100));
+
   return (
     <Card>
-      <Field label="What’s wrong?" value={note} onChangeText={setNote} placeholder="Label says 12 g sugar, not 1.2 g" multiline />
+      <Body muted>Type only what’s wrong, per 100 g as printed on the pack.</Body>
+      <Row style={{ flexWrap: 'wrap' }}>
+        {LABEL_FIELDS.map(([key, label]) => (
+          <View key={key} style={{ width: '46%' }}>
+            <Field label={label} value={values[key] ?? ''} onChangeText={(v) => setValues({ ...values, [key]: v })} keyboardType="decimal-pad" />
+          </View>
+        ))}
+      </Row>
+      <Field label="Note" value={note} onChangeText={setNote} placeholder="Label says 12 g sugar, not 1.2 g" multiline />
       <Button
         label="Save"
-        disabled={note.trim().length === 0}
+        disabled={!valid || (note.trim().length === 0 && Object.keys(parsed).length === 0)}
         onPress={async () => {
-          await save({ type: 'correction', payload: { code, note: note.trim() } });
+          await save({
+            type: 'correction',
+            payload: { code, note: note.trim() || 'Values from the label', ...(Object.keys(parsed).length ? { values: parsed } : {}) },
+          });
           setSent(true);
+          onSaved();
         }}
       />
     </Card>
@@ -66,6 +103,7 @@ export default function ProductScreen() {
   const { data, error, isLoading, refetch } = useProduct(code);
   const p = usePalette();
   const { data: events = [] } = useEvents(LOG_TYPES);
+  const { sync } = useConnection();
   const fit = useMemo(() => {
     const targets = currentTargets(events);
     const product = data?.data?.product;
@@ -217,7 +255,8 @@ export default function ProductScreen() {
         </Section>
       ) : null}
 
-      <ReportProblem code={product.code} />
+      {product.corrected?.length ? <Body muted>You corrected: {product.corrected.join(', ')}.</Body> : null}
+      <ReportProblem code={product.code} onSaved={() => void sync().then(() => refetch())} />
 
       <Body muted>
         Data: Open Food Facts contributors (ODbL). Information, not medical advice.

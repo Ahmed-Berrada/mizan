@@ -5,7 +5,7 @@
 |---|---|---|
 | [Open Food Facts](https://world.openfoodfacts.org) product database (parquet export on Hugging Face) | ~4.8M packaged products worldwide: names, brands, nutrients, Nutri-Score, NOVA, additives, categories, stores, photos | Database: ODbL 1.0 · contents: DbCL 1.0 · images: CC BY-SA |
 | Open Food Facts additives taxonomy | E-number names, classes, EFSA overexposure risk | ODbL 1.0 |
-| CIQUAL (ANSES), planned | ~3,200 generic French foods | Etalab Open Licence 2.0 |
+| [CIQUAL 2025](https://zenodo.org/records/17550133) (ANSES, `pipeline/mizan_pipeline/ciqual.py`) | 3,341 French generic foods; codes `9901` + alim code; 'traces' → 0, '< x' → x/2 | CC BY 4.0 |
 | [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (`pipeline/mizan_pipeline/exercises.py`) | 876 exercises: equipment, primary and secondary muscles, image | Unlicense (public domain) |
 | USDA FoodData Central SR Legacy (`pipeline/mizan_pipeline/usda.py`) | 7,793 generic foods (English names), codes `9900` + FDC id (GS1 coupon prefix, never a real barcode); carbohydrates converted to the EU convention (fibre excluded), salt from sodium | Public domain |
 

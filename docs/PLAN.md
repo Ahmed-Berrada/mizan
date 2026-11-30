@@ -54,8 +54,8 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Daily macros vs targets; incomplete-day detection with a manual override
 
 ## M6 · Weight + adaptive calories
-- [ ] Weight log with outlier detection, robust trend
-- [ ] Expenditure estimate that leaves incomplete days out; weekly check-in
+- [x] Weight log with Hampel outlier detection, smoothed trend, chart
+- [x] Expenditure estimate (energy balance, blended with a Mifflin-St Jeor starting guess) that leaves incomplete days out; weekly check-in with ±300 kcal/week and 1,200 kcal guardrails
 
 ## M7 · Training
 - [ ] Exercise library, routines, sets/reps/weight/RIR, rest timer, PRs, plate calculator

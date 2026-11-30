@@ -33,6 +33,7 @@ export default function RootLayout() {
           <Stack.Screen name="log/[code]" options={{ title: 'Log', presentation: 'modal' }} />
           <Stack.Screen name="entry/[id]" options={{ title: 'Entry', presentation: 'modal' }} />
           <Stack.Screen name="targets" options={{ title: 'Targets', presentation: 'modal' }} />
+          <Stack.Screen name="profile" options={{ title: 'Profile and goal', presentation: 'modal' }} />
         </Stack>
       </ConnectionProvider>
     </QueryClientProvider>

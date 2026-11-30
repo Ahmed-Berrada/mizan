@@ -30,6 +30,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="journal" options={{ title: 'Journal' }} />
       <Tabs.Screen name="index" options={{ title: 'Scan' }} />
+      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
       <Tabs.Screen name="history" options={{ title: 'History' }} />
       <Tabs.Screen name="me" options={{ title: 'Me' }} />
     </Tabs>

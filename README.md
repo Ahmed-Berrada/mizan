@@ -8,6 +8,11 @@
 - **Self-hosted and private:** runs on my own home server, reachable only over my private Tailscale network. The phone stays light and works offline. No third-party account, no tracking.
 - **Trustworthy data:** bad product data is detected and flagged (about 5 % of Open Food Facts entries have impossible values), and every score shows its confidence. See [docs/DATA-QUALITY.md](docs/DATA-QUALITY.md).
 
+<p>
+  <img src="docs/screenshots/product.png" width="270" alt="Product page: Nutella scores 24/100, with every deduction explained">
+  <img src="docs/screenshots/journal.png" width="270" alt="Food journal: today's calories and macros by meal">
+</p>
+
 > Status: all milestones built (scanner, recommendations, food journal, adaptive calories, training, habits); now in real-world testing. See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
@@ -17,6 +22,9 @@
 - `apps/server/` is the API; `apps/mobile/` is the Expo Router app.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the scoring method in [docs/SCORING.md](docs/SCORING.md).
+
+## Install
+Android APK served by your own server, iPhone via an EAS build: see [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Development
 ```bash

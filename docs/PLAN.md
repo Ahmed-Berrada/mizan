@@ -37,7 +37,8 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Phone ↔ server pairing (creates the vault on first use), API client, offline outbox + product cache, unlock screen
 - [x] Camera scan → product page: photo, score, reasons, confidence, data problems, additives with sources
 - [x] Scan history (synced)
-- [ ] Report or correct bad data from the product page
+- [x] Report bad data from the product page (`correction` events)
+- [ ] Apply my corrections over the pack on the server
 
 ## M4 · Recommendations
 - [x] Alternatives in the same category, better score, no low-confidence/unbranded/rare-outlier products, ranked by score, similarity, popularity
@@ -62,11 +63,13 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Progression suggestions (double progression with RIR, e1RM), weekly hard sets per muscle
 
 ## M8 · Habits + link-up
-- [ ] Habits dashboard: ultra-processed share, average basket score, protein per meal, meal timing, weekday/weekend gap
-- [ ] Fit score (product vs today's remaining macros); training feeds the expenditure estimate
-- [ ] Sleep (Apple Health / Health Connect) as context
+- [x] Habits: ultra-processed share, average score eaten, protein per meal, late eating, weekday/weekend logging gap (each with its data coverage)
+- [x] Fit score (product vs today's remaining calories and protein)
+- [x] Training and expenditure: the estimate is energy balance (intake vs weight trend), so training is already in it; adding a separate training term would count it twice
+- [ ] Sleep (Apple Health / Health Connect) as context: needs a development build with native health modules
 
 ## M9 · Learning from my data (after ~3 months of use)
-- [ ] Learned portions and time-of-day quick-adds
-- [ ] Alternative re-ranking from my accepted and ignored swaps, evaluated on held-out data
-- [ ] Meal description parsing with the local LLM on the server
+- [x] Learned portions (median of what I log) and usual foods per meal (recency-weighted)
+- [x] Swap tracking (`alternative_opened` events)
+- [ ] Alternative re-ranking from my swaps, evaluated on held-out data: needs a few months of my data first
+- [ ] Meal description parsing with the local LLM on the server (CPU-only model at ~8 tokens/s: worth it only if quick add proves too slow)

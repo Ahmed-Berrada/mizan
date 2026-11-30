@@ -12,3 +12,5 @@
 - Deployed as a hardened container, tailnet-only HTTPS, snapshots in the nightly backup.
 - Seen: search ranking favours junk entries (no brand), to fix in M3.
 - M2–M4: quality checks (incl. category outliers from median/MAD stats), explained health score with D/E caps, gold set of 25 real products, alternatives with store filter, better search ranking; phone app (pairing, unlock, scanner, product page, alternatives, search, history, offline sync). Built without the one-week real-use gates, which still apply once Ahmed has the app on his phone.
+- M5–M9 built: food journal (USDA generic foods, quick add, edits, incomplete days), weight trend with Hampel filter + adaptive expenditure + weekly check-in, training (876-exercise library, routines, double progression, plates, rest timer, PRs, weekly volume), habits + Fit score, learned portions, usual foods per meal, swap tracking, data-problem reports. 91 core tests, 23 server tests, 6 phone tests, 11 pipeline tests.
+- Not done: sleep (native module), applying my corrections server-side, re-ranking from swaps (needs months of data), LLM meal parsing, CIQUAL (site refused downloads), cross-entry consistency check.

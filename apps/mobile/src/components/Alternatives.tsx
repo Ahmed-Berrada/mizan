@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import { ProductRow } from './ProductRow';
 import { Body, Card, Section } from './ui';
 import { useApi } from '@/lib/connection';
+import { useRecord } from '@/lib/useEvents';
 import { space, usePalette } from '@/lib/theme';
 
 const STORES = ['lidl', 'aldi', 'carrefour', 'auchan', 'leclerc', 'systeme-u', 'intermarche', 'monoprix', 'casino', 'picard'];
@@ -16,6 +17,7 @@ export function Alternatives({ code, stores }: { code: string; stores: string[] 
   const api = useApi();
   const p = usePalette();
   const [store, setStore] = useState<string | undefined>(undefined);
+  const save = useRecord();
   const { data, isLoading, error } = useQuery({
     queryKey: ['alternatives', code, store],
     queryFn: () => api.alternatives(code, store),
@@ -53,7 +55,13 @@ export function Alternatives({ code, stores }: { code: string; stores: string[] 
           <Body muted>Nothing clearly better{store ? ` at ${storeName(store)}` : ''} with reliable data.</Body>
         ) : null}
         {data?.alternatives.map((a) => (
-          <ProductRow key={a.product.code} product={a.product} health={a.health} detail={a.reasons.slice(1, 4).join(', ')} />
+          <ProductRow
+            key={a.product.code}
+            product={a.product}
+            health={a.health}
+            detail={a.reasons.slice(1, 4).join(', ')}
+            onOpen={() => void save({ type: 'alternative_opened', payload: { from: code, to: a.product.code, store: store ?? null } })}
+          />
         ))}
       </Card>
     </Section>

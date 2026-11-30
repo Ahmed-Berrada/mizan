@@ -1,13 +1,39 @@
-import { additiveInfo, offImageUrl, type ScorePart } from '@mizan/core';
+import { additiveInfo, buildDays, currentTargets, fitScore, localDate, offImageUrl, type ScorePart } from '@mizan/core';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
 import { Alternatives } from '@/components/Alternatives';
 import { NutrientTable } from '@/components/NutrientTable';
-import { Body, Button, Card, ConfidencePill, LabelText, Row, Screen, ScoreBadge, Section, Title } from '@/components/ui';
+import { Body, Button, Card, ConfidencePill, Field, LabelText, Row, Screen, ScoreBadge, Section, Title } from '@/components/ui';
+import { defaultGrams } from '@/lib/food';
+import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
 import { space, usePalette } from '@/lib/theme';
+
+/** Flag wrong data; stored as a correction event (my notes, later usable to fix or report upstream). */
+function ReportProblem({ code }: { code: string }) {
+  const save = useRecord();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [sent, setSent] = useState(false);
+  if (sent) return <Body muted>Thanks, noted. It syncs with your other data.</Body>;
+  if (!open) return <Button label="Report a data problem" kind="secondary" onPress={() => setOpen(true)} />;
+  return (
+    <Card>
+      <Field label="What’s wrong?" value={note} onChangeText={setNote} placeholder="Label says 12 g sugar, not 1.2 g" multiline />
+      <Button
+        label="Save"
+        disabled={note.trim().length === 0}
+        onPress={async () => {
+          await save({ type: 'correction', payload: { code, note: note.trim() } });
+          setSent(true);
+        }}
+      />
+    </Card>
+  );
+}
 
 const PART_TITLE: Record<ScorePart['key'], string> = {
   nutrition: 'Nutrition',
@@ -39,6 +65,17 @@ export default function ProductScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data, error, isLoading, refetch } = useProduct(code);
   const p = usePalette();
+  const { data: events = [] } = useEvents(LOG_TYPES);
+  const fit = useMemo(() => {
+    const targets = currentTargets(events);
+    const product = data?.data?.product;
+    if (!targets || !product) return null;
+    const today = buildDays(events).get(localDate(new Date()));
+    const eaten = today?.totals ?? { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+    const grams = defaultGrams(product.servingG);
+    const result = fitScore(product, grams, eaten, targets);
+    return result ? { ...result, grams } : null;
+  }, [events, data]);
 
   if (isLoading) {
     return (
@@ -111,6 +148,17 @@ export default function ProductScreen() {
         {data.fromCache ? <Body muted>Offline: showing the saved copy.</Body> : null}
       </Card>
 
+      {fit ? (
+        <Card>
+          <Body style={{ fontWeight: '600' }}>Fits today: {fit.score}/100 for {fit.grams} g</Body>
+          {fit.reasons.map((r) => (
+            <Body key={r} muted>
+              {r}
+            </Body>
+          ))}
+        </Card>
+      ) : null}
+
       {health.quality.kcal !== null ? (
         <Button label="Log this" onPress={() => router.push({ pathname: '/log/[code]', params: { code: product.code } })} />
       ) : null}
@@ -168,6 +216,8 @@ export default function ProductScreen() {
           </Card>
         </Section>
       ) : null}
+
+      <ReportProblem code={product.code} />
 
       <Body muted>
         Data: Open Food Facts contributors (ODbL). Information, not medical advice.

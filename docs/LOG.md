@@ -17,3 +17,5 @@
 - Data: CIQUAL 2025 (Zenodo mirror), duplicate-consensus check over 359k products, label corrections applied server-side. Health: Apple Health + Health Connect import/export. Safety: independent security review, all medium findings fixed; biometric lock.
 - Android 1.0.0 APK built and signed locally, tested end to end on an emulator (setup → vault → search → product → log → weigh-in → Health Connect → sync), published at :10000/download. Release builds refuse cleartext HTTP (seen in the test).
 - Next: Ahmed installs it on his phone; iOS needs his Apple developer account (docs/INSTALL.md).
+- Repo made public (25 commits, all authored by Ahmed BERRADA, history checked for hostnames and secrets first); secret scanning and push protection on. README screenshots, Dependabot.
+- Android 1.0.1: arm64 only, 43 MB instead of 134 MB, same signing key; replaces 1.0.0 on the download page.

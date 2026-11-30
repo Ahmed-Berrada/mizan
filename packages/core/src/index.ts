@@ -6,3 +6,4 @@ export * from './score';
 export * from './alternatives';
 export * from './nutrition';
 export * from './weight';
+export * from './training';

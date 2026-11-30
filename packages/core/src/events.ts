@@ -100,12 +100,71 @@ const goal = z.object({
   payload: z.object({ ratePerWeekKg: z.number().min(-1.5).max(1) }),
 });
 
+const exerciseId = z.string().regex(/^[\w-]{1,100}$/);
+
+/** One set. Same setId again = an edit; latest wins. */
+const workoutSet = z.object({
+  type: z.literal('workout_set'),
+  payload: z.object({
+    workoutId: z.uuid(),
+    setId: z.uuid(),
+    exerciseId,
+    weightKg: z.number().min(0).max(1000),
+    reps: z.number().int().min(0).max(200),
+    /** Reps in reserve: how many more reps were possible. null = not noted. */
+    rir: z.number().int().min(0).max(10).nullable(),
+    warmup: z.boolean(),
+  }),
+});
+
+const setDelete = z.object({ type: z.literal('set_delete'), payload: z.object({ setId: z.uuid() }) });
+
+const workoutFinish = z.object({
+  type: z.literal('workout_finish'),
+  payload: z.object({ workoutId: z.uuid(), name: z.string().trim().min(1).max(100), routineId: z.uuid().nullable() }),
+});
+
+export const routineSchema = z.object({
+  routineId: z.uuid(),
+  name: z.string().trim().min(1).max(100),
+  exercises: z
+    .array(
+      z.object({
+        exerciseId,
+        sets: z.number().int().min(1).max(10),
+        repMin: z.number().int().min(1).max(100),
+        repMax: z.number().int().min(1).max(100),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+export type Routine = z.infer<typeof routineSchema>;
+
+const routine = z.object({ type: z.literal('routine'), payload: routineSchema });
+const routineDelete = z.object({ type: z.literal('routine_delete'), payload: z.object({ routineId: z.uuid() }) });
+
 export const eventSchema = z
   .object({
     id: z.uuid(),
     occurredAt: z.iso.datetime({ offset: true }),
   })
-  .and(z.discriminatedUnion('type', [scan, weight, foodEntry, foodEntryDelete, targets, dayStatus, correction, profile, goal]));
+  .and(z.discriminatedUnion('type', [
+      scan,
+      weight,
+      foodEntry,
+      foodEntryDelete,
+      targets,
+      dayStatus,
+      correction,
+      profile,
+      goal,
+      workoutSet,
+      setDelete,
+      workoutFinish,
+      routine,
+      routineDelete,
+    ]));
 
 export type MizanEvent = z.infer<typeof eventSchema>;
 export type EventType = MizanEvent['type'];

@@ -1,0 +1,1793 @@
+[
+ {
+  "product": {
+   "code": "8000500082379",
+   "name": "Nutella",
+   "brand": "Nutella",
+   "quantity": "1000g",
+   "servingSize": "15 g",
+   "servingG": 15,
+   "per100g": {
+    "kcal": 539,
+    "protein": 6.3,
+    "carbs": 57.5,
+    "sugars": 56.3,
+    "fat": 30.9,
+    "satFat": 10.6,
+    "fiber": 3,
+    "salt": 0.11,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0.02
+   },
+   "nutriscore": {
+    "grade": "e",
+    "points": 31
+   },
+   "nova": 4,
+   "additives": [
+    "e322"
+   ],
+   "category": "cocoa-and-hazelnuts-spreads",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 273
+  },
+  "stats": {
+   "fat": {
+    "n": 2210,
+    "median": 34,
+    "mad": 3
+   },
+   "kcal": {
+    "n": 2205,
+    "median": 546,
+    "mad": 16
+   },
+   "protein": {
+    "n": 2210,
+    "median": 6.2,
+    "mad": 1.6
+   },
+   "salt": {
+    "n": 2157,
+    "median": 0.1,
+    "mad": 0.05
+   },
+   "satFat": {
+    "n": 2192,
+    "median": 7,
+    "mad": 1.8
+   },
+   "sugars": {
+    "n": 2193,
+    "median": 50.1,
+    "mad": 6.2
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "5449000214911",
+   "name": "Coca-Cola Original",
+   "brand": "Coca-Cola",
+   "quantity": "330ml",
+   "servingSize": "330ml",
+   "servingG": 330,
+   "per100g": {
+    "kcal": 42,
+    "protein": 0,
+    "carbs": 10.6,
+    "sugars": 10.6,
+    "fat": 0,
+    "satFat": 0,
+    "fiber": null,
+    "salt": 0,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "e",
+    "points": 12
+   },
+   "nova": 4,
+   "additives": [
+    "e150d",
+    "e338"
+   ],
+   "category": "colas",
+   "categories": [],
+   "stores": [
+    "aldi",
+    "auchan",
+    "carrefour",
+    "casino",
+    "intermarche",
+    "leclerc",
+    "lidl",
+    "monoprix",
+    "netto"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 640
+  },
+  "stats": {
+   "fat": {
+    "n": 850,
+    "median": 0,
+    "mad": 0
+   },
+   "kcal": {
+    "n": 890,
+    "median": 30,
+    "mad": 14
+   },
+   "protein": {
+    "n": 847,
+    "median": 0,
+    "mad": 0
+   },
+   "salt": {
+    "n": 729,
+    "median": 0.01,
+    "mad": 0.01
+   },
+   "satFat": {
+    "n": 734,
+    "median": 0,
+    "mad": 0
+   },
+   "sugars": {
+    "n": 854,
+    "median": 7.2,
+    "mad": 3.8
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "5449000133335",
+   "name": "Coca-Cola Zero",
+   "brand": "Coca-Cola",
+   "quantity": "1.5l",
+   "servingSize": "250 g",
+   "servingG": 250,
+   "per100g": {
+    "kcal": 0.3,
+    "protein": 0,
+    "carbs": 0,
+    "sugars": 0,
+    "fat": 0,
+    "satFat": 0,
+    "fiber": 0,
+    "salt": 0.02,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "c",
+    "points": 4
+   },
+   "nova": 4,
+   "additives": [
+    "e150d",
+    "e331",
+    "e338",
+    "e950",
+    "e951"
+   ],
+   "category": "diet-cola-soft-drink",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 235
+  },
+  "stats": {
+   "fat": {
+    "n": 1017,
+    "median": 0,
+    "mad": 0
+   },
+   "kcal": {
+    "n": 1038,
+    "median": 0.3,
+    "mad": 0.3
+   },
+   "protein": {
+    "n": 1015,
+    "median": 0,
+    "mad": 0
+   },
+   "salt": {
+    "n": 958,
+    "median": 0.02,
+    "mad": 0.01
+   },
+   "satFat": {
+    "n": 843,
+    "median": 0,
+    "mad": 0
+   },
+   "sugars": {
+    "n": 984,
+    "median": 0,
+    "mad": 0
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "3068320110578",
+   "name": "Evian",
+   "brand": "Evian",
+   "quantity": "1,5 l",
+   "servingSize": "serving",
+   "servingG": null,
+   "per100g": {
+    "kcal": 0,
+    "protein": 0,
+    "carbs": 0,
+    "sugars": 0,
+    "fat": 0,
+    "satFat": 0,
+    "fiber": 0,
+    "salt": 0.01,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "a",
+    "points": 0
+   },
+   "nova": 1,
+   "additives": [],
+   "category": "natural-mineral-waters",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [
+    "serving-size-is-missing-digits"
+   ],
+   "image": null,
+   "popularity": 4
+  },
+  "stats": {
+   "fat": {
+    "n": 854,
+    "median": 0,
+    "mad": 0
+   },
+   "kcal": {
+    "n": 886,
+    "median": 0,
+    "mad": 0
+   },
+   "protein": {
+    "n": 852,
+    "median": 0,
+    "mad": 0
+   },
+   "salt": {
+    "n": 1013,
+    "median": 0,
+    "mad": 0
+   },
+   "satFat": {
+    "n": 853,
+    "median": 0,
+    "mad": 0
+   },
+   "sugars": {
+    "n": 854,
+    "median": 0,
+    "mad": 0
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "2006050106639",
+   "name": "Skyr",
+   "brand": "MILSANI",
+   "quantity": "",
+   "servingSize": "1 portion (100 g)",
+   "servingG": 100,
+   "per100g": {
+    "kcal": 57,
+    "protein": 10,
+    "carbs": 3.2,
+    "sugars": 3.2,
+    "fat": 0.5,
+    "satFat": 0.1,
+    "fiber": 0,
+    "salt": 0.11,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "a",
+    "points": -4
+   },
+   "nova": 3,
+   "additives": [],
+   "category": "plain-skyrs",
+   "categories": [],
+   "stores": [
+    "aldi"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 73
+  },
+  "stats": {
+   "fat": {
+    "n": 153,
+    "median": 0.2,
+    "mad": 0.2
+   },
+   "kcal": {
+    "n": 152,
+    "median": 58,
+    "mad": 4
+   },
+   "protein": {
+    "n": 152,
+    "median": 10,
+    "mad": 1
+   },
+   "salt": {
+    "n": 148,
+    "median": 0.1,
+    "mad": 0.01
+   },
+   "satFat": {
+    "n": 151,
+    "median": 0.1,
+    "mad": 0
+   },
+   "sugars": {
+    "n": 150,
+    "median": 3.6,
+    "mad": 0.4
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "3228021170046",
+   "name": "Emmental râpé",
+   "brand": "PRÉSIDENT",
+   "quantity": "200 g",
+   "servingSize": "30g",
+   "servingG": 30,
+   "per100g": {
+    "kcal": 370.46,
+    "protein": 27,
+    "carbs": 1,
+    "sugars": 0.5,
+    "fat": 29,
+    "satFat": 21,
+    "fiber": 0,
+    "salt": 0.83,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "d",
+    "points": 11
+   },
+   "nova": 3,
+   "additives": [],
+   "category": "grated-emmentaler",
+   "categories": [],
+   "stores": [
+    "carrefour"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 155
+  },
+  "stats": {
+   "fat": {
+    "n": 558,
+    "median": 29,
+    "mad": 1
+   },
+   "kcal": {
+    "n": 558,
+    "median": 370.1,
+    "mad": 6.9
+   },
+   "protein": {
+    "n": 559,
+    "median": 27,
+    "mad": 0
+   },
+   "salt": {
+    "n": 553,
+    "median": 0.75,
+    "mad": 0.11
+   },
+   "satFat": {
+    "n": 559,
+    "median": 19,
+    "mad": 1
+   },
+   "sugars": {
+    "n": 556,
+    "median": 0.5,
+    "mad": 0.4
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "3228022910023",
+   "name": "Beurre doux",
+   "brand": "PRÉSIDENT",
+   "quantity": "200gr",
+   "servingSize": "1 serving (100 g)",
+   "servingG": 100,
+   "per100g": {
+    "kcal": 740,
+    "protein": 0.7,
+    "carbs": 1,
+    "sugars": 1,
+    "fat": 82,
+    "satFat": 57,
+    "fiber": null,
+    "salt": 0.03,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "e",
+    "points": 20
+   },
+   "nova": 2,
+   "additives": [],
+   "category": "sweet-cream-butters",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 63
+  },
+  "stats": {
+   "fat": {
+    "n": 392,
+    "median": 82,
+    "mad": 0
+   },
+   "kcal": {
+    "n": 365,
+    "median": 743,
+    "mad": 2
+   },
+   "protein": {
+    "n": 389,
+    "median": 0.7,
+    "mad": 0.1
+   },
+   "salt": {
+    "n": 362,
+    "median": 0.04,
+    "mad": 0.02
+   },
+   "satFat": {
+    "n": 370,
+    "median": 55,
+    "mad": 2
+   },
+   "sugars": {
+    "n": 360,
+    "median": 0.6,
+    "mad": 0.1
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "8002470023826",
+   "name": "Huile olive vierge",
+   "brand": "carapelli",
+   "quantity": "1l",
+   "servingSize": null,
+   "servingG": null,
+   "per100g": {
+    "kcal": 821,
+    "protein": 0,
+    "carbs": 0,
+    "sugars": 0,
+    "fat": 91,
+    "satFat": 13,
+    "fiber": null,
+    "salt": 0,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "b",
+    "points": 0
+   },
+   "nova": 2,
+   "additives": [],
+   "category": "virgin-olive-oils",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 3
+  },
+  "stats": {
+   "fat": {
+    "n": 7526,
+    "median": 93.33,
+    "mad": 2.33
+   },
+   "kcal": {
+    "n": 7461,
+    "median": 828,
+    "mad": 28
+   },
+   "protein": {
+    "n": 7468,
+    "median": 0,
+    "mad": 0
+   },
+   "salt": {
+    "n": 7206,
+    "median": 0,
+    "mad": 0
+   },
+   "satFat": {
+    "n": 7494,
+    "median": 13.8,
+    "mad": 0.8
+   },
+   "sugars": {
+    "n": 7099,
+    "median": 0,
+    "mad": 0
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "6483530763777",
+   "name": "HARRYS Pain de mie",
+   "brand": "Harrys",
+   "quantity": null,
+   "servingSize": null,
+   "servingG": null,
+   "per100g": {
+    "kcal": 303,
+    "protein": 11,
+    "carbs": 41,
+    "sugars": 3.5,
+    "fat": 9,
+    "satFat": 1,
+    "fiber": 7,
+    "salt": 0.9,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "a",
+    "points": 0
+   },
+   "nova": null,
+   "additives": [],
+   "category": "sliced-breads",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 0
+  },
+  "stats": {
+   "fat": {
+    "n": 2167,
+    "median": 3.6,
+    "mad": 1.2
+   },
+   "kcal": {
+    "n": 2154,
+    "median": 260,
+    "mad": 16
+   },
+   "protein": {
+    "n": 2165,
+    "median": 8.8,
+    "mad": 1
+   },
+   "salt": {
+    "n": 2076,
+    "median": 1.1,
+    "mad": 0.15
+   },
+   "satFat": {
+    "n": 2106,
+    "median": 0.6,
+    "mad": 0.2
+   },
+   "sugars": {
+    "n": 2118,
+    "median": 3.8,
+    "mad": 1.4
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "5059319021157",
+   "name": "Special K Classic",
+   "brand": "Special K",
+   "quantity": "450 g",
+   "servingSize": "30g",
+   "servingG": 30,
+   "per100g": {
+    "kcal": 393.33,
+    "protein": 8,
+    "carbs": 84,
+    "sugars": 15,
+    "fat": 1.3,
+    "satFat": 0.3,
+    "fiber": 6,
+    "salt": 0.84,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "c",
+    "points": 9
+   },
+   "nova": 3,
+   "additives": [],
+   "category": "mixed-cereal-flakes",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 69
+  },
+  "stats": {
+   "fat": {
+    "n": 216,
+    "median": 1.6,
+    "mad": 0.3
+   },
+   "kcal": {
+    "n": 214,
+    "median": 376.485,
+    "mad": 5.515
+   },
+   "protein": {
+    "n": 216,
+    "median": 9.25,
+    "mad": 1.25
+   },
+   "salt": {
+    "n": 213,
+    "median": 0.84,
+    "mad": 0.25
+   },
+   "satFat": {
+    "n": 213,
+    "median": 0.4,
+    "mad": 0.1
+   },
+   "sugars": {
+    "n": 213,
+    "median": 14,
+    "mad": 3
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "3387390123210",
+   "name": "Chocapic",
+   "brand": "Nestlé",
+   "quantity": "375 g",
+   "servingSize": "30 g",
+   "servingG": 30,
+   "per100g": {
+    "kcal": 384,
+    "protein": 8.5,
+    "carbs": 73.8,
+    "sugars": 19.9,
+    "fat": 4.4,
+    "satFat": 1.1,
+    "fiber": 7.7,
+    "salt": 0.2,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "b",
+    "points": 2
+   },
+   "nova": 4,
+   "additives": [
+    "e322"
+   ],
+   "category": "unfilled-breakfast-chocolate-cereals-fortified-with-vitamins-and-chemical-elements",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 433
+  },
+  "stats": {
+   "fat": {
+    "n": 56,
+    "median": 4.55,
+    "mad": 1.75
+   },
+   "kcal": {
+    "n": 55,
+    "median": 388.5,
+    "mad": 11.5
+   },
+   "protein": {
+    "n": 56,
+    "median": 8.4,
+    "mad": 0.45
+   },
+   "salt": {
+    "n": 55,
+    "median": 0.23,
+    "mad": 0.07
+   },
+   "satFat": {
+    "n": 56,
+    "median": 1.8,
+    "mad": 0.55
+   },
+   "sugars": {
+    "n": 56,
+    "median": 24.95,
+    "mad": 2.6
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "8622280049283",
+   "name": "Prince",
+   "brand": "Lu",
+   "quantity": null,
+   "servingSize": null,
+   "servingG": null,
+   "per100g": {
+    "kcal": 467,
+    "protein": 6.3,
+    "carbs": 69,
+    "sugars": 32,
+    "fat": 17,
+    "satFat": 5.6,
+    "fiber": 4,
+    "salt": 0.49,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "e",
+    "points": 20
+   },
+   "nova": null,
+   "additives": [],
+   "category": "filled-biscuits",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 68
+  },
+  "stats": {
+   "fat": {
+    "n": 1103,
+    "median": 20,
+    "mad": 3
+   },
+   "kcal": {
+    "n": 1102,
+    "median": 479,
+    "mad": 19
+   },
+   "protein": {
+    "n": 1105,
+    "median": 5.7,
+    "mad": 0.9
+   },
+   "salt": {
+    "n": 1062,
+    "median": 0.5,
+    "mad": 0.17
+   },
+   "satFat": {
+    "n": 1071,
+    "median": 8.85,
+    "mad": 2.85
+   },
+   "sugars": {
+    "n": 1067,
+    "median": 32.5,
+    "mad": 3.5
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "6111031005194",
+   "name": "Oreo",
+   "brand": "Oreo",
+   "quantity": "",
+   "servingSize": "57g",
+   "servingG": 57,
+   "per100g": {
+    "kcal": 522.81,
+    "protein": 5.44,
+    "carbs": 51.75,
+    "sugars": 34.21,
+    "fat": 34.91,
+    "satFat": 17.37,
+    "fiber": 2.63,
+    "salt": 0.88,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0.01
+   },
+   "nutriscore": {
+    "grade": "e",
+    "points": 30
+   },
+   "nova": 4,
+   "additives": [
+    "e322",
+    "e322i",
+    "e500",
+    "e500ii",
+    "e501",
+    "e501ii",
+    "e503",
+    "e503ii"
+   ],
+   "category": "chocolate-biscuits",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 103
+  },
+  "stats": {
+   "fat": {
+    "n": 2647,
+    "median": 23.5,
+    "mad": 3.42
+   },
+   "kcal": {
+    "n": 2633,
+    "median": 493,
+    "mad": 20
+   },
+   "protein": {
+    "n": 2645,
+    "median": 6.4,
+    "mad": 0.84
+   },
+   "salt": {
+    "n": 2573,
+    "median": 0.5,
+    "mad": 0.18
+   },
+   "satFat": {
+    "n": 2597,
+    "median": 12,
+    "mad": 3
+   },
+   "sugars": {
+    "n": 2601,
+    "median": 31.6,
+    "mad": 5.49
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "5053990107339",
+   "name": "Pringles",
+   "brand": "Pringles",
+   "quantity": "40g",
+   "servingSize": "40 g",
+   "servingG": 40,
+   "per100g": {
+    "kcal": 530,
+    "protein": 6.1,
+    "carbs": 55,
+    "sugars": 1.4,
+    "fat": 31,
+    "satFat": 6.6,
+    "fiber": 3.5,
+    "salt": 1.1,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "d",
+    "points": 16
+   },
+   "nova": 4,
+   "additives": [
+    "e160b",
+    "e471"
+   ],
+   "category": "stacked-extruded-potato-crisps",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 141
+  },
+  "stats": {
+   "fat": {
+    "n": 566,
+    "median": 30,
+    "mad": 2.1
+   },
+   "kcal": {
+    "n": 569,
+    "median": 518,
+    "mad": 14
+   },
+   "protein": {
+    "n": 568,
+    "median": 4.5,
+    "mad": 0.7
+   },
+   "salt": {
+    "n": 560,
+    "median": 1.4,
+    "mad": 0.21
+   },
+   "satFat": {
+    "n": 557,
+    "median": 3.4,
+    "mad": 0.9
+   },
+   "sugars": {
+    "n": 558,
+    "median": 2.9,
+    "mad": 1.1
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "4056489254683",
+   "name": "Thon au naturel",
+   "brand": "Nixe",
+   "quantity": "150g",
+   "servingSize": "150 g",
+   "servingG": 150,
+   "per100g": {
+    "kcal": 111,
+    "protein": 26,
+    "carbs": 0,
+    "sugars": 0,
+    "fat": 0.7,
+    "satFat": 0,
+    "fiber": 0,
+    "salt": 0.9,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "a",
+    "points": -2
+   },
+   "nova": 3,
+   "additives": [],
+   "category": "canned-tunas",
+   "categories": [],
+   "stores": [
+    "lidl"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 313
+  },
+  "stats": {
+   "fat": {
+    "n": 1751,
+    "median": 3.16,
+    "mad": 2.66
+   },
+   "kcal": {
+    "n": 1740,
+    "median": 125,
+    "mad": 32
+   },
+   "protein": {
+    "n": 1753,
+    "median": 23.2,
+    "mad": 3.2
+   },
+   "salt": {
+    "n": 1676,
+    "median": 0.91,
+    "mad": 0.21
+   },
+   "satFat": {
+    "n": 1671,
+    "median": 0.64,
+    "mad": 0.64
+   },
+   "sugars": {
+    "n": 1529,
+    "median": 0,
+    "mad": 0
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "8076809570664",
+   "name": "Barilla pates coquillettes bio 500g",
+   "brand": "Barilla",
+   "quantity": "500 g",
+   "servingSize": "80 g",
+   "servingG": 80,
+   "per100g": {
+    "kcal": 359,
+    "protein": 12,
+    "carbs": 72,
+    "sugars": 3.5,
+    "fat": 2,
+    "satFat": 0.5,
+    "fiber": 3,
+    "salt": 0,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "b",
+    "points": 1
+   },
+   "nova": 1,
+   "additives": [],
+   "category": "coquillettes-de-ble-dur",
+   "categories": [],
+   "stores": [
+    "carrefour",
+    "monoprix",
+    "systeme-u"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 12
+  },
+  "stats": {
+   "fat": {
+    "n": 121,
+    "median": 1.8,
+    "mad": 0.2
+   },
+   "kcal": {
+    "n": 121,
+    "median": 355,
+    "mad": 5
+   },
+   "protein": {
+    "n": 121,
+    "median": 12,
+    "mad": 0.5
+   },
+   "salt": {
+    "n": 120,
+    "median": 0.01,
+    "mad": 0.01
+   },
+   "satFat": {
+    "n": 120,
+    "median": 0.3,
+    "mad": 0.1
+   },
+   "sugars": {
+    "n": 121,
+    "median": 3.3,
+    "mad": 0.4
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "3017800517109",
+   "name": "Lentilles",
+   "brand": "Daucy",
+   "quantity": "2x130g",
+   "servingSize": null,
+   "servingG": null,
+   "per100g": {
+    "kcal": 70,
+    "protein": 5.3,
+    "carbs": 9.6,
+    "sugars": 0.1,
+    "fat": 0.5,
+    "satFat": 0,
+    "fiber": 3,
+    "salt": 0.62,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "b",
+    "points": -4
+   },
+   "nova": 4,
+   "additives": [],
+   "category": "a",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 41
+  },
+  "stats": {
+   "fat": {
+    "n": 130,
+    "median": 2.25,
+    "mad": 2.245
+   },
+   "kcal": {
+    "n": 131,
+    "median": 117,
+    "mad": 94
+   },
+   "protein": {
+    "n": 129,
+    "median": 6.9,
+    "mad": 5.9
+   },
+   "salt": {
+    "n": 119,
+    "median": 0.13,
+    "mad": 0.13
+   },
+   "satFat": {
+    "n": 123,
+    "median": 0.6,
+    "mad": 0.55
+   },
+   "sugars": {
+    "n": 125,
+    "median": 3.3,
+    "mad": 2.8
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "7613034225795",
+   "name": "Pizza surgelée Royale",
+   "brand": "Buitoni",
+   "quantity": "600 g",
+   "servingSize": "150 g (1/4 de pizza (150 g))",
+   "servingG": 150,
+   "per100g": {
+    "kcal": 203,
+    "protein": 10,
+    "carbs": 27.3,
+    "sugars": 1.8,
+    "fat": 5.5,
+    "satFat": 2.1,
+    "fiber": 1.7,
+    "salt": 0.76,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "c",
+    "points": 3
+   },
+   "nova": 4,
+   "additives": [
+    "e1100",
+    "e14xx",
+    "e300",
+    "e316",
+    "e331",
+    "e336",
+    "e392",
+    "e500"
+   ],
+   "category": "regina-pizza",
+   "categories": [],
+   "stores": [
+    "systeme-u"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 1
+  },
+  "stats": {
+   "fat": {
+    "n": 147,
+    "median": 6.7,
+    "mad": 1
+   },
+   "kcal": {
+    "n": 147,
+    "median": 207,
+    "mad": 14
+   },
+   "protein": {
+    "n": 147,
+    "median": 9.8,
+    "mad": 1.2
+   },
+   "salt": {
+    "n": 147,
+    "median": 1.2,
+    "mad": 0.18
+   },
+   "satFat": {
+    "n": 146,
+    "median": 2.85,
+    "mad": 0.35
+   },
+   "sugars": {
+    "n": 146,
+    "median": 2.8,
+    "mad": 0.8
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "0013000001243",
+   "name": "Ketchup Heinze",
+   "brand": "Heinz",
+   "quantity": "397 g",
+   "servingSize": "12 g",
+   "servingG": 12,
+   "per100g": {
+    "kcal": 116.67,
+    "protein": 0,
+    "carbs": 33.33,
+    "sugars": 0,
+    "fat": 0,
+    "satFat": 0,
+    "fiber": 0,
+    "salt": 2.35,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "d",
+    "points": 11
+   },
+   "nova": 4,
+   "additives": [],
+   "category": "ketchup",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 20
+  },
+  "stats": {
+   "fat": {
+    "n": 1727,
+    "median": 0.1,
+    "mad": 0.1
+   },
+   "kcal": {
+    "n": 1745,
+    "median": 100,
+    "mad": 17.65
+   },
+   "protein": {
+    "n": 1738,
+    "median": 1.2,
+    "mad": 0.4
+   },
+   "salt": {
+    "n": 1634,
+    "median": 1.9,
+    "mad": 0.5
+   },
+   "satFat": {
+    "n": 1583,
+    "median": 0,
+    "mad": 0
+   },
+   "sugars": {
+    "n": 1697,
+    "median": 19,
+    "mad": 4.53
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "8718114717081",
+   "name": "Mayonnaise",
+   "brand": "Helmans",
+   "quantity": "450 g",
+   "servingSize": "450ml",
+   "servingG": 450,
+   "per100g": {
+    "kcal": 698,
+    "protein": 1.1,
+    "carbs": 1.5,
+    "sugars": 1.4,
+    "fat": 78,
+    "satFat": 12,
+    "fiber": 0.22,
+    "salt": 1.57,
+    "fvl": null,
+    "alcohol": null,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "e",
+    "points": 25
+   },
+   "nova": 4,
+   "additives": [],
+   "category": "mayonnaises",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [
+    "nutrition-packaging-as-sold-100g-salt-does-not-match-sodium",
+    "nutrition-packaging-as-sold-serving-saturated-fat-greater-than-fat",
+    "nutrition-packaging-as-sold-serving-energy-value-in-kj-does-not-match-value-computed-from-other-nutrients",
+    "nutrition-packaging-as-sold-serving-energy-value-in-kcal-does-not-match-value-computed-from-other-nutrients"
+   ],
+   "image": null,
+   "popularity": 79
+  },
+  "stats": {
+   "fat": {
+    "n": 2111,
+    "median": 67,
+    "mad": 12
+   },
+   "kcal": {
+    "n": 2096,
+    "median": 627,
+    "mad": 93
+   },
+   "protein": {
+    "n": 2095,
+    "median": 0.9,
+    "mad": 0.4
+   },
+   "salt": {
+    "n": 1951,
+    "median": 1.2,
+    "mad": 0.3
+   },
+   "satFat": {
+    "n": 2015,
+    "median": 6,
+    "mad": 1.9
+   },
+   "sugars": {
+    "n": 1985,
+    "median": 1.6,
+    "mad": 1.4
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "4008258065044",
+   "name": "AMANDES",
+   "brand": "Seeberger",
+   "quantity": "500 g",
+   "servingSize": "1 portion (15 g)",
+   "servingG": 15,
+   "per100g": {
+    "kcal": 619,
+    "protein": 24,
+    "carbs": 5.7,
+    "sugars": 3.4,
+    "fat": 53,
+    "satFat": 4.5,
+    "fiber": 9.9,
+    "salt": 0.01,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "a",
+    "points": -11
+   },
+   "nova": 1,
+   "additives": [],
+   "category": "shelled-almonds",
+   "categories": [],
+   "stores": [
+    "carrefour",
+    "monoprix"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 50
+  },
+  "stats": {
+   "fat": {
+    "n": 623,
+    "median": 50,
+    "mad": 1
+   },
+   "kcal": {
+    "n": 626,
+    "median": 634,
+    "mad": 11
+   },
+   "protein": {
+    "n": 623,
+    "median": 21.1,
+    "mad": 0.3
+   },
+   "salt": {
+    "n": 505,
+    "median": 0.01,
+    "mad": 0.01
+   },
+   "satFat": {
+    "n": 619,
+    "median": 3.8,
+    "mad": 0.15
+   },
+   "sugars": {
+    "n": 617,
+    "median": 4.2,
+    "mad": 0.2
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "3664346354813",
+   "name": "Chocolat Noir 70%",
+   "brand": "Poulain",
+   "quantity": "100 g",
+   "servingSize": "20 g",
+   "servingG": 20,
+   "per100g": {
+    "kcal": 539,
+    "protein": 7.6,
+    "carbs": 34,
+    "sugars": 0.5,
+    "fat": 44,
+    "satFat": 27,
+    "fiber": 11,
+    "salt": 0.03,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 28
+   },
+   "nutriscore": {
+    "grade": "d",
+    "points": 11
+   },
+   "nova": 4,
+   "additives": [
+    "e322",
+    "e322i",
+    "e965"
+   ],
+   "category": "dark-chocolates",
+   "categories": [],
+   "stores": [
+    "auchan",
+    "intermarche"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 165
+  },
+  "stats": {
+   "fat": {
+    "n": 6146,
+    "median": 40,
+    "mad": 5.26
+   },
+   "kcal": {
+    "n": 6111,
+    "median": 559,
+    "mad": 26
+   },
+   "protein": {
+    "n": 6147,
+    "median": 7.9,
+    "mad": 1.6
+   },
+   "salt": {
+    "n": 5699,
+    "median": 0.02,
+    "mad": 0.02
+   },
+   "satFat": {
+    "n": 6087,
+    "median": 24,
+    "mad": 4
+   },
+   "sugars": {
+    "n": 6094,
+    "median": 28.5,
+    "mad": 10.5
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "80052760",
+   "name": "Kinder bueno",
+   "brand": "Kinder",
+   "quantity": "43 g",
+   "servingSize": "1 serving (43 g)",
+   "servingG": 43,
+   "per100g": {
+    "kcal": 575,
+    "protein": 8.6,
+    "carbs": 52,
+    "sugars": 41,
+    "fat": 37,
+    "satFat": 17,
+    "fiber": 2,
+    "salt": 0.27,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "e",
+    "points": 29
+   },
+   "nova": 4,
+   "additives": [
+    "e322",
+    "e500",
+    "e500ii"
+   ],
+   "category": "candy-chocolate-bars",
+   "categories": [],
+   "stores": [
+    "carrefour"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 344
+  },
+  "stats": {
+   "fat": {
+    "n": 1357,
+    "median": 30,
+    "mad": 5.51
+   },
+   "kcal": {
+    "n": 1356,
+    "median": 521.13,
+    "mad": 33.87
+   },
+   "protein": {
+    "n": 1355,
+    "median": 6.4,
+    "mad": 1.6
+   },
+   "salt": {
+    "n": 1313,
+    "median": 0.24,
+    "mad": 0.14
+   },
+   "satFat": {
+    "n": 1322,
+    "median": 16.6,
+    "mad": 3.65
+   },
+   "sugars": {
+    "n": 1340,
+    "median": 47,
+    "mad": 7
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "90457494",
+   "name": "Red Bull",
+   "brand": "Red Bull",
+   "quantity": "250 ml",
+   "servingSize": "250 ml",
+   "servingG": 250,
+   "per100g": {
+    "kcal": 46,
+    "protein": 0,
+    "carbs": 11,
+    "sugars": 11,
+    "fat": 0,
+    "satFat": 0,
+    "fiber": null,
+    "salt": 0.1,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": null
+   },
+   "nutriscore": {
+    "grade": "e",
+    "points": 12
+   },
+   "nova": 4,
+   "additives": [
+    "e101",
+    "e101i",
+    "e150a",
+    "e330",
+    "e504"
+   ],
+   "category": "sweetened-beverages",
+   "categories": [],
+   "stores": [],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 23
+  },
+  "stats": {
+   "fat": {
+    "n": 11867,
+    "median": 0,
+    "mad": 0
+   },
+   "kcal": {
+    "n": 11917,
+    "median": 38,
+    "mad": 12.9
+   },
+   "protein": {
+    "n": 11828,
+    "median": 0,
+    "mad": 0
+   },
+   "salt": {
+    "n": 11419,
+    "median": 0.01,
+    "mad": 0.01
+   },
+   "satFat": {
+    "n": 10863,
+    "median": 0,
+    "mad": 0
+   },
+   "sugars": {
+    "n": 11792,
+    "median": 8.7,
+    "mad": 2.78
+   }
+  }
+ },
+ {
+  "product": {
+   "code": "3229820167398",
+   "name": "Galettes riz sésame",
+   "brand": "Bjorg",
+   "quantity": "130 g",
+   "servingSize": "100 g",
+   "servingG": 100,
+   "per100g": {
+    "kcal": 390,
+    "protein": 9.2,
+    "carbs": 74,
+    "sugars": 0.6,
+    "fat": 5.6,
+    "satFat": 0.8,
+    "fiber": 3.9,
+    "salt": 0.28,
+    "fvl": null,
+    "alcohol": 0,
+    "polyols": 0
+   },
+   "nutriscore": {
+    "grade": "b",
+    "points": 1
+   },
+   "nova": 3,
+   "additives": [],
+   "category": "puffed-wholegrain-rice-cakes",
+   "categories": [],
+   "stores": [
+    "auchan",
+    "carrefour",
+    "franprix",
+    "leclerc",
+    "systeme-u"
+   ],
+   "countries": [],
+   "qualityErrors": [],
+   "image": null,
+   "popularity": 153
+  },
+  "stats": {
+   "fat": {
+    "n": 204,
+    "median": 3,
+    "mad": 0.5
+   },
+   "kcal": {
+    "n": 204,
+    "median": 387,
+    "mad": 6
+   },
+   "protein": {
+    "n": 205,
+    "median": 8,
+    "mad": 0.5
+   },
+   "salt": {
+    "n": 202,
+    "median": 0.25,
+    "mad": 0.205
+   },
+   "satFat": {
+    "n": 202,
+    "median": 0.6,
+    "mad": 0.1
+   },
+   "sugars": {
+    "n": 203,
+    "median": 0.6,
+    "mad": 0.34
+   }
+  }
+ }
+]

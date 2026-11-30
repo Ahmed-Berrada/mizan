@@ -102,11 +102,13 @@ export class FoodDb {
     this.db = new Database(path, { readonly: true, fileMustExist: true });
     this.db.pragma('query_only = ON');
     this.byCode = this.db.prepare('SELECT * FROM products WHERE code = ?');
-    // bm25 relevance first, then popularity (log-damped) as a tie-breaker.
+    // bm25 relevance, boosted by popularity (log-damped); entries without brand, energy or
+    // Nutri-Score sink, since they're usually incomplete or junk.
     this.searchStmt = this.db.prepare(`
       SELECT p.* FROM products_fts f JOIN products p ON p.rowid = f.rowid
       WHERE products_fts MATCH ?
       ORDER BY bm25(products_fts, 2.0, 1.0) - ln(1 + p.popularity) * 0.5
+        + (p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_grade IS NULL) * 2
       LIMIT ?`);
     // Same comparison category, scored products only, best Nutri-Score first. The store filter
     // matches whole words in the space-separated stores column ('' = any store).

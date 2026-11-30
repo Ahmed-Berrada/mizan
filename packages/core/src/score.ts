@@ -56,6 +56,8 @@ export const PART_MAX: Record<PartKey, number> = { nutrition: 60, additives: 25,
 const NUTRISCORE_SOURCE = 'https://www.santepubliquefrance.fr/en/nutri-score';
 const NOVA_SOURCE = 'https://world.openfoodfacts.org/nova';
 const GRADE_POINTS: Record<string, number> = { a: 60, b: 45, c: 30, d: 15, e: 0 };
+/** Highest total score allowed per Nutri-Score grade. */
+const GRADE_CAP: Record<string, number> = { d: 49, e: 24 };
 const NOVA_POINTS: Record<number, number> = { 1: 15, 2: 12, 3: 8, 4: 0 };
 const NOVA_NAMES: Record<number, string> = {
   1: 'unprocessed or minimally processed',
@@ -152,7 +154,14 @@ export function healthScore(product: Product, stats?: CategoryStats): HealthScor
   const available = parts.filter((p) => p.points !== null);
   const earned = available.reduce((s, p) => s + (p.points ?? 0), 0);
   const max = available.reduce((s, p) => s + p.max, 0);
-  const score = Math.round((earned / max) * 100);
+  let score = Math.round((earned / max) * 100);
+  // Good additives/processing can't make a nutritionally poor food look good.
+  const grade = product.nutriscore?.grade;
+  const cap = grade ? GRADE_CAP[grade] : undefined;
+  if (cap !== undefined && score > cap) {
+    parts[0]?.deductions.push({ points: score - cap, reason: `Capped: Nutri-Score ${grade?.toUpperCase()} can't score above ${cap}` });
+    score = cap;
+  }
   const confidence: Confidence =
     quality.confidence === 'low' ? 'low' : quality.confidence === 'medium' || missing.length > 0 ? 'medium' : 'high';
   return { ...base, score, label: labelFor(score), confidence };

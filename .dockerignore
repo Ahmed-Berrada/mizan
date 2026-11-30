@@ -6,4 +6,4 @@ apps/mobile
 docs
 **/.env
 **/*.sqlite
-**/data
+apps/server/data

@@ -26,20 +26,23 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Security tests (auth bypass, revoked tokens, lockout, oversized and malformed input, FTS injection, encrypted file)
 
 ## M2 · Product data quality + health score v1
-- [ ] Quality rules + OFF quality tags → confidence and issue list per product
-- [ ] Health score (nutrition 60 / additives 25 / processing 15), with every deduction explained, partial when data is missing
-- [ ] Gold set: ~50 products I buy, checked by hand, used as regression tests
-- [ ] `SCORING.md` final, with sources and known limits
+- [x] Quality rules + OFF quality tags → confidence and issue list per product; category outliers (median/MAD)
+- [x] Health score (nutrition 60 / additives 25 / processing 15), with every deduction explained, partial when data is missing, capped for grades D/E
+- [x] Gold set v1: 25 common French products checked by hand, regression tests
+- [ ] Gold set v2: extend with products I actually buy
+- [x] `SCORING.md` final, with sources and known limits
 
 ## M3 · Scanner on the phone
-- [ ] Search ranking: push down junk entries (no brand, no nutrients), keep common words fast (now up to 0.5 s)
-- [ ] Phone ↔ server pairing, API client, offline outbox + product cache
-- [ ] Camera scan → product page: photo, score, reasons, confidence, additives with sources
-- [ ] Scan history (synced), report or correct bad data
+- [x] Search ranking: junk entries sink; most queries 15–65 ms
+- [x] Phone ↔ server pairing (creates the vault on first use), API client, offline outbox + product cache, unlock screen
+- [x] Camera scan → product page: photo, score, reasons, confidence, data problems, additives with sources
+- [x] Scan history (synced)
+- [ ] Report or correct bad data from the product page
 
 ## M4 · Recommendations
-- [ ] Alternatives in the same category, better score, high confidence only, ranked by score then macro similarity
-- [ ] Store filter (Lidl, Aldi, Carrefour, Auchan, Leclerc, U…), extended house-brand list
+- [x] Alternatives in the same category, better score, no low-confidence/unbranded/rare-outlier products, ranked by score, similarity, popularity
+- [x] Store filter (Lidl, Aldi, Carrefour, Auchan, Leclerc, U…)
+- [ ] Extend the house-brand list with brands I buy
 - [ ] Track swaps accepted and ignored (my data, for later)
 
 ## M5 · Food log

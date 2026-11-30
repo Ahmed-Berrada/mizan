@@ -11,3 +11,4 @@
 - M1: monorepo; server (Hono) with SQLCipher vault (Argon2id key, locked after restart, doubling lockout), device pairing with hashed tokens, Tailscale identity allowlist, food lookup + FTS search over 4.53M products (lookup 0.07 ms, search 70–500 ms), idempotent event sync, Zod validation, body/rate limits, encrypted snapshots with a tested restore. 22 server tests + 7 core tests.
 - Deployed as a hardened container, tailnet-only HTTPS, snapshots in the nightly backup.
 - Seen: search ranking favours junk entries (no brand), to fix in M3.
+- M2–M4: quality checks (incl. category outliers from median/MAD stats), explained health score with D/E caps, gold set of 25 real products, alternatives with store filter, better search ranking; phone app (pairing, unlock, scanner, product page, alternatives, search, history, offline sync). Built without the one-week real-use gates, which still apply once Ahmed has the app on his phone.

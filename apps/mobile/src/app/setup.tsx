@@ -1,0 +1,107 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Platform } from 'react-native';
+
+import { Body, Button, Card, Field, Screen, Title } from '@/components/ui';
+import { ApiError, createApi, normalizeServerUrl, type Status } from '@/lib/api';
+import { useConnection } from '@/lib/connection';
+
+const MIN_PASSPHRASE = 12;
+
+function explain(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.offline) return "Can't reach the server. Is Tailscale on, and is the address right?";
+    if (error.status === 401) return 'Wrong passphrase.';
+    if (error.status === 403) return "This Tailscale account isn't allowed on the server.";
+    if (error.status === 429) return 'Too many attempts. Wait a little and try again.';
+    return `Server error (${error.code}).`;
+  }
+  return 'Something went wrong.';
+}
+
+/** Connect the phone to the home server: create the vault if needed, then pair this device. */
+export default function Setup() {
+  const { connect } = useConnection();
+  const [url, setUrl] = useState('');
+  const [status, setStatus] = useState<Status | null>(null);
+  const [passphrase, setPassphrase] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [name, setName] = useState(Platform.OS === 'ios' ? 'iPhone' : 'Android');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (task: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await task();
+    } catch (e) {
+      setError(explain(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const check = () => run(async () => setStatus(await createApi({ serverUrl: url }).status()));
+
+  const pair = () =>
+    run(async () => {
+      if (!status) return;
+      const api = createApi({ serverUrl: url });
+      if (!status.initialized) {
+        if (passphrase.length < MIN_PASSPHRASE) throw new Error('short');
+        await api.init(passphrase);
+      }
+      const { token } = await api.pair(passphrase, name.trim() || 'phone');
+      await connect({ serverUrl: normalizeServerUrl(url), token });
+      router.replace('/');
+    });
+
+  const creating = status !== null && !status.initialized;
+  const canPair =
+    status !== null &&
+    passphrase.length >= MIN_PASSPHRASE &&
+    (!creating || passphrase === confirm) &&
+    name.trim().length > 0;
+
+  return (
+    <Screen>
+      <Title>Mizan</Title>
+      <Body muted>Connect to your home server. It's only reachable over Tailscale, so keep Tailscale on.</Body>
+
+      <Card>
+        <Field
+          label="Server address"
+          value={url}
+          onChangeText={(v) => {
+            setUrl(v);
+            setStatus(null);
+          }}
+          placeholder="machine.tailnet.ts.net:10000"
+          keyboardType="url"
+        />
+        <Button label="Check" kind="secondary" onPress={check} busy={busy && !status} disabled={!url.trim()} />
+        {status ? (
+          <Body muted>
+            {status.foods.productCount.toLocaleString()} products ·{' '}
+            {status.initialized ? 'vault ready' : 'new server: choose a passphrase'}
+          </Body>
+        ) : null}
+      </Card>
+
+      {status ? (
+        <Card>
+          <Field label={creating ? 'New passphrase (12+ characters)' : 'Passphrase'} value={passphrase} onChangeText={setPassphrase} secureTextEntry />
+          {creating ? <Field label="Repeat passphrase" value={confirm} onChangeText={setConfirm} secureTextEntry /> : null}
+          {creating ? (
+            <Body muted>Keep it in your password manager. If it's lost, your data can't be recovered.</Body>
+          ) : null}
+          <Field label="This device" value={name} onChangeText={setName} />
+          <Button label={creating ? 'Create vault and pair' : 'Pair this phone'} onPress={pair} busy={busy} disabled={!canPair} />
+        </Card>
+      ) : null}
+
+      {error ? <Body style={{ color: '#C2413B' }}>{error}</Body> : null}
+    </Screen>
+  );
+}

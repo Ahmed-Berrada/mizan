@@ -15,7 +15,8 @@ export type QualityIssueCode =
   | 'sat_fat_over_fat'
   | 'energy_without_macros'
   | 'negative_value'
-  | 'off_error';
+  | 'off_error'
+  | 'category_outlier';
 
 export type Severity = 'minor' | 'major';
 export type Confidence = 'high' | 'medium' | 'low';
@@ -33,6 +34,49 @@ export interface QualityReport {
   kcal: number | null;
   /** True when `kcal` differs from the source value. */
   kcalCorrected: boolean;
+}
+
+/** Robust statistics of one nutrient within a product's comparison category (from the pipeline). */
+export interface NutrientStats {
+  n: number;
+  median: number;
+  mad: number;
+}
+export type CategoryStats = Partial<Record<'kcal' | 'sugars' | 'fat' | 'satFat' | 'salt' | 'protein', NutrientStats>>;
+
+/** A value is unusual when it is > 4 robust SDs from the category median AND far in absolute terms. */
+const OUTLIER_Z = 4;
+const OUTLIER_MIN_DIFF: Record<keyof CategoryStats, number> = {
+  kcal: 120,
+  sugars: 15,
+  fat: 12,
+  satFat: 6,
+  salt: 1.2,
+  protein: 8,
+};
+const NUTRIENT_NAME: Record<keyof CategoryStats, string> = {
+  kcal: 'energy',
+  sugars: 'sugars',
+  fat: 'fat',
+  satFat: 'saturated fat',
+  salt: 'salt',
+  protein: 'protein',
+};
+
+/** Nutrients that are implausible for the category, e.g. a hazelnut spread with almost no sugar. */
+export function categoryOutliers(n: Per100g, stats: CategoryStats): string[] {
+  const out: string[] = [];
+  for (const key of Object.keys(OUTLIER_MIN_DIFF) as (keyof CategoryStats)[]) {
+    const s = stats[key];
+    const value = n[key];
+    if (!s || value === null) continue;
+    const diff = Math.abs(value - s.median);
+    const robustSd = 1.4826 * s.mad;
+    if (diff > OUTLIER_MIN_DIFF[key] && (robustSd === 0 || diff / robustSd > OUTLIER_Z)) {
+      out.push(`${NUTRIENT_NAME[key]} ${value} vs ${s.median} typical`);
+    }
+  }
+  return out;
 }
 
 const KJ_PER_KCAL = 4.184;
@@ -60,7 +104,7 @@ const issue = (code: QualityIssueCode, severity: Severity, message: string): Qua
   message,
 });
 
-export function checkProduct(product: Pick<Product, 'per100g' | 'qualityErrors'>): QualityReport {
+export function checkProduct(product: Pick<Product, 'per100g' | 'qualityErrors'>, stats?: CategoryStats): QualityReport {
   const n = product.per100g;
   const issues: QualityIssue[] = [];
   let kcal = n.kcal;
@@ -108,6 +152,13 @@ export function checkProduct(product: Pick<Product, 'per100g' | 'qualityErrors'>
   }
   if (n.satFat !== null && n.fat !== null && n.satFat > n.fat + 0.5) {
     issues.push(issue('sat_fat_over_fat', 'major', 'Saturated fat is higher than total fat.'));
+  }
+
+  // Unusual for the category: could be a genuinely different recipe or a data error, so it's
+  // only a minor issue here; alternatives treat it with extra caution.
+  const outliers = stats ? categoryOutliers(n, stats) : [];
+  if (outliers.length > 0) {
+    issues.push(issue('category_outlier', 'minor', `Unusual for its category: ${outliers.join('; ')}. Check the label.`));
   }
 
   // OFF flags that our own rules don't already cover add one issue (not one per tag).

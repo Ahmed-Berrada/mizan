@@ -174,6 +174,20 @@ describe('food data', () => {
   });
 });
 
+describe('alternatives', () => {
+  it('suggests better products from the same category, optionally per store', async () => {
+    const t = setup();
+    const token = await t.pair();
+    // The two skyrs share a category; the plain one (A, NOVA 1) beats the strawberry one (B, NOVA 3, additive).
+    const res = await t.request('/api/products/2000000000001/alternatives', { token });
+    const body = (await res.json()) as { alternatives: { product: { code: string }; reasons: string[] }[] };
+    expect(body.alternatives.map((a) => a.product.code)).toEqual(['3033490004743']);
+    const atAldi = await t.request('/api/products/2000000000001/alternatives?store=aldi', { token });
+    expect(((await atAldi.json()) as { alternatives: unknown[] }).alternatives).toEqual([]);
+    expect((await t.request("/api/products/2000000000001/alternatives?store=x'%20OR", { token })).status).toBe(400);
+  });
+});
+
 describe('events sync', () => {
   it('is idempotent and pages by sequence', async () => {
     const t = setup();

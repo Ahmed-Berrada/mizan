@@ -31,6 +31,9 @@ export function makeFoodsDb(dir: string): string {
   insert.run('3017620422003', 'Nutella', 'Ferrero', 539, 6.3, 'e', 26, 4, 'e322', 'cocoa-and-hazelnuts-spreads', 'carrefour auchan', 'front_fr', 12, 5000);
   insert.run('3033490004743', 'Skyr nature', 'Danone', 57, 10, 'a', -4, 1, null, 'skyrs', 'lidl', null, null, 900);
   insert.run('2000000000001', 'Skyr à la fraise', 'Milbona', 80, 9, 'b', 1, 3, 'e412', 'skyrs', 'lidl', null, null, 300);
+  db.exec(`UPDATE products SET carbs = 4, sugars = 4, fat = 0.2, sat_fat = 0.1, fiber = 0, salt = 0.1 WHERE code = '3033490004743';
+    UPDATE products SET carbs = 11, sugars = 10, fat = 0.5, sat_fat = 0.3, fiber = 0, salt = 0.1 WHERE code = '2000000000001';
+    UPDATE products SET carbs = 57.5, sugars = 56.3, fat = 30.9, sat_fat = 10.6, fiber = 0, salt = 0.1 WHERE code = '3017620422003';`);
   db.exec(`INSERT INTO products_fts (rowid, name, brand) SELECT rowid, name, brand FROM products;
     INSERT INTO meta VALUES ('product_count', '3'), ('built_at', '2026-11-29T20:00:00+00:00');`);
   db.close();

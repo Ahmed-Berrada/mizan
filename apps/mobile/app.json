@@ -38,7 +38,9 @@
           "cameraPermission": "Mizan uses the camera to scan product barcodes.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true

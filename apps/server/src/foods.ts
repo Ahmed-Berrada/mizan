@@ -1,4 +1,4 @@
-import type { Product } from '@mizan/core';
+import type { CategoryStats, Product } from '@mizan/core';
 import Database from 'better-sqlite3-multiple-ciphers';
 
 export type { Product };
@@ -96,6 +96,7 @@ export class FoodDb {
   private readonly db: Database.Database;
   private readonly byCode: Database.Statement<[string], ProductRow>;
   private readonly searchStmt: Database.Statement<[string, number], ProductRow>;
+  private readonly candidatesStmt: Database.Statement<[{ category: string; store: string; limit: number }], ProductRow>;
 
   constructor(path: string) {
     this.db = new Database(path, { readonly: true, fileMustExist: true });
@@ -107,6 +108,19 @@ export class FoodDb {
       WHERE products_fts MATCH ?
       ORDER BY bm25(products_fts, 2.0, 1.0) - ln(1 + p.popularity) * 0.5
       LIMIT ?`);
+    // Same comparison category, scored products only, best Nutri-Score first. The store filter
+    // matches whole words in the space-separated stores column ('' = any store).
+    this.candidatesStmt = this.db.prepare(`
+      SELECT * FROM products
+      WHERE category = @category AND nutriscore_grade IS NOT NULL
+        AND (@store = '' OR ' ' || coalesce(stores, '') || ' ' LIKE '% ' || @store || ' %')
+      ORDER BY nutriscore_score, popularity DESC
+      LIMIT @limit`);
+  }
+
+  /** Products from the same comparison category, for alternatives. */
+  candidates(category: string, store: string | undefined, limit: number): Product[] {
+    return this.candidatesStmt.all({ category, store: store ?? '', limit }).map(toProduct);
   }
 
   product(code: string): Product | null {
@@ -118,6 +132,42 @@ export class FoodDb {
     const query = toFtsQuery(text);
     if (!query) return [];
     return this.searchStmt.all(query, limit).map(toProduct);
+  }
+
+  private readonly statsCache = new Map<string, CategoryStats>();
+
+  /** Median/MAD per nutrient for a comparison category ({} when unknown or too small). */
+  categoryStats(category: string | null): CategoryStats {
+    if (!category) return {};
+    const cached = this.statsCache.get(category);
+    if (cached) return cached;
+    const hasTable = this.db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'category_stats'")
+      .get();
+    const rows = hasTable
+      ? (this.db.prepare('SELECT nutrient, n, median, mad FROM category_stats WHERE category = ?').all(category) as {
+          nutrient: string;
+          n: number;
+          median: number;
+          mad: number;
+        }[])
+      : [];
+    const key: Record<string, keyof CategoryStats> = {
+      kcal: 'kcal',
+      sugars: 'sugars',
+      fat: 'fat',
+      sat_fat: 'satFat',
+      salt: 'salt',
+      protein: 'protein',
+    };
+    const stats: CategoryStats = {};
+    for (const r of rows) {
+      const k = key[r.nutrient];
+      if (k) stats[k] = { n: r.n, median: r.median, mad: r.mad };
+    }
+    if (this.statsCache.size > 5000) this.statsCache.clear();
+    this.statsCache.set(category, stats);
+    return stats;
   }
 
   meta(): FoodMeta {

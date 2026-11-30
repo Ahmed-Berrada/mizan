@@ -51,3 +51,19 @@ describe('checkProduct', () => {
     expect(report.issues.map((i) => i.code)).toEqual(['off_error']);
   });
 });
+
+describe('category outliers', () => {
+  const spreads = { kcal: { n: 300, median: 540, mad: 15 }, sugars: { n: 300, median: 55, mad: 4 } };
+
+  it('flags values implausible for the category as a minor issue', () => {
+    const fake = makeProduct({ per100g: { kcal: 545, protein: 6, carbs: 58, sugars: 5, fat: 31, fiber: 3, satFat: 10 } });
+    const report = checkProduct(fake, spreads);
+    expect(report.issues.map((i) => i.code)).toContain('category_outlier');
+    expect(report.issues.find((i) => i.code === 'category_outlier')?.message).toContain('sugars 5 vs 55 typical');
+  });
+
+  it('leaves typical products alone', () => {
+    const typical = makeProduct({ per100g: { kcal: 539, protein: 6.3, carbs: 57.5, sugars: 56.3, fat: 30.9, fiber: 0, satFat: 10.6 } });
+    expect(checkProduct(typical, spreads).issues).toEqual([]);
+  });
+});

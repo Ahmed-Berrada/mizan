@@ -1,0 +1,45 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
+
+import { Body, Button, Card, Field, Screen } from '@/components/ui';
+import { ApiError } from '@/lib/api';
+import { useApi, useConnection } from '@/lib/connection';
+
+/** The server locks itself after every restart until the passphrase is sent again. */
+export default function Unlock() {
+  const api = useApi();
+  const { sync } = useConnection();
+  const queryClient = useQueryClient();
+  const [passphrase, setPassphrase] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const unlock = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.unlock(passphrase);
+      await queryClient.invalidateQueries();
+      void sync();
+      router.back();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 429) setError('Too many wrong attempts. Wait and retry.');
+      else if (e instanceof ApiError && e.status === 401) setError('Wrong passphrase.');
+      else setError("Can't reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen>
+      <Body muted>The server restarted and is locked. Your data stays encrypted until you unlock it.</Body>
+      <Card>
+        <Field label="Passphrase" value={passphrase} onChangeText={setPassphrase} secureTextEntry autoFocus />
+        <Button label="Unlock" onPress={unlock} busy={busy} disabled={passphrase.length < 12} />
+      </Card>
+      {error ? <Body style={{ color: '#C2413B' }}>{error}</Body> : null}
+    </Screen>
+  );
+}

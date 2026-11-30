@@ -4,3 +4,4 @@ export * from './product';
 export * from './quality';
 export * from './score';
 export * from './alternatives';
+export * from './nutrition';

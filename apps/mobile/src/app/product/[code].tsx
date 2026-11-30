@@ -61,7 +61,7 @@ export default function ProductScreen() {
   if (error) {
     return (
       <Screen>
-        <Body>{error.offline ? "Can't reach the server, and this product isn't cached yet. Your scan is saved and will sync." : 'Something went wrong.'}</Body>
+        <Body>{error.offline ? "Can’t reach the server, and this product isn’t cached yet. Your scan is saved and will sync." : 'Something went wrong.'}</Body>
         <Button label="Retry" onPress={() => refetch()} />
       </Screen>
     );
@@ -71,7 +71,7 @@ export default function ProductScreen() {
     return (
       <Screen>
         <Title>Unknown product</Title>
-        <Body muted>Barcode {code} isn't in the database yet. Your scan is saved.</Body>
+        <Body muted>Barcode {code} isn’t in the database yet. Your scan is saved.</Body>
       </Screen>
     );
   }

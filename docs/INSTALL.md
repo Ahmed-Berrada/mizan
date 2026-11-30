@@ -25,4 +25,6 @@ scripts/make-signing-key.sh        # once; key goes to ~/.config/mizan (back it 
 scripts/build-android.sh           # → apps/mobile/dist/mizan-<version>.apk
 cp apps/mobile/dist/mizan-*.apk ~/mizan-releases/
 ```
-Needs JDK 17 and the Android SDK (`ANDROID_HOME`).
+Needs JDK 17 and the Android SDK (`ANDROID_HOME`). The APK targets arm64 phones only (about 2× smaller); `MIZAN_ABIS=arm64-v8a,x86_64 scripts/build-android.sh` also runs on an x86 emulator.
+
+Bump `version` and `android.versionCode` in `apps/mobile/app.json` for each release, or Android refuses to install it as an update.

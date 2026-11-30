@@ -26,7 +26,7 @@ export default function Unlock() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) setError('Too many wrong attempts. Wait and retry.');
       else if (e instanceof ApiError && e.status === 401) setError('Wrong passphrase.');
-      else setError("Can't reach the server.");
+      else setError("Can’t reach the server.");
     } finally {
       setBusy(false);
     }

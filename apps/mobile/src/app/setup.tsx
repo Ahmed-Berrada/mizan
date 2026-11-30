@@ -10,9 +10,9 @@ const MIN_PASSPHRASE = 12;
 
 function explain(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.offline) return "Can't reach the server. Is Tailscale on, and is the address right?";
+    if (error.offline) return "Can’t reach the server. Is Tailscale on, and is the address right?";
     if (error.status === 401) return 'Wrong passphrase.';
-    if (error.status === 403) return "This Tailscale account isn't allowed on the server.";
+    if (error.status === 403) return "This Tailscale account isn’t allowed on the server.";
     if (error.status === 429) return 'Too many attempts. Wait a little and try again.';
     return `Server error (${error.code}).`;
   }
@@ -67,7 +67,7 @@ export default function Setup() {
   return (
     <Screen>
       <Title>Mizan</Title>
-      <Body muted>Connect to your home server. It's only reachable over Tailscale, so keep Tailscale on.</Body>
+      <Body muted>Connect to your home server. It’s only reachable over Tailscale, so keep Tailscale on.</Body>
 
       <Card>
         <Field
@@ -94,7 +94,7 @@ export default function Setup() {
           <Field label={creating ? 'New passphrase (12+ characters)' : 'Passphrase'} value={passphrase} onChangeText={setPassphrase} secureTextEntry />
           {creating ? <Field label="Repeat passphrase" value={confirm} onChangeText={setConfirm} secureTextEntry /> : null}
           {creating ? (
-            <Body muted>Keep it in your password manager. If it's lost, your data can't be recovered.</Body>
+            <Body muted>Keep it in your password manager. If it’s lost, your data can’t be recovered.</Body>
           ) : null}
           <Field label="This device" value={name} onChangeText={setName} />
           <Button label={creating ? 'Create vault and pair' : 'Pair this phone'} onPress={pair} busy={busy} disabled={!canPair} />

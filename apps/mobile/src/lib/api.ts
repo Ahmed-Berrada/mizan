@@ -1,5 +1,4 @@
-import type { HealthScore, MizanEvent, Product, ScoreLabel } from '@mizan/core';
-import type { Confidence } from '@mizan/core';
+import type { Confidence, HealthScore, MizanEvent, Product, ScoreLabel } from '@mizan/core';
 
 /** Typed client for the Mizan server (apps/server). Pure: `fetch` is injectable for tests. */
 

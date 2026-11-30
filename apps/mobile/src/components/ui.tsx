@@ -36,9 +36,13 @@ export function Title({ children }: { children: ReactNode }) {
   return <Text style={[styles.title, { color: p.text }]}>{children}</Text>;
 }
 
-export function Body({ children, muted, style }: { children: ReactNode; muted?: boolean; style?: object }) {
+export function Body({ children, muted, style, numberOfLines }: { children: ReactNode; muted?: boolean; style?: object; numberOfLines?: number }) {
   const p = usePalette();
-  return <Text style={[styles.body, { color: muted ? p.muted : p.text }, style]}>{children}</Text>;
+  return (
+    <Text numberOfLines={numberOfLines} style={[styles.body, { color: muted ? p.muted : p.text }, style]}>
+      {children}
+    </Text>
+  );
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {

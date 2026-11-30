@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
 import { eventsOfType } from './localdb';
+import { exportToHealth } from './health/sync';
 import { record } from './record';
 
 /** All local events of some types (synced and pending), refreshed when the screen gains focus. */
@@ -27,6 +28,7 @@ export function useRecord() {
   return useCallback(
     async (event: Parameters<typeof record>[0]) => {
       const saved = await record(event);
+      void exportToHealth(saved);
       await queryClient.invalidateQueries({ queryKey: ['events'] });
       return saved;
     },

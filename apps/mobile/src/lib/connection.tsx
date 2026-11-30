@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { createApi, type Api, type Connection } from './api';
+import { importFromHealth } from './health/sync';
 import { localEvents, pendingCount } from './localdb';
 import { clearConnection, loadConnection, saveConnection } from './settings';
 import { syncOnce, type SyncResult } from './sync';
@@ -39,6 +40,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     if (!api || syncing.current) return null;
     syncing.current = true;
     try {
+      // Health data first, so it goes out in the same sync. A failure there never blocks sync.
+      await importFromHealth().catch(() => null);
       const result = await syncOnce(api, localEvents);
       setLastSync({ ...result, at: new Date() });
       return result;

@@ -67,10 +67,18 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Habits: ultra-processed share, average score eaten, protein per meal, late eating, weekday/weekend logging gap (each with its data coverage)
 - [x] Fit score (product vs today's remaining calories and protein)
 - [x] Training and expenditure: the estimate is energy balance (intake vs weight trend), so training is already in it; adding a separate training term would count it twice
-- [ ] Sleep (Apple Health / Health Connect) as context: needs a development build with native health modules
+- [x] Apple Health (iOS) and Health Connect (Android): import weight, steps, active energy and sleep (idempotent), optional write-back of weigh-ins and meals; sleep and steps on Progress
 
 ## M9 · Learning from my data (after ~3 months of use)
 - [x] Learned portions (median of what I log) and usual foods per meal (recency-weighted)
 - [x] Swap tracking (`alternative_opened` events)
 - [ ] Alternative re-ranking from my swaps, evaluated on held-out data: needs a few months of my data first
 - [ ] Meal description parsing with the local LLM on the server (CPU-only model at ~8 tokens/s: worth it only if quick add proves too slow)
+
+## M10 · Installable and safe
+- [x] Biometric app lock (Face ID / fingerprint, re-locks after 1 min in background)
+- [x] Android: no cloud backup of app data, unneeded permissions blocked
+- [ ] Release APK built on the home server, signed with a key kept outside the repo
+- [ ] APK downloadable from the server over the tailnet
+- [ ] iOS build via EAS (needs Ahmed's Apple developer account)
+- [ ] Security review of the whole app before daily use

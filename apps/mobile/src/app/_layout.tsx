@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 
+import { LockGate } from '@/components/LockGate';
 import { ConnectionProvider } from '@/lib/connection';
 import { usePalette } from '@/lib/theme';
 
@@ -14,6 +15,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <LockGate>
       <ConnectionProvider>
         <StatusBar style="auto" />
         <Stack
@@ -34,11 +36,13 @@ export default function RootLayout() {
           <Stack.Screen name="entry/[id]" options={{ title: 'Entry', presentation: 'modal' }} />
           <Stack.Screen name="targets" options={{ title: 'Targets', presentation: 'modal' }} />
           <Stack.Screen name="profile" options={{ title: 'Profile and goal', presentation: 'modal' }} />
+          <Stack.Screen name="health" options={{ title: 'Health data' }} />
           <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
           <Stack.Screen name="routine/[id]" options={{ title: 'Routine', presentation: 'modal' }} />
           <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
         </Stack>
       </ConnectionProvider>
+      </LockGate>
     </QueryClientProvider>
   );
 }

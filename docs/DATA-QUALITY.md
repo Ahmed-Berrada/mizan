@@ -20,9 +20,9 @@ Plan:
 - Open Food Facts' own `data_quality_errors_tags` are added to the pack and combined with these rules.
 - Low-confidence products are labelled as such, are never used as recommended alternatives, and their score shows as uncertain.
 - Data is only fixed automatically when the fix is unambiguous (for example kJ entered as kcal), and the original value is always kept and the fix shown.
-- My own corrections are reported from the product page and stored on the server (`correction` events). Applying them over the pack is still to do.
+- **My corrections** (implemented): values typed from the label on the product page are stored as `correction` events and applied by the server over the pack; corrected nutrients are trusted over duplicate consensus.
 - **Abnormal for the category** (implemented): the pipeline stores the median and MAD of each nutrient per comparison category (26k category/nutrient pairs). A value more than 4 robust standard deviations from the median, and far in absolute terms, is flagged as "unusual for its category" (minor, since it can be a genuine recipe). Unusual, rarely scanned products and unbranded products are never suggested as alternatives. This removed a 5 g-sugar "Nutella" and an unbranded "hazelnut spread" scoring 100 from Nutella's alternatives.
-- **Next:** cross-entry consistency. Entries for the same product (same brand and name) with very different nutrients, for example a "Coca-Cola original" with no sugar, would be flagged against the majority of their group.
+- **Cross-entry consistency** (implemented): entries are grouped by normalised brand + name (359k products in groups of 3+). An entry that disagrees with its group's median by more than 25 % (and an absolute margin) is flagged as a major issue, so a "Coca-Cola original" with 0 g sugar is caught by the 16 entries saying 10.6 g.
 - A hand-checked **gold set** of about 50 products I really buy tests the whole chain.
 
 ## 2. Bad personal data (my own logging)

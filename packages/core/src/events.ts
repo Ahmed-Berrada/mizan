@@ -79,7 +79,24 @@ const dayStatus = z.object({
 /** "This product's data is wrong": kept for my own corrections and for later reporting upstream. */
 const correction = z.object({
   type: z.literal('correction'),
-  payload: z.object({ code: barcode, note: z.string().trim().min(1).max(500) }),
+  payload: z.object({
+    code: barcode,
+    note: z.string().trim().min(1).max(500),
+    /** Values read from the label, per 100 g; they replace the source data for this product. */
+    values: z
+      .object({
+        kcal: z.number().min(0).max(1000),
+        protein: z.number().min(0).max(100),
+        carbs: z.number().min(0).max(100),
+        sugars: z.number().min(0).max(100),
+        fat: z.number().min(0).max(100),
+        satFat: z.number().min(0).max(100),
+        fiber: z.number().min(0).max(100),
+        salt: z.number().min(0).max(100),
+      })
+      .partial()
+      .optional(),
+  }),
 });
 
 /** Used for the starting expenditure guess before there's enough data of my own. */

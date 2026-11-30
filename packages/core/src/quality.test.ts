@@ -67,3 +67,20 @@ describe('category outliers', () => {
     expect(checkProduct(typical, spreads).issues).toEqual([]);
   });
 });
+
+describe('duplicate consensus', () => {
+  const consensus = { n: 16, kcal: 42, sugars: 10.6, fat: 0, satFat: 0, salt: 0, protein: 0 };
+  const cola = (sugars: number) =>
+    makeProduct({ consensus, per100g: { kcal: 42, protein: 0, carbs: 10.6, sugars, fat: 0, fiber: 0, satFat: 0, salt: 0 } });
+
+  it('flags an entry that disagrees with its duplicates', () => {
+    const report = checkProduct(cola(0));
+    expect(report.confidence).toBe('low');
+    expect(report.issues.map((i) => i.message).join()).toContain('sugars 0 vs 10.6');
+  });
+
+  it('accepts entries that agree, and values I corrected myself', () => {
+    expect(checkProduct(cola(10.6)).issues).toEqual([]);
+    expect(checkProduct({ ...cola(0), corrected: ['sugars'] }).issues).toEqual([]);
+  });
+});

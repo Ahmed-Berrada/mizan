@@ -3,11 +3,12 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
-import { eventBatchSchema, healthScore, rankAlternatives } from '@mizan/core';
+import { eventBatchSchema, healthScore, rankAlternatives, type Per100g, type Product } from '@mizan/core';
 
 import type { FoodDb } from './foods';
 import { RateLimiter } from './ratelimit';
 import {
+  correctionsFor,
   createDevice,
   deviceForToken,
   eventsSince,
@@ -63,6 +64,14 @@ async function readJson<T>(c: Context, schema: z.ZodType<T>): Promise<T | null> 
   const body: unknown = await c.req.json().catch(() => undefined);
   const parsed = schema.safeParse(body);
   return parsed.success ? parsed.data : null;
+}
+
+/** Apply my own label corrections over the source data. */
+function withCorrections(vault: Vault, product: Product): Product {
+  const values = correctionsFor(vault.database, product.code);
+  const keys = Object.keys(values) as (keyof Per100g)[];
+  if (keys.length === 0) return product;
+  return { ...product, per100g: { ...product.per100g, ...values }, corrected: keys };
 }
 
 export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
@@ -155,7 +164,8 @@ export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
   app.get('/api/products/:code', requireDevice, (c) => {
     const code = c.req.param('code');
     if (!/^\d{6,14}$/.test(code)) return error(c, 400, 'invalid_code');
-    const product = foods.product(code);
+    const found = foods.product(code);
+    const product = found ? withCorrections(vault, found) : null;
     return product
       ? c.json({ product, health: healthScore(product, foods.categoryStats(product.category)) })
       : error(c, 404, 'not_found');
@@ -165,8 +175,9 @@ export function createApp({ vault, foods, allowedLogins }: AppDeps): Hono<Env> {
     const code = c.req.param('code');
     const parsed = alternativesSchema.safeParse(c.req.query());
     if (!/^\d{6,14}$/.test(code) || !parsed.success) return error(c, 400, 'invalid_query');
-    const product = foods.product(code);
-    if (!product) return error(c, 404, 'not_found');
+    const found = foods.product(code);
+    if (!found) return error(c, 404, 'not_found');
+    const product = withCorrections(vault, found);
     if (!product.category) return c.json({ alternatives: [] });
     const store = parsed.data.store;
     const candidates = foods.candidates(product.category, store, 400);

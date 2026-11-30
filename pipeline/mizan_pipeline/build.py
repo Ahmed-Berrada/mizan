@@ -15,6 +15,8 @@ from pathlib import Path
 
 import duckdb
 
+from mizan_pipeline.ciqual import add_ciqual
+from mizan_pipeline.consensus import add_consensus
 from mizan_pipeline.normalize import additive_codes, front_image, pick_text, slugify, stores_for
 from mizan_pipeline.stats import add_stats
 from mizan_pipeline.usda import add_usda
@@ -174,10 +176,19 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("~/.cache/mizan/out/foods.sqlite"))
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--usda", type=Path, default=None, help="USDA SR Legacy CSV zip to add")
+    parser.add_argument(
+        "--ciqual", type=Path, default=None, help="folder with CIQUAL alim.xml and compo.xml"
+    )
     args = parser.parse_args()
     count = build(args.parquet.expanduser(), args.out.expanduser(), args.limit)
+    out = args.out.expanduser()
     if args.usda:
-        count += add_usda(args.usda.expanduser(), args.out.expanduser())
+        count += add_usda(args.usda.expanduser(), out)
+    if args.ciqual:
+        folder = args.ciqual.expanduser()
+        count += add_ciqual(folder / "alim.xml", folder / "compo.xml", out)
+    print("consistency groups...", flush=True)
+    add_consensus(out)
     size_mb = args.out.expanduser().stat().st_size / 1e6
     print(f"done: {count:,} products, {size_mb:,.0f} MB -> {args.out.expanduser()}")
 

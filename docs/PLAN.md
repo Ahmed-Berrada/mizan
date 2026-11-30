@@ -38,7 +38,8 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Camera scan → product page: photo, score, reasons, confidence, data problems, additives with sources
 - [x] Scan history (synced)
 - [x] Report bad data from the product page (`correction` events)
-- [ ] Apply my corrections over the pack on the server
+- [x] Apply my label corrections over the pack on the server
+- [x] Cross-entry consistency check (duplicates of the same product)
 
 ## M4 · Recommendations
 - [x] Alternatives in the same category, better score, no low-confidence/unbranded/rare-outlier products, ranked by score, similarity, popularity
@@ -51,7 +52,7 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Log by scan, search, recent foods, quick add; meals; serving sizes; edit and delete
 - [ ] Favourites and recipes
 - [x] Generic foods: USDA SR Legacy (7,793, public domain)
-- [ ] CIQUAL (French names), once the ANSES site accepts automated downloads (503 on 2026-11-30)
+- [x] CIQUAL 2025 (3,341 French generic foods, via the official Zenodo mirror)
 - [x] Daily macros vs targets; incomplete-day detection with a manual override
 
 ## M6 · Weight + adaptive calories

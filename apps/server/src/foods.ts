@@ -33,6 +33,13 @@ interface ProductRow {
   img_key: string | null;
   img_rev: number | null;
   popularity: number;
+  c_n?: number | null;
+  c_kcal?: number | null;
+  c_sugars?: number | null;
+  c_fat?: number | null;
+  c_sat_fat?: number | null;
+  c_salt?: number | null;
+  c_protein?: number | null;
 }
 
 const words = (value: string | null): string[] => (value ? value.split(' ') : []);
@@ -70,6 +77,17 @@ function toProduct(row: ProductRow): Product {
     qualityErrors: words(row.quality_errors),
     image: row.img_key && row.img_rev ? { key: row.img_key, rev: row.img_rev } : null,
     popularity: row.popularity,
+    consensus: row.c_n
+      ? {
+          n: row.c_n,
+          kcal: row.c_kcal ?? null,
+          sugars: row.c_sugars ?? null,
+          fat: row.c_fat ?? null,
+          satFat: row.c_sat_fat ?? null,
+          salt: row.c_salt ?? null,
+          protein: row.c_protein ?? null,
+        }
+      : null,
   };
 }
 
@@ -101,7 +119,16 @@ export class FoodDb {
   constructor(path: string) {
     this.db = new Database(path, { readonly: true, fileMustExist: true });
     this.db.pragma('query_only = ON');
-    this.byCode = this.db.prepare('SELECT * FROM products WHERE code = ?');
+    const hasConsensus = Boolean(
+      this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'product_consensus'").get(),
+    );
+    // Duplicate-entry medians, when the pack has them (pipeline/mizan_pipeline/consensus.py).
+    const withConsensus = hasConsensus
+      ? `SELECT p.*, c.n AS c_n, c.kcal AS c_kcal, c.sugars AS c_sugars, c.fat AS c_fat, c.sat_fat AS c_sat_fat,
+           c.salt AS c_salt, c.protein AS c_protein
+         FROM products p LEFT JOIN product_consensus c ON c.code = p.code`
+      : 'SELECT p.* FROM products p';
+    this.byCode = this.db.prepare(`${withConsensus} WHERE p.code = ?`);
     // bm25 relevance, boosted by popularity (log-damped); entries without brand, energy or
     // Nutri-Score sink, since they're usually incomplete or junk.
     this.searchStmt = this.db.prepare(`
@@ -113,10 +140,10 @@ export class FoodDb {
     // Same comparison category, scored products only, best Nutri-Score first. The store filter
     // matches whole words in the space-separated stores column ('' = any store).
     this.candidatesStmt = this.db.prepare(`
-      SELECT * FROM products
-      WHERE category = @category AND nutriscore_grade IS NOT NULL
-        AND (@store = '' OR ' ' || coalesce(stores, '') || ' ' LIKE '% ' || @store || ' %')
-      ORDER BY nutriscore_score, popularity DESC
+      ${withConsensus}
+      WHERE p.category = @category AND p.nutriscore_grade IS NOT NULL
+        AND (@store = '' OR ' ' || coalesce(p.stores, '') || ' ' LIKE '% ' || @store || ' %')
+      ORDER BY p.nutriscore_score, p.popularity DESC
       LIMIT @limit`);
   }
 

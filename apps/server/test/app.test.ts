@@ -174,6 +174,25 @@ describe('food data', () => {
   });
 });
 
+describe('corrections', () => {
+  it('applies my label values over the source data and trusts them', async () => {
+    const t = setup();
+    const token = await t.pair();
+    const correction = {
+      id: '9b2f4f4e-1c1a-4c43-9d6e-2f6b1d5a7c11',
+      occurredAt: '2026-11-30T10:00:00Z',
+      type: 'correction',
+      payload: { code: '3017620422003', note: 'label says 31 g fat', values: { fat: 31, satFat: 10.6 } },
+    };
+    expect((await t.json('/api/events', 'POST', { events: [correction] }, { token })).status).toBe(200);
+    const body = (await (await t.request('/api/products/3017620422003', { token })).json()) as {
+      product: { per100g: { fat: number }; corrected: string[] };
+    };
+    expect(body.product.per100g.fat).toBe(31);
+    expect(body.product.corrected).toEqual(['fat', 'satFat']);
+  });
+});
+
 describe('alternatives', () => {
   it('suggests better products from the same category, optionally per store', async () => {
     const t = setup();

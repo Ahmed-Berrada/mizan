@@ -82,12 +82,30 @@ const correction = z.object({
   payload: z.object({ code: barcode, note: z.string().trim().min(1).max(500) }),
 });
 
+/** Used for the starting expenditure guess before there's enough data of my own. */
+const profile = z.object({
+  type: z.literal('profile'),
+  payload: z.object({
+    sex: z.enum(['male', 'female']),
+    birthYear: z.number().int().min(1900).max(2100),
+    heightCm: z.number().min(100).max(250),
+    /** Activity multiplier for the starting guess: 1.2 sedentary … 1.9 very active. */
+    activity: z.number().min(1.1).max(2.2),
+  }),
+});
+
+/** Weekly rate of weight change I'm aiming for (kg/week, negative = loss). */
+const goal = z.object({
+  type: z.literal('goal'),
+  payload: z.object({ ratePerWeekKg: z.number().min(-1.5).max(1) }),
+});
+
 export const eventSchema = z
   .object({
     id: z.uuid(),
     occurredAt: z.iso.datetime({ offset: true }),
   })
-  .and(z.discriminatedUnion('type', [scan, weight, foodEntry, foodEntryDelete, targets, dayStatus, correction]));
+  .and(z.discriminatedUnion('type', [scan, weight, foodEntry, foodEntryDelete, targets, dayStatus, correction, profile, goal]));
 
 export type MizanEvent = z.infer<typeof eventSchema>;
 export type EventType = MizanEvent['type'];

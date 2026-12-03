@@ -5,16 +5,18 @@ import { syncOnce, type LocalEvents } from '../sync';
 
 function memoryLocal(pending: MizanEvent[]) {
   const synced = new Set<string>();
+  const rejected = new Set<string>();
   const remote: StoredEvent[] = [];
   const local: LocalEvents = {
-    pending: async (limit) => pending.filter((e) => !synced.has(e.id)).slice(0, limit),
+    pending: async (limit) => pending.filter((e) => !synced.has(e.id) && !rejected.has(e.id)).slice(0, limit),
     markSynced: async (ids) => ids.forEach((id) => synced.add(id)),
+    markRejected: async (ids) => ids.forEach((id) => rejected.add(id)),
     lastSeq: async () => remote.reduce((m, e) => Math.max(m, e.seq), 0),
     saveRemote: async (events) => {
       remote.push(...events);
     },
   };
-  return { local, synced, remote };
+  return { local, synced, rejected, remote };
 }
 
 const event = (n: number): MizanEvent => ({
@@ -62,5 +64,32 @@ describe('syncOnce', () => {
       await expect(syncOnce(api, local)).resolves.toMatchObject({ ok: false, reason });
       expect(synced.size).toBe(0);
     }
+  });
+});
+
+describe('rejected events', () => {
+  it('sets aside events the server rejects and syncs the rest', async () => {
+    const { local, synced, rejected } = memoryLocal([event(1), event(2)]);
+    const api = {
+      pushEvents: async (events: MizanEvent[]) => ({ received: events.length, added: 1, rejected: [event(1).id] }),
+      pullEvents: async () => ({ events: [], next: 0 }),
+    };
+    await expect(syncOnce(api, local)).resolves.toMatchObject({ ok: true });
+    expect([...rejected]).toEqual([event(1).id]);
+    expect([...synced]).toEqual([event(2).id]);
+  });
+
+  it('falls back to one-by-one pushes when an older server refuses the whole batch', async () => {
+    const { local, synced, rejected } = memoryLocal([event(1), event(2), event(3)]);
+    const api = {
+      pushEvents: async (events: MizanEvent[]) => {
+        if (events.some((e) => e.id === event(2).id)) throw new ApiError(400, 'invalid_body');
+        return { received: events.length, added: events.length };
+      },
+      pullEvents: async () => ({ events: [], next: 0 }),
+    };
+    await expect(syncOnce(api, local)).resolves.toMatchObject({ ok: true });
+    expect([...rejected]).toEqual([event(2).id]);
+    expect([...synced].sort()).toEqual([event(1).id, event(3).id].sort());
   });
 });

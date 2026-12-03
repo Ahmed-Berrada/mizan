@@ -6,6 +6,8 @@ import { ApiError, type Api, type StoredEvent } from './api';
 export interface LocalEvents {
   pending(limit: number): Promise<MizanEvent[]>;
   markSynced(ids: string[]): Promise<void>;
+  /** The server refused these events (unknown type or invalid): keep them, stop retrying. */
+  markRejected(ids: string[]): Promise<void>;
   lastSeq(): Promise<number>;
   saveRemote(events: StoredEvent[]): Promise<void>;
 }
@@ -24,8 +26,24 @@ export async function syncOnce(api: Pick<Api, 'pushEvents' | 'pullEvents'>, loca
     for (;;) {
       const batch = await local.pending(BATCH);
       if (batch.length === 0) break;
-      await api.pushEvents(batch);
-      await local.markSynced(batch.map((e) => e.id));
+      try {
+        const res = await api.pushEvents(batch);
+        const rejected = new Set(res.rejected ?? []);
+        await local.markRejected(batch.filter((e) => rejected.has(e.id)).map((e) => e.id));
+        await local.markSynced(batch.filter((e) => !rejected.has(e.id)).map((e) => e.id));
+      } catch (error) {
+        // An older server refuses the whole batch when one event is invalid: retry one by one.
+        if (!(error instanceof ApiError) || error.status !== 400) throw error;
+        for (const e of batch) {
+          try {
+            await api.pushEvents([e]);
+            await local.markSynced([e.id]);
+          } catch (single) {
+            if (single instanceof ApiError && single.status === 400) await local.markRejected([e.id]);
+            else throw single;
+          }
+        }
+      }
       pushed += batch.length;
       if (batch.length < BATCH) break;
     }

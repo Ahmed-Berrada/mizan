@@ -15,7 +15,7 @@ const SCHEMA = `
     type TEXT NOT NULL,
     occurred_at TEXT NOT NULL,
     payload TEXT NOT NULL,
-    synced INTEGER NOT NULL DEFAULT 0,
+    synced INTEGER NOT NULL DEFAULT 0, -- 0 pending, 1 synced, 2 rejected by the server
     seq INTEGER
   );
   CREATE INDEX IF NOT EXISTS events_type_time ON events (type, occurred_at);
@@ -101,6 +101,13 @@ export const localEvents: LocalEvents = {
     const db = await localDb();
     await db.withTransactionAsync(async () => {
       for (const id of ids) await db.runAsync('UPDATE events SET synced = 1 WHERE id = ?', id);
+    });
+  },
+  async markRejected(ids) {
+    if (ids.length === 0) return;
+    const db = await localDb();
+    await db.withTransactionAsync(async () => {
+      for (const id of ids) await db.runAsync('UPDATE events SET synced = 2 WHERE id = ?', id);
     });
   },
   async lastSeq() {

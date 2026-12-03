@@ -1,4 +1,4 @@
-import { localDate, mealForTime, usualFoods, type LoggedFood, type Meal } from '@mizan/core';
+import { currentRecipes, localDate, mealForTime, recipeAsFood, servingGrams, usualFoods, type LoggedFood, type Meal } from '@mizan/core';
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -27,7 +27,8 @@ export default function AddFood() {
   }, [q]);
 
   const search = useQuery({ queryKey: ['search', debounced], queryFn: () => api.search(debounced), enabled: debounced.length >= 2 });
-  const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete']);
+  const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete']);
+  const recipes = useMemo(() => currentRecipes(events), [events]);
   const usual = useMemo(() => usualFoods(events, meal, localDate(new Date())), [events, meal]);
 
   // Recent distinct foods, most recent first, with the amount last used.
@@ -119,6 +120,33 @@ export default function AddFood() {
                 </Pressable>
               </Row>
             ))}
+          </Card>
+        </Section>
+      ) : null}
+
+      {!debounced ? (
+        <Section title="Recipes">
+          <Card>
+            {recipes.map((r) => {
+              const food = recipeAsFood(r);
+              const grams = servingGrams(r);
+              return (
+                <Row key={r.recipeId} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
+                  <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.recipeId } })}>
+                    <Body numberOfLines={1}>{r.name}</Body>
+                    <Body muted>
+                      1 serving · {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
+                    </Body>
+                  </Pressable>
+                  <Pressable onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                    <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
+                  </Pressable>
+                </Row>
+              );
+            })}
+            <Pressable onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: 'new' } })} style={{ paddingVertical: space.xs }}>
+              <Body style={{ color: p.accent, fontWeight: '600' }}>+ New recipe</Body>
+            </Pressable>
           </Card>
         </Section>
       ) : null}

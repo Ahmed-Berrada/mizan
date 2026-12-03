@@ -182,6 +182,20 @@ const healthDay = z.object({
   }),
 });
 
+/** A home recipe: ingredients are food snapshots, like journal entries. */
+export const recipeSchema = z.object({
+  recipeId: z.uuid(),
+  name: z.string().trim().min(1).max(100),
+  ingredients: z.array(z.object({ food: loggedFoodSchema, grams })).min(1).max(50),
+  /** Weight of the finished dish (water lost or absorbed while cooking); null = sum of ingredients. */
+  cookedWeightG: z.number().positive().max(20_000).nullable(),
+  servings: z.number().int().min(1).max(50),
+});
+export type Recipe = z.infer<typeof recipeSchema>;
+
+const recipe = z.object({ type: z.literal('recipe'), payload: recipeSchema });
+const recipeDelete = z.object({ type: z.literal('recipe_delete'), payload: z.object({ recipeId: z.uuid() }) });
+
 export const eventSchema = z
   .object({
     id: z.uuid(),
@@ -204,6 +218,8 @@ export const eventSchema = z
       routineDelete,
       alternativeOpened,
       healthDay,
+      recipe,
+      recipeDelete,
     ]));
 
 export type MizanEvent = z.infer<typeof eventSchema>;

@@ -10,7 +10,8 @@ Machine-specific context (server, paths, network) lives in `CLAUDE.local.md`, wh
 - The repo is **public** (portfolio). Never commit hostnames, tailnet names, IPs, tokens, personal data or anything from `CLAUDE.local.md`.
 - Small conventional commits (`feat:`, `fix:`, `chore:`, `docs:`), pushed straight to `main` after each milestone checklist item. Keep CI green.
 - Run `pnpm check` (lint, typecheck, tests, knip) and, for the pipeline, `uv run pytest && uv run ruff check .` before committing.
-- Sole author: Ahmed BERRADA. No AI attribution in commits, PRs or code.
+- Sole author: Ahmed BERRADA. No AI attribution in commits, PRs or code. Never merge bot PRs (Dependabot): apply the change in your own small commit, then close the PR with the commit hash.
+- Dependencies: Expo-managed packages via `pnpm exec expo install --fix`. Never add `minimumReleaseAgeExclude` entries to bypass pnpm's release-age protection; wait for the release to age instead.
 
 ## Architecture in one paragraph
 The home server is the source of truth (ADR 0002): `apps/server` (TypeScript, Docker, 127.0.0.1, tailnet-only via `tailscale serve`) holds the read-only food DB built by `pipeline/` and my database. `apps/mobile` (Expo) is a thin client with an offline outbox and product cache. All logic (scores, data-quality rules, recommendations, calorie estimate, progression) lives in `packages/core` as pure, tested TypeScript shared by both. See `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/DATA-QUALITY.md`.

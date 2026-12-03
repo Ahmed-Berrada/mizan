@@ -1,4 +1,4 @@
-import { currentRecipes, localDate, mealForTime, recipeAsFood, servingGrams, usualFoods, type LoggedFood, type Meal } from '@mizan/core';
+import { currentFavourites, currentRecipes, localDate, mealForTime, recipeAsFood, servingGrams, usualFoods, type LoggedFood, type Meal } from '@mizan/core';
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -27,8 +27,9 @@ export default function AddFood() {
   }, [q]);
 
   const search = useQuery({ queryKey: ['search', debounced], queryFn: () => api.search(debounced), enabled: debounced.length >= 2 });
-  const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete']);
+  const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete', 'favourite']);
   const recipes = useMemo(() => currentRecipes(events), [events]);
+  const favourites = useMemo(() => currentFavourites(events), [events]);
   const usual = useMemo(() => usualFoods(events, meal, localDate(new Date())), [events, meal]);
 
   // Recent distinct foods, most recent first, with the amount last used.
@@ -83,6 +84,26 @@ export default function AddFood() {
         </Pressable>
       ))}
       {search.error ? <Body muted>Search needs the server; recent foods and quick add work offline.</Body> : null}
+
+      {!debounced && favourites.length > 0 ? (
+        <Section title="Favourites">
+          <Card>
+            {favourites.map(({ food, grams }) => (
+              <Row key={`fav-${food.code ?? food.name}`} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
+                <View style={{ flex: 1 }}>
+                  <Body numberOfLines={1}>★ {food.name}</Body>
+                  <Body muted>
+                    {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
+                  </Body>
+                </View>
+                <Pressable onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                  <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
+                </Pressable>
+              </Row>
+            ))}
+          </Card>
+        </Section>
+      ) : null}
 
       {!debounced && usual.length > 0 ? (
         <Section title={`Usual for ${meal}`}>

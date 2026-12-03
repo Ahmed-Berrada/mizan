@@ -145,8 +145,11 @@ describe('input hardening', () => {
     const t = setup();
     const token = await t.pair();
     expect((await t.request('/api/events', { method: 'POST', body: '{nope', token })).status).toBe(400);
-    const bad = { events: [{ ...scan(ID1), payload: { code: "1'; DROP TABLE events;--", source: 'camera' } }] };
-    expect((await t.json('/api/events', 'POST', bad, { token })).status).toBe(400);
+    const bad = { events: [{ ...scan(ID1), payload: { code: "1'; DROP TABLE events;--", source: 'camera' } }, scan(ID2)] };
+    const res = await t.json('/api/events', 'POST', bad, { token });
+    // The invalid event is rejected by id; the valid one is still stored.
+    expect(await res.json()).toEqual({ received: 2, added: 1, rejected: [ID1] });
+    expect((await t.json('/api/events', 'POST', { events: 'nope' }, { token })).status).toBe(400);
   });
 
   it('treats FTS operators in search as plain text', async () => {
@@ -233,9 +236,9 @@ describe('events sync', () => {
     const t = setup();
     const token = await t.pair();
     const first = await t.json('/api/events', 'POST', { events: [scan(ID1), scan(ID2)] }, { token });
-    expect(await first.json()).toEqual({ received: 2, added: 2 });
+    expect(await first.json()).toEqual({ received: 2, added: 2, rejected: [] });
     const again = await t.json('/api/events', 'POST', { events: [scan(ID1)] }, { token });
-    expect(await again.json()).toEqual({ received: 1, added: 0 });
+    expect(await again.json()).toEqual({ received: 1, added: 0, rejected: [] });
 
     const page = (await (await t.request('/api/events?since=0&limit=1', { token })).json()) as {
       events: { id: string }[];

@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
-import { eventBatchSchema, healthScore, rankAlternatives, type Per100g, type Product } from '@mizan/core';
+import { healthScore, looseEventBatchSchema, splitValidEvents, rankAlternatives, type Per100g, type Product } from '@mizan/core';
 
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -226,10 +226,11 @@ export function createApp({ vault, foods, allowedLogins, releasesDir }: AppDeps)
   });
 
   app.post('/api/events', requireDevice, async (c) => {
-    const body = await readJson(c, eventBatchSchema);
+    const body = await readJson(c, looseEventBatchSchema);
     if (!body) return error(c, 400, 'invalid_body');
-    const added = insertEvents(vault.database, c.get('device').id, body.events);
-    return c.json({ received: body.events.length, added });
+    const { valid, rejected } = splitValidEvents(body.events);
+    const added = valid.length ? insertEvents(vault.database, c.get('device').id, valid) : 0;
+    return c.json({ received: body.events.length, added, rejected });
   });
 
   app.get('/api/events', requireDevice, (c) => {

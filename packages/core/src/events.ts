@@ -237,3 +237,25 @@ export const MAX_EVENTS_PER_BATCH = 500;
 export const eventBatchSchema = z.object({
   events: z.array(eventSchema).min(1).max(MAX_EVENTS_PER_BATCH),
 });
+
+/**
+ * Batch envelope checked first; each event is then validated on its own, so one event the
+ * server doesn't understand (an older server, a bug) can't block the rest of the sync.
+ */
+export const looseEventBatchSchema = z.object({
+  events: z.array(z.unknown()).min(1).max(MAX_EVENTS_PER_BATCH),
+});
+
+export function splitValidEvents(events: unknown[]): { valid: MizanEvent[]; rejected: string[] } {
+  const valid: MizanEvent[] = [];
+  const rejected: string[] = [];
+  for (const e of events) {
+    const parsed = eventSchema.safeParse(e);
+    if (parsed.success) valid.push(parsed.data);
+    else {
+      const id = (e as { id?: unknown } | null)?.id;
+      rejected.push(typeof id === 'string' ? id.slice(0, 64) : '');
+    }
+  }
+  return { valid, rejected };
+}

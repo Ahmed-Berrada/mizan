@@ -1,12 +1,24 @@
 version: 2
+# Dependabot only proposes updates. They are applied by hand (commits on main are authored
+# by the maintainer only), and Expo-managed packages follow `expo install --fix` instead.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
-    groups:
-      expo:
-        patterns: ["expo", "expo-*", "@expo/*", "react-native", "react-native-*", "react", "react-dom"]
+    ignore:
+      # Versions are pinned by the Expo SDK.
+      - dependency-name: "expo*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      # Majors not supported by the Expo toolchain yet.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: uv
     directory: /pipeline
     schedule: { interval: monthly }

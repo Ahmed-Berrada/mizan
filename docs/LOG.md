@@ -19,3 +19,9 @@
 - Next: Ahmed installs it on his phone; iOS needs his Apple developer account (docs/INSTALL.md).
 - Repo made public (25 commits, all authored by Ahmed BERRADA, history checked for hostnames and secrets first); secret scanning and push protection on. README screenshots, Dependabot.
 - Android 1.0.1: arm64 only, 43 MB instead of 134 MB, same signing key; replaces 1.0.0 on the download page.
+
+## 2026-12-03
+- Dependabot PRs applied by hand where they make sense (Actions), closed otherwise (Expo-pinned packages, TypeScript 7 and ESLint 10 fail with Expo SDK 58); config now ignores those. A pnpm release-age bypass added by `expo install` was refused.
+- Recipes (cooked weight, servings) and favourites.
+- Sync robustness: the server accepts valid events and reports rejected ids; the phone sets rejected events aside, with a one-by-one fallback for older servers.
+- Android 1.0.2 published (43 MB). Vault still not created: waiting for Ahmed to pair his phone.

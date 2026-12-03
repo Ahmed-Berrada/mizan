@@ -196,6 +196,12 @@ export type Recipe = z.infer<typeof recipeSchema>;
 const recipe = z.object({ type: z.literal('recipe'), payload: recipeSchema });
 const recipeDelete = z.object({ type: z.literal('recipe_delete'), payload: z.object({ recipeId: z.uuid() }) });
 
+/** Star a food for one-tap logging; `on: false` removes it. */
+const favourite = z.object({
+  type: z.literal('favourite'),
+  payload: z.object({ food: loggedFoodSchema, grams, on: z.boolean() }),
+});
+
 export const eventSchema = z
   .object({
     id: z.uuid(),
@@ -220,6 +226,7 @@ export const eventSchema = z
       healthDay,
       recipe,
       recipeDelete,
+      favourite,
     ]));
 
 export type MizanEvent = z.infer<typeof eventSchema>;

@@ -111,7 +111,8 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch) {
       ),
     search: (q: string, limit = 20) =>
       request<{ products: SearchHit[] }>(`/api/search?q=${encodeURIComponent(q)}&limit=${limit}`),
-    pushEvents: (events: MizanEvent[]) => post<{ received: number; added: number }>('/api/events', { events }),
+    pushEvents: (events: MizanEvent[]) =>
+      post<{ received: number; added: number; rejected?: string[] }>('/api/events', { events }),
     pullEvents: (since: number, limit = 500) =>
       request<{ events: StoredEvent[]; next: number }>(`/api/events?since=${since}&limit=${limit}`),
   };

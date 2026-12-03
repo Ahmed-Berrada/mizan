@@ -1,4 +1,4 @@
-import { entryTotals, learnedPortions, localDate, mealForTime, MEALS, type Meal } from '@mizan/core';
+import { currentFavourites, entryTotals, foodKey, learnedPortions, localDate, mealForTime, MEALS, type Meal } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -37,8 +37,12 @@ export default function LogProduct() {
   const [typed, setGrams] = useState<string | null>(null);
   const [meal, setMeal] = useState<Meal>(params.meal ?? mealForTime(new Date()));
   const food = useMemo(() => (data?.data ? toLoggedFood(data.data) : null), [data]);
-  const { data: logEvents = [] } = useEvents(['food_entry', 'food_entry_delete']);
+  const { data: logEvents = [] } = useEvents(['food_entry', 'food_entry_delete', 'favourite']);
   const learned = useMemo(() => learnedPortions(logEvents).get(params.code), [logEvents, params.code]);
+  const starred = useMemo(
+    () => (food ? currentFavourites(logEvents).some((f) => foodKey(f.food) === foodKey(food)) : false),
+    [logEvents, food],
+  );
 
 
   if (isLoading) return <Screen><ActivityIndicator /></Screen>;
@@ -77,6 +81,12 @@ export default function LogProduct() {
           </Body>
         ) : null}
         <Button label="Add to journal" onPress={log} disabled={!valid} />
+        <Button
+          kind="secondary"
+          label={starred ? '★ In favourites (remove)' : '☆ Add to favourites'}
+          disabled={!valid}
+          onPress={() => void save({ type: 'favourite', payload: { food, grams: amount, on: !starred } })}
+        />
       </Card>
     </Screen>
   );

@@ -50,7 +50,7 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 ## M5 · Food log
 - [x] Food-log events (entries with nutrient snapshots, edits, deletes, targets, day status, corrections)
 - [x] Log by scan, search, recent foods, quick add; meals; serving sizes; edit and delete
-- [ ] Favourites and recipes
+- [x] Favourites and recipes (cooked weight, servings, per-serving logging)
 - [x] Generic foods: USDA SR Legacy (7,793, public domain)
 - [x] CIQUAL 2025 (3,341 French generic foods, via the official Zenodo mirror)
 - [x] Daily macros vs targets; incomplete-day detection with a manual override

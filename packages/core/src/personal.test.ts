@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LoggedFood, MizanEvent } from './events';
-import { learnedPortions, usualFoods } from './personal';
+import { currentFavourites, learnedPortions, usualFoods } from './personal';
 
 let n = 0;
 const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -48,5 +48,23 @@ describe('usualFoods', () => {
       ['Oats', 2, 60],
     ]);
     expect(usualFoods(events, 'lunch', '2026-11-30')).toEqual([]);
+  });
+});
+
+describe('currentFavourites', () => {
+  it('keeps starred foods, latest first, and drops unstarred ones', () => {
+    const fav = (f: LoggedFood, on: boolean, at: string): MizanEvent => ({
+      id: uuid(),
+      occurredAt: at,
+      type: 'favourite',
+      payload: { food: f, grams: 150, on },
+    });
+    const list = currentFavourites([
+      fav(skyr, true, '2026-12-01T08:00:00Z'),
+      fav(oats, true, '2026-12-02T08:00:00Z'),
+      fav(skyr, false, '2026-12-03T08:00:00Z'),
+      fav(food('Banana'), true, '2026-12-03T09:00:00Z'),
+    ]);
+    expect(list.map((f) => f.food.name)).toEqual(['Banana', 'Oats']);
   });
 });

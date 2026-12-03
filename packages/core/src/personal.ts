@@ -61,3 +61,24 @@ export function usualFoods(events: MizanEvent[], meal: Meal, today: string, days
     .slice(0, limit)
     .map((s) => ({ food: s.food, count: s.count, grams: [...s.grams].sort((a, b) => a - b)[Math.floor(s.grams.length / 2)] as number }));
 }
+
+export interface Favourite {
+  food: LoggedFood;
+  grams: number;
+}
+
+/** Starred foods, latest state per food, most recently starred first. */
+export function currentFavourites(events: MizanEvent[]): Favourite[] {
+  const state = new Map<string, { at: string; fav: Favourite | null }>();
+  for (const e of [...events].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))) {
+    if (e.type !== 'favourite') continue;
+    const { food, grams, on } = e.payload;
+    state.set(key(food), { at: e.occurredAt, fav: on ? { food, grams } : null });
+  }
+  return [...state.values()]
+    .filter((s): s is { at: string; fav: Favourite } => s.fav !== null)
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .map((s) => s.fav);
+}
+
+export const foodKey = key;

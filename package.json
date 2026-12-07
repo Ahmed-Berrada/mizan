@@ -10,7 +10,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm lint:dead"
   },
   "devDependencies": {
-    "knip": "^6.49.0",
+    "knip": "^6.51.1",
     "typescript": "~6.0.3"
   }
 }

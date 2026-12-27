@@ -13,7 +13,7 @@
   <img src="docs/screenshots/journal.png" width="270" alt="Food journal: today's calories and macros by meal">
 </p>
 
-> Status: all milestones built (scanner, recommendations, food journal, adaptive calories, training, habits); now in real-world testing. See [docs/PLAN.md](docs/PLAN.md).
+> Status: all milestones built (scanner, recommendations, food journal, adaptive calories, training, habits). See [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 - `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).

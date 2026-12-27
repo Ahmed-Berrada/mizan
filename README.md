@@ -13,11 +13,11 @@
   <img src="docs/screenshots/journal.png" width="270" alt="Food journal: today's calories and macros by meal">
 </p>
 
-> Status: all milestones built (scanner, recommendations, food journal, adaptive calories, training, habits). See [docs/PLAN.md](docs/PLAN.md).
+> **Status: closed at version 1, December 2026.** Everything above is built and tested: the server runs on my home server, and the Android app was tested end to end on an emulator. The iPhone build is configured but was never produced. Ideas that were not built are in [docs/PLAN.md](docs/PLAN.md).
 
 ## How it works
 - `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).
-- The server (in progress) serves it, along with my history, to the phone over Tailscale ([ADR 0002](docs/adr/0002-home-server-over-tailscale.md), [SECURITY.md](docs/SECURITY.md)).
+- The server serves it, along with my history, to the phone over Tailscale ([ADR 0002](docs/adr/0002-home-server-over-tailscale.md), [SECURITY.md](docs/SECURITY.md)).
 - `packages/core/` holds all the logic as pure, tested TypeScript shared by server and phone: scores, data-quality rules, recommendations, the calorie estimate and progression.
 - `apps/server/` is the API; `apps/mobile/` is the Expo Router app.
 

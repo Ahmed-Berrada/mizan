@@ -1,4 +1,4 @@
-from mizan_pipeline.exercises import IMAGE_BASE, trim
+from mizan_pipeline.exercises import EXTRA, extra, trim
 
 
 def test_trim_keeps_what_the_app_needs():
@@ -22,5 +22,10 @@ def test_trim_keeps_what_the_app_needs():
         "mechanic": "compound",
         "primary": ["quadriceps"],
         "secondary": ["glutes"],
-        "image": IMAGE_BASE + "Barbell_Squat/0.jpg",
     }
+
+
+def test_extra_exercises_have_the_same_fields():
+    row = extra(EXTRA[0])
+    assert row["id"] == "Bulgarian_Split_Squat"
+    assert set(row) == {"id", "name", "equipment", "category", "mechanic", "primary", "secondary"}

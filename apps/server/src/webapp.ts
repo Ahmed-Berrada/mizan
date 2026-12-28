@@ -12,16 +12,17 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
   '.wasm': 'application/wasm',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.ttf': 'font/ttf',
 };
 
-/** Only my server, product photos and exercise pictures. No third-party script can run. */
+/** Only my server, product photos. No third-party script can run. */
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.openfoodfacts.org https://raw.githubusercontent.com",
+  "img-src 'self' data: blob: https://images.openfoodfacts.org",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "connect-src 'self'",

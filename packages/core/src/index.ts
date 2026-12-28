@@ -7,6 +7,8 @@ export * from './alternatives';
 export * from './nutrition';
 export * from './weight';
 export * from './training';
+export * from './session';
+export * from './programme';
 export * from './habits';
 export * from './personal';
 export * from './health';

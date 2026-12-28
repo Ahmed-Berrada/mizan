@@ -1,4 +1,5 @@
 import type { MizanEvent } from './events';
+import { num, t } from './i18n';
 import { addDays, buildDays, entryTotals, type Targets, type Totals } from './nutrition';
 import type { Product } from './product';
 import { checkProduct } from './quality';
@@ -117,24 +118,24 @@ export function fitScore(product: Pick<Product, 'per100g'> & Partial<Product>, g
   if (left.protein > 10) {
     if (proteinPer100kcal >= Math.max(neededPer100kcal, 5)) {
       score += 25;
-      reasons.push(`helps with protein (${Math.round(portion.protein)} g, ${Math.round(left.protein)} g still to go)`);
+      reasons.push(t('helps with protein ({portion} g, {left} g still to go)', { portion: num(Math.round(portion.protein)), left: num(Math.round(left.protein)) }));
     } else if (proteinPer100kcal < 2) {
       score -= 15;
-      reasons.push(`little protein while ${Math.round(left.protein)} g are still to go`);
+      reasons.push(t('little protein while {left} g are still to go', { left: num(Math.round(left.protein)) }));
     }
   }
   if (left.kcal <= 0) {
     score -= 40;
-    reasons.push('calories for today are already used up');
+    reasons.push(t('calories for today are already used up'));
   } else if (portion.kcal > left.kcal) {
     score -= 30;
-    reasons.push(`${Math.round(portion.kcal)} kcal is more than the ${Math.round(left.kcal)} kcal left`);
+    reasons.push(t('{portion} kcal is more than the {left} kcal left', { portion: num(Math.round(portion.kcal)), left: num(Math.round(left.kcal)) }));
   } else if (portion.kcal > left.kcal * 0.6) {
     score -= 10;
-    reasons.push(`uses most of the ${Math.round(left.kcal)} kcal left`);
+    reasons.push(t('uses most of the {left} kcal left', { left: num(Math.round(left.kcal)) }));
   } else {
     score += 15;
-    reasons.push(`fits in the ${Math.round(left.kcal)} kcal left`);
+    reasons.push(t('fits in the {left} kcal left', { left: num(Math.round(left.kcal)) }));
   }
   return { score: Math.max(0, Math.min(100, score)), reasons };
 }

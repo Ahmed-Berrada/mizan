@@ -1,4 +1,4 @@
-import { addDays, buildDays, currentTargets, dayCompleteness, entryTotals, MEALS, type Meal } from '@mizan/core';
+import { addDays, buildDays, currentTargets, dayStatusFor, entryTotals, MEALS, type Meal } from '@mizan/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -13,6 +13,9 @@ import { useToday } from '@/lib/useToday';
 
 export const MEAL_NAME: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' };
 
+/** The profile and weigh-ins give the expected intake before any target is set. */
+const JOURNAL_TYPES = [...LOG_TYPES, 'profile', 'weight'] as const;
+
 function dayTitle(date: string, today: string): string {
   if (date === today) return 'Today';
   if (date === addDays(today, -1)) return 'Yesterday';
@@ -26,12 +29,14 @@ export default function Journal() {
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
   const setDate = (next: string) => setPicked(next >= today ? null : next);
-  const { data: events = [] } = useEvents(LOG_TYPES);
+  const { data: events = [] } = useEvents([...JOURNAL_TYPES]);
   const save = useRecord();
   const days = useMemo(() => buildDays(events), [events]);
   const targets = useMemo(() => currentTargets(events), [events]);
   const day = days.get(date) ?? { date, entries: [], totals: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }, explicitStatus: null };
-  const status = dayCompleteness(day, targets?.kcal ?? null);
+  // Same rule as the expenditure estimate, so both always agree on which days count.
+  const statusOf = useMemo(() => dayStatusFor(events), [events]);
+  const status = statusOf(date);
 
   const toggleStatus = async () => {
     const next = status === 'complete' ? 'incomplete' : 'complete';
@@ -40,9 +45,8 @@ export default function Journal() {
       const ok = await confirm('Did you really eat nothing?', 'The day will count as 0 kcal in your expenditure estimate.', 'Yes, nothing');
       if (!ok) return;
     }
-    // `fasted` tells core the empty day really is 0 kcal. Built apart so it type-checks either way.
-    const payload = { date, status: next as 'complete' | 'incomplete', ...(fast ? { fasted: true } : {}) };
-    await save({ type: 'day_status', payload });
+    // `fasted` tells core the empty day really is 0 kcal.
+    await save({ type: 'day_status', payload: { date, status: next, ...(fast ? { fasted: true } : {}) } });
   };
 
   return (
@@ -102,7 +106,7 @@ export default function Journal() {
         </Body>
         <Button
           kind="secondary"
-          label={status === 'complete' ? 'Mark as incomplete' : 'I logged everything'}
+          label={status === 'complete' ? 'Mark as incomplete' : day.entries.length === 0 ? 'I ate nothing' : 'I logged everything'}
           onPress={toggleStatus}
         />
       </Card>

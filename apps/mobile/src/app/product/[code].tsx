@@ -215,6 +215,7 @@ function ProductScreen() {
             {health.missing.length > 0 && health.score !== null ? (
               <Body muted>Partial: no {health.missing.join(', ')} data</Body>
             ) : null}
+            {health.stale ? <Body muted>{health.stale.reason}</Body> : null}
           </View>
         </Row>
         {data.fromCache ? <Body muted>Offline: showing the saved copy.</Body> : null}

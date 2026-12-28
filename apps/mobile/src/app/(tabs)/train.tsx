@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
-import { routineOfSets, TRAINING_TYPES } from '@/lib/training';
+import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents } from '@/lib/useEvents';
 import { usePalette } from '@/lib/theme';
 import { useToday } from '@/lib/useToday';
@@ -23,7 +23,7 @@ export default function Train() {
 
   const open = (id: string, routineId?: string | null) =>
     router.push({ pathname: '/workout/[id]', params: { id, ...(routineId ? { routineId } : {}) } });
-  const resume = (w: { workoutId: string; routineId: string | null }) => open(w.workoutId, w.routineId ?? routineOfSets(events, w.workoutId));
+  const resume = (w: { workoutId: string; routineId: string | null }) => open(w.workoutId, w.routineId);
   const start = (routineId?: string) => open(randomUUID(), routineId);
 
   return (

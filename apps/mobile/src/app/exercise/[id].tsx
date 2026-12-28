@@ -27,13 +27,16 @@ export default function ExerciseScreen() {
 
       <Section title="Records">
         <Card>
-          {pr.bestE1rm ? (
+          {pr.mostReps ? (
             <>
-              <Body>
-                Best estimated 1RM: {pr.bestE1rm.value} kg ({pr.bestE1rm.set.weightKg} kg × {pr.bestE1rm.set.reps})
-              </Body>
-              <Body>Heaviest: {pr.heaviest?.weightKg} kg × {pr.heaviest?.reps}</Body>
-              <Body>Most volume: {pr.mostVolumeSession?.volume.toLocaleString()} kg on {pr.mostVolumeSession?.date}</Body>
+              {pr.bestE1rm ? (
+                <Body>
+                  Best estimated 1RM: {pr.bestE1rm.value} kg ({pr.bestE1rm.set.weightKg} kg × {pr.bestE1rm.set.reps})
+                </Body>
+              ) : null}
+              {pr.heaviest ? <Body>Heaviest: {pr.heaviest.weightKg} kg × {pr.heaviest.reps}</Body> : null}
+              <Body>Most reps: {pr.mostReps.reps}{pr.mostReps.weightKg > 0 ? ` at ${pr.mostReps.weightKg} kg` : ''}</Body>
+              {pr.mostVolumeSession ? <Body>Most volume: {pr.mostVolumeSession.volume.toLocaleString()} kg on {pr.mostVolumeSession.date}</Body> : null}
             </>
           ) : (
             <Body muted>No working sets yet.</Body>
@@ -48,7 +51,8 @@ export default function ExerciseScreen() {
               <Row key={s.workoutId} style={{ justifyContent: 'space-between' }}>
                 <Body style={{ flex: 1 }}>{s.sets.map((x) => `${x.weightKg}×${x.reps}`).join(', ')}</Body>
                 <Body muted>
-                  {s.date.slice(5)} · e1RM {Math.max(...s.sets.map((x) => e1rm(x.weightKg, x.reps, x.rir)))}
+                  {s.date.slice(5)}
+                  {s.sets.some((x) => x.weightKg > 0) ? ` · e1RM ${Math.max(...s.sets.map((x) => e1rm(x.weightKg, x.reps, x.rir)))}` : ''}
                 </Body>
               </Row>
             ))}

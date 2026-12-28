@@ -22,7 +22,7 @@ import { confirm } from '@/lib/confirm';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
-import { routineOfSets, TRAINING_TYPES } from '@/lib/training';
+import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { space, usePalette } from '@/lib/theme';
 
@@ -202,7 +202,7 @@ export default function WorkoutScreen() {
   const { workout, history, routine, routineRef } = useMemo(() => {
     const all = buildWorkouts(events);
     const workout = all.find((w) => w.workoutId === id) ?? null;
-    const routineRef = routineId ?? workout?.routineId ?? routineOfSets(events, id);
+    const routineRef = routineId ?? workout?.routineId ?? null;
     return {
       workout,
       history: all,
@@ -222,10 +222,8 @@ export default function WorkoutScreen() {
   }, [routine, workout, extra]);
 
   const writeSet = async (set: SetInput) => {
-    // `routineId` lets an unfinished workout be resumed with its whole plan. Built apart from the
-    // call so it type-checks whether or not core declares the field yet.
-    const payload = { ...set, workoutId: id, ...(routineRef ? { routineId: routineRef } : {}) };
-    await save({ type: 'workout_set', payload });
+    // `routineId` lets an unfinished workout be resumed with its whole plan.
+    await save({ type: 'workout_set', payload: { ...set, workoutId: id, ...(routineRef ? { routineId: routineRef } : {}) } });
   };
 
   const logSet = async (set: SetInput) => {

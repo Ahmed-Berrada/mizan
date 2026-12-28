@@ -8,6 +8,8 @@ const schema = z.object({
   MIZAN_FOODS_DB: z.string().min(1).default('./data/foods.sqlite'),
   /** Folder with release APKs to offer on /download (read-only mount). */
   MIZAN_RELEASES_DIR: z.string().min(1).default('./releases'),
+  /** Folder with the web build of the app. Empty = API only. */
+  MIZAN_WEB_DIR: z.string().default(''),
   /** Comma-separated Tailscale logins allowed in. Empty disables the check (local dev only). */
   MIZAN_ALLOWED_LOGINS: z.string().default(''),
   /** Argon2id memory cost in KiB. Lowered only in tests. */
@@ -20,6 +22,7 @@ export interface Config {
   dataDir: string;
   foodsDb: string;
   releasesDir: string;
+  webDir: string | undefined;
   allowedLogins: string[];
   argon2MemoryKib: number;
 }
@@ -32,6 +35,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dataDir: parsed.MIZAN_DATA_DIR,
     foodsDb: parsed.MIZAN_FOODS_DB,
     releasesDir: parsed.MIZAN_RELEASES_DIR,
+    webDir: parsed.MIZAN_WEB_DIR || undefined,
     allowedLogins: parsed.MIZAN_ALLOWED_LOGINS.split(',')
       .map((login) => login.trim().toLowerCase())
       .filter(Boolean),

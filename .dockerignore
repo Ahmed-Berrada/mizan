@@ -2,7 +2,8 @@
 **/.expo
 .git
 pipeline
-apps/mobile
+**/dist-web
+apps/mobile/dist
 docs
 **/.env
 **/*.sqlite

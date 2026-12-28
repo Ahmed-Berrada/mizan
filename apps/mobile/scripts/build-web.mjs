@@ -1,0 +1,50 @@
+// Builds the web app into dist-web/ and writes a service worker that stores every file of that
+// build, so the app opens without a network. API calls are never cached here.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const out = 'dist-web';
+execFileSync('pnpm', ['exec', 'expo', 'export', '--platform', 'web', '--output-dir', out, '--clear'], {
+  stdio: 'inherit',
+  env: { ...process.env, EXPO_NO_TELEMETRY: '1' },
+});
+
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+const files = walk(out).filter((f) => !/(sw\.js|metadata\.json|\.map)$/.test(f)).sort();
+const hash = createHash('sha256');
+for (const f of files) hash.update(f).update(readFileSync(f));
+const version = hash.digest('hex').slice(0, 12);
+const urls = files.map((f) => '/' + relative(out, f).split('/').map(encodeURIComponent).join('/')).map((u) => (u === '/index.html' ? '/' : u));
+
+writeFileSync(
+  join(out, 'sw.js'),
+  `const CACHE = 'mizan-${version}';
+const FILES = ${JSON.stringify(urls)};
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('mizan-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+  );
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || /^\\/(api|download|healthz)(\\/|$)/.test(url.pathname)) return;
+  if (e.request.mode === 'navigate') {
+    // Fresh page when the server answers within 3 s, else the stored one.
+    e.respondWith(
+      fetch(e.request, { signal: AbortSignal.timeout(3000) })
+        .then((r) => (r.ok ? r : Promise.reject(new Error(String(r.status)))))
+        .catch(async () => (await caches.match('/')) ?? Response.error()),
+    );
+    return;
+  }
+  e.respondWith(caches.match(e.request).then((hit) => hit ?? fetch(e.request)));
+});
+`,
+);
+console.log(`web app ${version}: ${files.length} files`);

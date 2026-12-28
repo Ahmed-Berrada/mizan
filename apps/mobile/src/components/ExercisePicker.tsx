@@ -21,7 +21,7 @@ const THUMB = { width: 64, height: 48 } as const;
 /** Search the exercise library and pick one. */
 export function ExercisePicker({ onPick, onCancel }: { onPick: (e: Exercise) => void; onCancel: () => void }) {
   const [q, setQ] = useState('');
-  const results = useMemo(() => searchExercises(q, 25), [q]);
+  const results = useMemo(() => searchExercises(q, 25, (id) => figureOf(id) !== null), [q]);
   return (
     <Card>
       <Field label={t('Find an exercise')} value={q} onChangeText={setQ} placeholder={t('squat, bench dumbbell, lats…')} autoFocus />

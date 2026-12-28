@@ -6,13 +6,22 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ProductRow } from '@/components/ProductRow';
+import { Paired } from '@/components/Paired';
 import { Body, Button, Card, Field, Row, Screen, Section } from '@/components/ui';
 import { useApi } from '@/lib/connection';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { space, usePalette } from '@/lib/theme';
 
 /** Add food to a meal: search, recent foods, or quick add by numbers. */
-export default function AddFood() {
+export default function GuardedAddFood() {
+  return (
+    <Paired>
+      <AddFood />
+    </Paired>
+  );
+}
+
+function AddFood() {
   const params = useLocalSearchParams<{ meal?: Meal; date?: string }>();
   const meal = params.meal ?? mealForTime(new Date());
   const date = params.date ?? localDate(new Date());

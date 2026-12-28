@@ -5,13 +5,22 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Paired } from '@/components/Paired';
 import { Body, Button, Card, Field, Row, Screen, Section } from '@/components/ui';
 import { useApi } from '@/lib/connection';
 import { toLoggedFood } from '@/lib/food';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { usePalette } from '@/lib/theme';
 
-export default function RecipeScreen() {
+export default function GuardedRecipeScreen() {
+  return (
+    <Paired>
+      <RecipeScreen />
+    </Paired>
+  );
+}
+
+function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: events = [] } = useEvents(['recipe', 'recipe_delete']);
   const existing = useMemo(() => currentRecipes(events).find((r) => r.recipeId === id) ?? null, [events, id]);

@@ -340,6 +340,11 @@ export function planFor(events: MizanEvent[], today: string): Plan {
   const trendKg = trendSeries(weighIns(events)).at(-1)?.trend ?? null;
   const prior = profile && trendKg ? initialExpenditure(profile, trendKg, Number(today.slice(0, 4))) : (targets?.kcal ?? null);
   const estimate = estimateExpenditure(events, today, { prior });
+  // The weekly limit starts from last week's targets, or from the day the goal changed if later:
+  // measured from the old goal's targets, it would undo the new ones.
+  const goalSetAt = latest(events, 'goal')?.occurredAt;
+  const goalDay = goalSetAt ? localDate(new Date(goalSetAt)) : '';
+  const weekAgo = addDays(today, -7);
   const checkIn =
     estimate.kcal && goal && trendKg
       ? weeklyCheckIn({
@@ -347,7 +352,7 @@ export function planFor(events: MizanEvent[], today: string): Plan {
           ratePerWeekKg: goalRate(goal, trendKg),
           trendKg,
           current: targets,
-          weekAgo: targetsAsOf(events, addDays(today, -7)),
+          weekAgo: targetsAsOf(events, goalDay > weekAgo ? goalDay : weekAgo),
           sex: profile?.sex ?? null,
           startingGuess: prior,
         })

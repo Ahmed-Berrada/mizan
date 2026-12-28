@@ -307,6 +307,17 @@ describe('lean bulk', () => {
     expect(done.checkIn?.targets.kcal).toBe(Math.round(initialExpenditure(profile, 80, 2027) / 10) * 10);
   });
 
+  it('does not pull a new goal back towards the old targets', () => {
+    const old = { kcal: 2100, protein: 120, carbs: 200, fat: 60 };
+    const fresh = startingTargets(profile, bulk, 70, 2027);
+    const list = [
+      { id: id(), occurredAt: '2026-12-01T08:00:00', type: 'targets', payload: old },
+      ...events(bulk),
+      { id: id(), occurredAt: '2027-01-10T08:01:00', type: 'targets', payload: fresh },
+    ] as MizanEvent[];
+    for (const day of ['2027-01-10', '2027-01-13', '2027-01-20']) expect(planFor(list, day).checkIn?.change).toBe(0);
+  });
+
   it('still reads a goal saved before the bulk mode', () => {
     expect(planFor(events({ ratePerWeekKg: -0.25 }), '2027-01-10').goal).toEqual({ ratePerWeekKg: -0.25 });
   });

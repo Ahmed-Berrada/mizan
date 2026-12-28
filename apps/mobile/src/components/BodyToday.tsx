@@ -18,6 +18,7 @@ const ANCHOR = { head: [0.47, 0.06], chest: [0.38, 0.25], belly: [0.46, 0.39], f
 /** Top of each item in the left column, and the height of its line below that top. */
 const PLACE = { head: [0, 12], chest: [70, 12], belly: [146, 36], feet: [0, 12] } as const;
 type Part = keyof typeof PLACE;
+const MIN_HEIGHT = 430;
 
 interface Props {
   events: MizanEvent[];
@@ -32,7 +33,10 @@ export function BodyToday({ events, date, totals, targets }: Props) {
   const width = Math.min(useWindowDimensions().width, 480) - 2 * space.lg;
   const column = Math.round(width * 0.45);
   const figureWidth = Math.round(width * 0.5);
-  const height = Math.round(figureWidth / FIGURES.body.ratio);
+  const figureHeight = Math.round(figureWidth / FIGURES.body.ratio);
+  // On a narrow phone the numbers need more room than the man: he keeps his feet on the ground.
+  const height = Math.max(figureHeight, MIN_HEIGHT);
+  const figureY = height - figureHeight;
   const figureX = width - figureWidth - 10;
 
   const { sleep, sets, kg } = useMemo(() => {
@@ -50,6 +54,18 @@ export function BodyToday({ events, date, totals, targets }: Props) {
   const shownLeft = Math.round(useTween(Math.abs(left ?? totals.kcal), { from: 0, ms: 400 }));
   const eaten = useTween(targets ? Math.min(totals.kcal / targets.kcal, 1) : 0, { from: 0 });
   const drawn = useTween(1, { from: 0, ms: 500 });
+
+  const say = (name: string, value: number, target: number | undefined) => {
+    if (target === undefined) return `${Math.round(value)} ${name} eaten`;
+    const gap = Math.round(target - value);
+    return `${Math.abs(gap)} ${name} ${gap >= 0 ? 'left' : 'over'}`;
+  };
+  const spoken = [
+    say('kilocalories', totals.kcal, targets?.kcal),
+    say('grams of protein', totals.protein, targets?.protein),
+    say('grams of carbs', totals.carbs, targets?.carbs),
+    say('grams of fat', totals.fat, targets?.fat),
+  ].join(', ');
 
   const top = (part: Part) => (part === 'feet' ? height - 40 : PLACE[part][0]);
   const parts: Part[] = [...(sleep ? (['head'] as const) : []), 'chest', 'belly', 'feet'];
@@ -73,7 +89,7 @@ export function BodyToday({ events, date, totals, targets }: Props) {
 
   return (
     <View style={{ height }}>
-      <Figure name="body" label="" style={{ position: 'absolute', left: figureX, top: 0, width: figureWidth }} />
+      <Figure name="body" label="" style={{ position: 'absolute', left: figureX, top: figureY, width: figureWidth }} />
       <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: p.border }}>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${eaten * 100}%`, backgroundColor: p.accent }} />
       </View>
@@ -82,7 +98,7 @@ export function BodyToday({ events, date, totals, targets }: Props) {
           const y = top(part) + PLACE[part][1];
           const [ax, ay] = ANCHOR[part];
           const x = column + (figureX + ax * figureWidth - column) * drawn;
-          const endY = y + (ay * height - y) * drawn;
+          const endY = y + (figureY + ay * figureHeight - y) * drawn;
           const color = part === 'chest' ? p.accent : p.line;
           return [
             <Polyline key={part} points={`${column},${y} ${x},${endY}`} stroke={color} strokeWidth={1} fill="none" />,
@@ -108,7 +124,7 @@ export function BodyToday({ events, date, totals, targets }: Props) {
           <Macro name="Fat" value={totals.fat} target={targets?.fat ?? null} />
         </View>,
         '/targets',
-        'Edit targets',
+        `${spoken}. Edit targets`,
       )}
       {item('feet', lead(kg ? `${kg.kg} kg` : 'Weigh in', kg ? (kg.date === date ? 'today' : new Date(`${kg.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : 'no weigh-in yet'), '/progress')}
     </View>

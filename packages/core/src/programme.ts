@@ -84,6 +84,18 @@ export function programme(events: MizanEvent[]): Routine[] {
   return currentRoutines(events).sort((a, b) => (added.get(a.routineId) ?? '').localeCompare(added.get(b.routineId) ?? ''));
 }
 
+/**
+ * The programme session a finished workout counts as: the one it followed, even when I saved it
+ * as something else, so the order goes on. A free workout counts as the session it replaced.
+ */
+export const sessionRoutineId = (followed: string | null, replaced: string | null): string | null => followed ?? replaced;
+
+/** Starting sessions not in my programme yet: none with that name, or with those exercises. */
+export function missingSessions(routines: Routine[]): typeof UPPER_LOWER {
+  const ids = (list: PlannedExercise[]) => list.map((x) => x.exerciseId).join();
+  return UPPER_LOWER.filter((s) => !routines.some((r) => r.name === s.name || ids(r.exercises) === ids(s.exercises)));
+}
+
 /** The session after the last one I finished, going round the programme. */
 export function nextRoutine(events: MizanEvent[]): Routine | null {
   const list = programme(events);

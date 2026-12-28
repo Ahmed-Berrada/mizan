@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { routineSchema, type MizanEvent, type Routine } from './events';
-import { differsFromRoutine, MAX_SETS_PER_SESSION, nextRoutine, overloaded, plannedVolume, programme, sessionExercises, UPPER_LOWER } from './programme';
+import { differsFromRoutine, MAX_SETS_PER_SESSION, missingSessions, nextRoutine, sessionRoutineId, overloaded, plannedVolume, programme, sessionExercises, UPPER_LOWER } from './programme';
 import { newPlanned, normalizePlan, pairExercise, planUnits } from './session';
 import { buildWorkouts, exerciseById } from './training';
 
@@ -104,5 +104,26 @@ describe('saving a session', () => {
     const out = sessionExercises(plan, workoutOf([set(0, 'Barbell_Squat'), set(1, 'Barbell_Squat'), set(2, 'Leg_Press')]), true);
     expect(out.map((x) => [x.exerciseId, x.sets])).toEqual([['Barbell_Squat', 2], ['Leg_Press', 1]]);
     expect(planUnits(out)).toEqual([[0], [1]]);
+  });
+});
+
+describe('adding the programme next to my own sessions', () => {
+  const routine = (name: string, exercises = [newPlanned('Pushups')]): Routine => ({ routineId: uuid(), name, exercises });
+
+  it('adds only what is missing, and never twice', () => {
+    expect(missingSessions([])).toHaveLength(4);
+    expect(missingSessions([routine('Push day')])).toHaveLength(4);
+    expect(missingSessions(UPPER_LOWER.map((s) => routine(s.name, s.exercises)))).toEqual([]);
+    // Renamed, or my own session under the same name.
+    expect(missingSessions([routine('Heavy day', UPPER_LOWER[0]!.exercises), routine('Lower A')]).map((s) => s.name)).toEqual(['Upper B', 'Lower B']);
+  });
+});
+
+describe('what a saved session counts as', () => {
+  it('keeps the followed session so the order goes on', () => {
+    expect(sessionRoutineId('upper-a', null)).toBe('upper-a');
+    expect(sessionRoutineId('upper-a', 'lower-b')).toBe('upper-a');
+    expect(sessionRoutineId(null, 'lower-b')).toBe('lower-b');
+    expect(sessionRoutineId(null, null)).toBeNull();
   });
 });

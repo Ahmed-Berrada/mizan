@@ -1,60 +1,125 @@
-import { addDays, buildWorkouts, currentRoutines, exerciseById, weeklyVolume } from '@mizan/core';
+import {
+  addDays,
+  buildWorkouts,
+  exerciseById,
+  nextRoutine,
+  openWorkout,
+  overloaded,
+  plannedVolume,
+  programme,
+  UPPER_LOWER,
+  weeklyVolume,
+  type Routine,
+} from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
+import { Text, View } from 'react-native';
+
 import { Tap } from '@/components/Tap';
+import { TextAction } from '@/components/TextAction';
 import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
+import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
-import { useEvents } from '@/lib/useEvents';
-import { usePalette } from '@/lib/theme';
+import { useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
+
+const nameOf = (exerciseId: string) => exerciseById(exerciseId)?.name ?? exerciseId;
 
 export default function Train() {
   const p = usePalette();
-  const { data: events = [] } = useEvents(TRAINING_TYPES);
+  const save = useRecord();
+  const { data: events = [], isPending } = useEvents(TRAINING_TYPES);
   const today = useToday();
-  const { workouts, routines, active, volume } = useMemo(() => {
+  const { workouts, routines, next, active, volume, warnings } = useMemo(() => {
     const workouts = buildWorkouts(events);
-    const latest = workouts[0];
-    const active = latest && !latest.finished && latest.startedAt.slice(0, 10) >= addDays(today, -1) ? latest : null;
-    const volume = Object.entries(weeklyVolume(workouts, addDays(today, -6), today)).sort((a, b) => b[1] - a[1]);
-    return { workouts, routines: currentRoutines(events), active, volume };
+    const routines = programme(events);
+    const from = addDays(today, -6);
+    const volume = Object.entries(weeklyVolume(workouts, from, today)).sort((a, b) => b[1] - a[1]);
+    // Sessions of the programme first, then free workouts of the week that went over.
+    const sessions = [
+      ...routines.map((r) => ({ name: r.name, volume: plannedVolume(r.exercises) })),
+      ...workouts
+        .filter((w) => !routines.some((r) => r.routineId === w.routineId))
+        .map((w) => ({ name: w.name ?? 'Workout', volume: weeklyVolume([w], from, today) })),
+    ];
+    const warnings = sessions.flatMap((s) => overloaded(s.volume).map(([muscle, sets]) => ({ name: s.name, muscle, sets })));
+    return { workouts, routines, next: nextRoutine(events), active: openWorkout(events, new Date()), volume, warnings };
   }, [events, today]);
 
   const open = (id: string, routineId?: string | null) =>
     router.push({ pathname: '/workout/[id]', params: { id, ...(routineId ? { routineId } : {}) } });
-  const resume = (w: { workoutId: string; routineId: string | null }) => open(w.workoutId, w.routineId);
   const start = (routineId?: string) => open(randomUUID(), routineId);
+  const editRoutine = (id: string) => router.push({ pathname: '/routine/[id]', params: { id } });
+
+  const addProgramme = async () => {
+    // One millisecond apart: the order they are added in is the order they are done in.
+    const now = Date.now();
+    for (const [i, session] of UPPER_LOWER.entries()) await save({ type: 'routine', payload: { routineId: randomUUID(), ...session } }, new Date(now + i));
+  };
+
+  const lines = (r: Routine) =>
+    r.exercises.map((x, i) => (
+      <Row key={x.exerciseId} style={{ justifyContent: 'space-between' }}>
+        <Body numberOfLines={1} style={{ flex: 1 }}>
+          {x.superset || r.exercises[i - 1]?.superset ? (x.superset ? '┌ ' : '└ ') : ''}
+          {nameOf(x.exerciseId)}
+        </Body>
+        <Body muted>
+          {x.sets} × {x.repMin}–{x.repMax}
+        </Body>
+      </Row>
+    ));
 
   return (
     <Screen>
       <Title>Train</Title>
-      {active ? (
-        <Button
-          label={`Continue workout (${active.sets.length} sets)`}
-          onPress={() => resume(active)}
-        />
+      {active ? <Button label={`Continue workout (${active.sets} ${active.sets === 1 ? 'set' : 'sets'})`} onPress={() => open(active.workoutId, active.routineId)} /> : null}
+
+      {next ? (
+        <View style={{ gap: space.sm }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <Body muted>Next session</Body>
+              <Text accessibilityRole="header" style={{ color: p.text, fontSize: 34, fontWeight: '500', letterSpacing: -0.8 }}>{next.name}</Text>
+            </View>
+            <TextAction label={`Edit ${next.name}`} text="Edit" onPress={() => editRoutine(next.routineId)} />
+          </Row>
+          <Button label={`Start ${next.name}`} kind={active ? 'secondary' : 'primary'} onPress={() => start(next.routineId)} />
+          {lines(next)}
+        </View>
+      ) : !isPending ? (
+        <View style={{ gap: space.sm }}>
+          <Body>Upper and lower body, four sessions a week, to build muscle. Full gym. You can change everything.</Body>
+          <Button label="Add the upper/lower programme" onPress={addProgramme} />
+        </View>
       ) : null}
 
-      <Section title="Start">
+      {warnings.length > 0 ? (
         <Card>
-          {routines.map((r) => (
+          {warnings.map((w) => (
+            <Body key={`${w.name} ${w.muscle}`}>
+              {w.name}: {w.sets} hard sets for {w.muscle}. Above 11 in one session, extra sets add little.
+            </Body>
+          ))}
+        </Card>
+      ) : null}
+
+      <Card>
+        {routines
+          .filter((r) => r.routineId !== next?.routineId)
+          .map((r) => (
             <Row key={r.routineId} style={{ justifyContent: 'space-between' }}>
-              <Tap accessibilityLabel={`Start ${r.name}`} style={{ flex: 1, paddingVertical: 6 }} onPress={() => start(r.routineId)}>
+              <Tap accessibilityLabel={`Start ${r.name}`} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} onPress={() => start(r.routineId)}>
                 <Body style={{ fontWeight: '600' }}>{r.name}</Body>
-                <Body muted numberOfLines={1}>
-                  {r.exercises.map((x) => exerciseById(x.exerciseId)?.name ?? x.exerciseId).join(' · ')}
-                </Body>
+                <Body muted numberOfLines={1}>{r.exercises.map((x) => nameOf(x.exerciseId)).join(' · ')}</Body>
               </Tap>
-              <Tap accessibilityLabel={`Edit ${r.name}`} onPress={() => router.push({ pathname: '/routine/[id]', params: { id: r.routineId } })} hitSlop={10}>
-                <Body style={{ color: p.accent }}>Edit</Body>
-              </Tap>
+              <TextAction label={`Edit ${r.name}`} text="Edit" onPress={() => editRoutine(r.routineId)} />
             </Row>
           ))}
-          <Button label="Empty workout" kind="secondary" onPress={() => start()} />
-          <Button label="New routine" kind="secondary" onPress={() => router.push({ pathname: '/routine/[id]', params: { id: 'new' } })} />
-        </Card>
-      </Section>
+        <Button label="Empty workout" kind="secondary" onPress={() => start()} />
+        <Button label="New routine" kind="secondary" onPress={() => editRoutine('new')} />
+      </Card>
 
       {volume.length > 0 ? (
         <Section title="Hard sets, last 7 days">
@@ -74,10 +139,10 @@ export default function Train() {
         <Section title="Recent">
           <Card>
             {workouts.slice(0, 10).map((w) => (
-              <Tap key={w.workoutId} onPress={() => resume(w)} style={{ paddingVertical: 4 }}>
+              <Tap key={w.workoutId} onPress={() => open(w.workoutId, w.routineId)} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <Body>{w.name ?? 'Workout in progress'}</Body>
                 <Body muted>
-                  {new Date(w.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {w.sets.filter((s) => !s.warmup).length} sets
+                  {new Date(w.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · {w.sets.filter((s) => !s.warmup && !s.dropOf).length} sets
                 </Body>
               </Tap>
             ))}

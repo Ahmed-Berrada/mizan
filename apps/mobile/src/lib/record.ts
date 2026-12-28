@@ -2,7 +2,7 @@ import type { MizanEvent } from '@mizan/core';
 import { eventSchema } from '@mizan/core';
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 
-import { addEvent } from './localdb';
+import { addEvent, addEvents } from './localdb';
 
 type NewEvent = Omit<MizanEvent, 'id' | 'occurredAt'>;
 
@@ -10,6 +10,14 @@ type NewEvent = Omit<MizanEvent, 'id' | 'occurredAt'>;
 export async function record(event: NewEvent, at: Date = new Date(), id: string = randomUUID()): Promise<MizanEvent> {
   const full = eventSchema.parse({ ...event, id, occurredAt: at.toISOString() });
   await addEvent(full);
+  return full;
+}
+
+/** Validate and store events that belong together: all or none, a millisecond apart to keep their order. */
+export async function recordAll(events: NewEvent[]): Promise<MizanEvent[]> {
+  const start = Date.now();
+  const full = events.map((event, i) => eventSchema.parse({ ...event, id: randomUUID(), occurredAt: new Date(start + i).toISOString() }));
+  await addEvents(full);
   return full;
 }
 

@@ -114,6 +114,25 @@ export async function addEvent(event: MizanEvent): Promise<void> {
   if (changes > 0) notify('write');
 }
 
+/** Store several events together: all of them, or none if the app is closed halfway. */
+export async function addEvents(events: MizanEvent[]): Promise<void> {
+  const added = await transaction(async (db) => {
+    let n = 0;
+    for (const e of events) {
+      const { changes } = await db.runAsync(
+        'INSERT OR IGNORE INTO events (id, type, occurred_at, payload, synced) VALUES (?, ?, ?, ?, 0)',
+        e.id,
+        e.type,
+        e.occurredAt,
+        JSON.stringify(e.payload),
+      );
+      n += changes;
+    }
+    return n;
+  });
+  if (added > 0) notify('write');
+}
+
 /** Types where an old event still counts today (a recipe, a routine, my targets): never cut off by a limit. */
 const STATE_TYPES: ReadonlySet<string> = new Set<EventType>([
   'targets',

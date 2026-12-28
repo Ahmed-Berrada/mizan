@@ -10,6 +10,7 @@ import { clearNotice, getNotice } from '@/lib/notify';
 const mockEvents: MizanEvent[] = [];
 jest.mock('@/lib/localdb', () => ({
   addEvent: async (e: MizanEvent) => void mockEvents.push(e),
+  addEvents: async (list: MizanEvent[]) => void mockEvents.push(...list),
   eventsOfType: async (types: string[]) => mockEvents.filter((e) => types.includes(e.type)),
 }));
 jest.mock('@/lib/settings', () => ({ loadAppearance: () => 'dark' }));

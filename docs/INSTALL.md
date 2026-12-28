@@ -12,6 +12,13 @@ Mizan talks only to your own server over Tailscale. Install Tailscale on the pho
 Updates: rebuild with `scripts/build-android.sh`, copy the APK into the releases folder, download it again. The same signing key (`~/.config/mizan/release.keystore`, backed up) is required for updates to install over the old version.
 
 ## iPhone
+1. Turn Tailscale on, then open the server's `https://…:10000` address in **Safari**.
+2. Share → **Add to Home Screen**, then open Mizan from its icon. Do this before pairing: the icon and the Safari tab don't share their data.
+3. First time: choose a passphrase of 12+ characters and keep it in your password manager. Without it the data can't be recovered.
+
+It works offline and updates itself when the server is rebuilt. No Apple Health and no Face ID (ADR 0003).
+
+### Native build (optional)
 iOS apps can only be installed outside the App Store with an Apple Developer account ($99/year) and a cloud build, because there is no Mac:
 1. `cd apps/mobile && npx eas-cli@latest login` (your Expo account) and `npx eas-cli@latest device:create` (register the iPhone).
 2. `npx eas-cli@latest build --platform ios --profile production-ios`: EAS asks for your Apple account and creates the certificates.

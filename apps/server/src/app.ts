@@ -105,7 +105,11 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
   app.use('*', secureHeaders());
   const limitBody = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => error(c, 413, 'body_too_large') });
   const [bodyMax, photoMax] = [limitBody(256 * 1024), limitBody(MAX_PHOTO_BYTES)];
-  app.use('*', (c, next) => (c.req.method === 'PUT' && c.req.path.startsWith('/api/photos/') ? photoMax(c, next) : bodyMax(c, next)));
+  app.use('*', (c, next) => {
+    // The health import has its own, smaller limit, with an answer the Shortcut can show.
+    if (c.req.method === 'POST' && c.req.path === '/api/health-import') return next();
+    return c.req.method === 'PUT' && c.req.path.startsWith('/api/photos/') ? photoMax(c, next) : bodyMax(c, next);
+  });
 
   // Liveness for the container healthcheck: no data, no identity needed.
   app.get('/healthz', (c) => c.text('ok'));

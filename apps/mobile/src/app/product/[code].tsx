@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
 import { Alternatives } from '@/components/Alternatives';
 import { NutrientTable } from '@/components/NutrientTable';
+import { Paired } from '@/components/Paired';
 import { Body, Button, Card, ConfidencePill, Field, LabelText, Row, Screen, ScoreBadge, Section, Title } from '@/components/ui';
 import { useConnection } from '@/lib/connection';
 import { defaultGrams } from '@/lib/food';
@@ -107,7 +108,15 @@ function Part({ part }: { part: ScorePart }) {
   );
 }
 
-export default function ProductScreen() {
+export default function GuardedProductScreen() {
+  return (
+    <Paired>
+      <ProductScreen />
+    </Paired>
+  );
+}
+
+function ProductScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data, error, isLoading, refetch } = useProduct(code);
   const p = usePalette();

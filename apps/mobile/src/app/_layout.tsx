@@ -1,11 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 import { LockGate } from '@/components/LockGate';
-import { ConnectionProvider } from '@/lib/connection';
+import { ConnectionProvider, useConnection } from '@/lib/connection';
 import { usePalette } from '@/lib/theme';
+
+/** Opening a screen directly must not render it before the pairing is read from the phone. */
+function WhenReady({ children }: { children: ReactNode }) {
+  const { ready } = useConnection();
+  if (ready) return children;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator />
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const [queryClient] = useState(
@@ -18,6 +30,7 @@ export default function RootLayout() {
       <LockGate>
       <ConnectionProvider>
         <StatusBar style="auto" />
+        <WhenReady>
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: p.bg },
@@ -31,6 +44,7 @@ export default function RootLayout() {
           <Stack.Screen name="unlock" options={{ title: 'Unlock', presentation: 'modal' }} />
           <Stack.Screen name="product/[code]" options={{ title: '' }} />
           <Stack.Screen name="search" options={{ title: 'Search' }} />
+          <Stack.Screen name="history" options={{ title: 'Scan history', headerBackTitle: 'Back' }} />
           <Stack.Screen name="add" options={{ title: 'Add food', presentation: 'modal' }} />
           <Stack.Screen name="log/[code]" options={{ title: 'Log', presentation: 'modal' }} />
           <Stack.Screen name="entry/[id]" options={{ title: 'Entry', presentation: 'modal' }} />
@@ -42,6 +56,7 @@ export default function RootLayout() {
           <Stack.Screen name="recipe/[id]" options={{ title: 'Recipe', presentation: 'modal' }} />
           <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
         </Stack>
+        </WhenReady>
       </ConnectionProvider>
       </LockGate>
     </QueryClientProvider>

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 
+import { Paired } from '@/components/Paired';
 import { Body, Button, Card, Field, Row, Screen, Title } from '@/components/ui';
 import { defaultGrams, toLoggedFood } from '@/lib/food';
 import { useEvents, useRecord } from '@/lib/useEvents';
@@ -30,7 +31,15 @@ export function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Mea
 }
 
 /** Log a product: amount + meal. Reached from the product page, search or recent foods. */
-export default function LogProduct() {
+export default function GuardedLogProduct() {
+  return (
+    <Paired>
+      <LogProduct />
+    </Paired>
+  );
+}
+
+function LogProduct() {
   const params = useLocalSearchParams<{ code: string; meal?: Meal; date?: string }>();
   const { data, isLoading } = useProduct(params.code);
   const save = useRecord();

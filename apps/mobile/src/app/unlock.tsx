@@ -2,12 +2,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { Paired } from '@/components/Paired';
 import { Body, Button, Card, Field, Screen } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { useApi, useConnection } from '@/lib/connection';
 
 /** The server locks itself after every restart until the passphrase is sent again. */
-export default function Unlock() {
+export default function GuardedUnlock() {
+  return (
+    <Paired>
+      <Unlock />
+    </Paired>
+  );
+}
+
+function Unlock() {
   const api = useApi();
   const { sync } = useConnection();
   const queryClient = useQueryClient();

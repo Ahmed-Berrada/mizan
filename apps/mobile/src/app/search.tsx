@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { ProductRow } from '@/components/ProductRow';
+import { Paired } from '@/components/Paired';
 import { Body, Field, Screen } from '@/components/ui';
 import { useApi } from '@/lib/connection';
 
@@ -14,7 +15,15 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-export default function Search() {
+export default function GuardedSearch() {
+  return (
+    <Paired>
+      <Search />
+    </Paired>
+  );
+}
+
+function Search() {
   const api = useApi();
   const [q, setQ] = useState('');
   const query = useDebounced(q.trim(), 300);

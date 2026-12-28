@@ -524,11 +524,9 @@ export interface CareSheet {
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 const clip = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`);
 
-/** English on purpose: translated when the sentence is written. */
-const CMR_WORD = { carcinogenic: 'cancer', mutagenic: 'genetic damage', reprotoxic: 'harm to fertility or the unborn child' } as const;
-
 function cmrText(entry: ListEntry): string {
-  const words = (suspected: boolean) => [...new Set(entry.cmr?.filter((c) => c.suspected === suspected).map((c) => t(CMR_WORD[c.kind])))].join(', ');
+  const effects = { carcinogenic: t('cancer'), mutagenic: t('genetic damage'), reprotoxic: t('harm to fertility or the unborn child') };
+  const words = (suspected: boolean) => [...new Set(entry.cmr?.filter((c) => c.suspected === suspected).map((c) => effects[c.kind]))].join(', ');
   const sure = words(false);
   const maybe = words(true);
   return [sure && t('Classified as a cause of {effects}.', { effects: sure }), maybe && t('Suspected cause of {effects}.', { effects: maybe })].filter(Boolean).join(' ');

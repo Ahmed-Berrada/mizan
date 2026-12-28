@@ -67,6 +67,12 @@ export interface StoredEvent {
   payload: unknown;
 }
 
+/** The iPhone Shortcut's token, as far as the app may know it. */
+export interface HealthLink {
+  createdAt: string;
+  last: { at: string; days: number; nights: number; ignored: string[] } | null;
+}
+
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /**
@@ -87,10 +93,10 @@ export function normalizeServerUrl(url: string): string {
 export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: AbortSignal) {
   const base = normalizeServerUrl(conn.serverUrl);
 
-  async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 15_000): Promise<T> {
+  async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 15_000, read: (res: Response) => Promise<unknown> = (res) => res.json()): Promise<T> {
     const headers = new Headers(init.headers);
     if (conn.token) headers.set('authorization', `Bearer ${conn.token}`);
-    if (init.body) headers.set('content-type', 'application/json');
+    if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
     const controller = new AbortController();
     const abort = () => controller.abort();
     const timer = setTimeout(abort, timeoutMs);
@@ -100,8 +106,8 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
     let body: { error?: string };
     try {
       res = await fetchImpl(`${base}${path}`, { ...init, headers, signal: controller.signal });
-      // A success that isn't readable JSON didn't come whole from the server: never trust it.
-      body = (await (res.ok ? res.json() : res.json().catch(() => ({})))) as { error?: string };
+      // A success that can't be read whole didn't come whole from the server: never trust it.
+      body = (await (res.ok ? read(res) : res.json().catch(() => ({})))) as { error?: string };
     } catch {
       throw new ApiError(0, 'offline');
     } finally {
@@ -132,6 +138,13 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
       post<{ received: number; added: number; rejected?: string[] } & Partial<ServerOrigin>>('/api/events', { events }),
     pullEvents: (since: number, limit = 500) =>
       request<{ events: StoredEvent[]; next: number } & Partial<ServerOrigin>>(`/api/events?since=${since}&limit=${limit}`),
+    healthLink: () => request<{ link: HealthLink | null }>('/api/health-token'),
+    createHealthToken: (zone: string) => post<{ token: string }>('/api/health-token', { zone }),
+    revokeHealthToken: () => request<{ ok: true }>('/api/health-token', { method: 'DELETE' }),
+    photo: (id: string) => request<Blob>(`/api/photos/${id}`, { cache: 'no-store' }, 60_000, (res) => res.blob()),
+    savePhoto: (id: string, jpeg: Blob) =>
+      request<{ ok: true }>(`/api/photos/${id}`, { method: 'PUT', body: jpeg, headers: { 'content-type': 'image/jpeg' } }, 60_000),
+    deletePhoto: (id: string) => request<{ ok: true }>(`/api/photos/${id}`, { method: 'DELETE' }),
   };
 }
 

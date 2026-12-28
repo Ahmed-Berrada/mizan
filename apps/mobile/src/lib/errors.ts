@@ -11,6 +11,7 @@ export function serverTrouble(error: ApiError): string | null {
 export function describeError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.offline) return "Can’t reach the server. Is Tailscale on?";
+    if (error.code === 'not_a_photo') return 'This picture could not be read. Try another one.';
     if (error.locked) return 'The server is locked after a restart. Unlock it in the Me tab.';
     return serverTrouble(error) ?? `Server error (${error.status}).`;
   }

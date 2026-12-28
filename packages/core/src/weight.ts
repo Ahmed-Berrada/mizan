@@ -1,4 +1,5 @@
 import type { MizanEvent } from './events';
+import { locale, num, t } from './i18n';
 import { addDays, buildDays, currentTargets, dayCompleteness, localDate, targetsAsOf, type DayStatus, type Targets } from './nutrition';
 
 /**
@@ -256,18 +257,19 @@ export function weeklyCheckIn(input: CheckInInput): CheckIn {
   let kcal = Math.round((expenditure + (ratePerWeekKg * KCAL_PER_KG) / 7) / 10) * 10;
   if (reference && Math.abs(kcal - reference.kcal) > MAX_WEEKLY_CHANGE) {
     kcal = reference.kcal + Math.sign(kcal - reference.kcal) * MAX_WEEKLY_CHANGE;
-    notes.push('Change limited to 300 kcal this week; the rest follows next week if the data confirms it.');
+    notes.push(t('Change limited to 300 kcal this week; the rest follows next week if the data confirms it.'));
   }
   const floor = input.sex ? MIN_KCAL[input.sex] : MIN_KCAL.female;
   if (kcal < floor) {
     kcal = floor;
-    notes.push(`Kept at ${floor.toLocaleString('en-US')} kcal minimum.`);
+    notes.push(t('Kept at {floor} kcal minimum.', { floor: floor.toLocaleString(locale()) }));
   }
   if (startingGuess && Math.abs(expenditure - startingGuess) > 0.25 * startingGuess) {
+    const values = { expenditure: num(expenditure), guess: num(startingGuess) };
     notes.push(
       expenditure < startingGuess
-        ? `Your estimated expenditure (${expenditure} kcal) is far below the starting guess (${startingGuess} kcal): the food log is probably incomplete.`
-        : `Your estimated expenditure (${expenditure} kcal) is far above the starting guess (${startingGuess} kcal): check your weigh-ins, food log and profile.`,
+        ? t('Your estimated expenditure ({expenditure} kcal) is far below the starting guess ({guess} kcal): the food log is probably incomplete.', values)
+        : t('Your estimated expenditure ({expenditure} kcal) is far above the starting guess ({guess} kcal): check your weigh-ins, food log and profile.', values),
     );
   }
   return { targets: macrosFor(kcal, trendKg, ratePerWeekKg), expenditure, change: current ? kcal - current.kcal : 0, notes };

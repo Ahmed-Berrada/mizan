@@ -50,6 +50,8 @@ export interface VaultOptions {
  */
 export class Vault {
   private db: Database.Database | null = null;
+  /** Only while unlocked, to open my own snapshots. */
+  private key: Buffer | null = null;
   private failures = 0;
   private lockedUntil = 0;
   /** Serialises init/unlock so parallel guesses can't all slip past the lockout check. */
@@ -151,6 +153,7 @@ export class Vault {
     renameSync(draft, this.dbPath);
     renameSync(tmp, this.vaultPath);
     this.db = openLive(this.dbPath, key);
+    this.key = key;
   }
 
   unlock(passphrase: string): Promise<UnlockResult> {
@@ -194,11 +197,24 @@ export class Vault {
     }
     dropForeignWal(this.options.dataDir, this.dbPath, key);
     this.db = openLive(this.dbPath, key);
+    this.key = key;
   }
 
   lock(): void {
     this.db?.close();
     this.db = null;
+    this.key?.fill(0);
+    this.key = null;
+  }
+
+  get dataDir(): string {
+    return this.options.dataDir;
+  }
+
+  /** Open a copy of this vault's database (a snapshot). Callers close it. */
+  openCopy(path: string): Database.Database {
+    if (!this.key) throw new Error('vault is locked');
+    return openEncrypted(path, this.key);
   }
 }
 
@@ -317,6 +333,8 @@ function openLive(path: string, key: Buffer): Database.Database {
     }
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
+    // What is deleted is overwritten, not just forgotten.
+    db.pragma('secure_delete = ON');
     return db;
   } catch (error) {
     db.close();

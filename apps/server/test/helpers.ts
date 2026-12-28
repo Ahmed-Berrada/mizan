@@ -74,6 +74,7 @@ export function setup(allowedLogins: string[] = [LOGIN]) {
 
   return {
     dir,
+    app,
     foods,
     releasesDir,
     vault,

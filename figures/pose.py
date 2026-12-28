@@ -50,7 +50,7 @@ class Body:
         u=n(E-S);h=n(np.cross(u,f));s.out[sd]=(S,E,Wt,B,np.degrees(np.arccos(np.clip(u@f,-1,1))),n(g),n(p-n(g)*(p@n(g))))
         clav=lambda v:che((v-c0)@Rcl.T+c0)
         arm=me&s.arm;tr=me&~s.arm&(s.K<2)&(V[:,2]>1.1);x=np.abs(V[:,0]);z=V[:,2]
-        Rp=Rc@Rcl;Rs=swing(Rp@u0,u)@Rp;H0=n(h0-u0*(h0@u0));th=ang(u,Rs@H0,h)
+        Rp=Rc@Rcl;Rs=swing(Rp@u0,u)@Rp;H0=n(h0-u0*(h0@u0));th=ang(u,Rs@H0,h);s.out[sd]+=(np.degrees(th),)
         def upper(v):t=ss(.0,.24,(v-S0)@u0);return spin((v-S0)@Rs.T+S,S,u,th*t)
         w=(ss(.03,.13,x)*ss(1.2,1.34,z))[tr][:,None];O[tr]=O[tr]*(1-w)+clav(V[tr])*w
         w=(ss(.112,.182,x)*ss(1.19,1.33,z)*np.where(s.span,1,.85))[tr][:,None];O[tr]=O[tr]*(1-w)+upper(V[tr])*w

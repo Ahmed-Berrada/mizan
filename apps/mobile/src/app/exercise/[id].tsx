@@ -1,12 +1,12 @@
 import { buildWorkouts, exerciseById, exerciseHistory, personalRecords } from '@mizan/core';
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
+import { BodyMap } from '@/components/BodyMap';
 import { Figure } from '@/components/Figure';
 import { Body, Card, Row, Screen, Section } from '@/components/ui';
-import { FIGURE_CREDIT, figureOf, FIGURES, type Level } from '@/lib/figures';
+import { FIGURE_CREDIT, figureOf, FIGURES, isExactFigure, mapOf, type Level } from '@/lib/figures';
 import { usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents } from '@/lib/useEvents';
@@ -28,6 +28,7 @@ export default function ExerciseScreen() {
       {figure ? (
         <>
           <Figure name={figure} label={`${exercise?.name ?? id}, animated`} style={{ width: '100%' }} />
+          {isExactFigure(id) ? null : <Body muted>Closest movement: the grip, the angle or the machine differs.</Body>}
           <View style={{ gap: 6 }}>
             {FIGURES[figure].muscles.map(([name, level]) => (
               <Row key={name}>
@@ -38,7 +39,8 @@ export default function ExerciseScreen() {
             ))}
           </View>
         </>
-      ) : exercise?.image ? <Image source={exercise.image} style={{ width: '100%', aspectRatio: 1.4, borderRadius: 12 }} contentFit="contain" accessibilityLabel={exercise.name} /> : null}
+      ) : null}
+      {exercise ? <BodyMap {...(figure ? mapOf(figure) : exercise)} /> : null}
       {exercise && !figure ? (
         <Body muted>
           {exercise.equipment} · {exercise.primary.join(', ')}
@@ -81,7 +83,7 @@ export default function ExerciseScreen() {
         </Section>
       ) : null}
       <Body muted>Exercise library: free-exercise-db (public domain).</Body>
-      {figure ? <Body muted>How hard each muscle works is my own estimate. {FIGURE_CREDIT}</Body> : null}
+      <Body muted>How hard each muscle works is an estimate. {FIGURE_CREDIT}</Body>
     </Screen>
   );
 }

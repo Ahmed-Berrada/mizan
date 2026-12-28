@@ -6,6 +6,7 @@ import { Body, Button, Card, Row, Screen } from '@/components/ui';
 import { health } from '@/lib/health';
 import { notify } from '@/lib/notify';
 import { healthSettings, importFromHealth, setHealthSettings, type HealthSettings } from '@/lib/health/sync';
+import { t, tn } from '@/lib/i18n';
 
 /** Connect Apple Health (iOS) or Health Connect (Android). */
 export default function HealthScreen() {
@@ -17,7 +18,7 @@ export default function HealthScreen() {
 
   useEffect(() => {
     void health.available().then(setAvailable, () => setAvailable(false));
-    healthSettings().then(setSettings, () => setStatus('Could not read the health settings.'));
+    healthSettings().then(setSettings, () => setStatus(t('Could not read the health settings.')));
   }, []);
 
   const update = async (next: HealthSettings) => {
@@ -28,7 +29,7 @@ export default function HealthScreen() {
   const change = (next: HealthSettings) =>
     update(next).catch(() => {
       setSettings(settings);
-      notify('Couldn’t save the setting.', 'error');
+      notify(t('Couldn’t save the setting.'), 'error');
     });
 
   const connect = async () => {
@@ -36,10 +37,10 @@ export default function HealthScreen() {
     try {
       const granted = await health.requestAccess();
       await update({ enabled: granted, write: settings?.enabled ? settings.write : true });
-      setStatus(granted ? 'Connected.' : 'Access was not granted. You can allow it in the system settings.');
+      setStatus(granted ? t('Connected.') : t('Access was not granted. You can allow it in the system settings.'));
       if (granted) await runImport();
     } catch {
-      setStatus('Could not open the permission screen.');
+      setStatus(t('Could not open the permission screen.'));
     } finally {
       setBusy(false);
     }
@@ -50,9 +51,13 @@ export default function HealthScreen() {
     try {
       const r = await importFromHealth();
       await queryClient.invalidateQueries({ queryKey: ['events'] });
-      setStatus(r ? `Imported ${r.weights} weigh-ins and ${r.days} days of activity and sleep.` : 'Nothing to import.');
+      setStatus(
+        r
+          ? t('Imported {weighIns} and {days} of activity and sleep.', { weighIns: tn(r.weights, '{n} weigh-in', '{n} weigh-ins'), days: tn(r.days, '{n} day', '{n} days') })
+          : t('Nothing to import.'),
+      );
     } catch {
-      setStatus('Import failed. Check the permissions.');
+      setStatus(t('Import failed. Check the permissions.'));
     } finally {
       setBusy(false);
     }
@@ -61,8 +66,8 @@ export default function HealthScreen() {
   if (available === false || !health.source) {
     return (
       <Screen>
-        <Body>{health.name} isn’t available on this device.</Body>
-        {health.source === 'health_connect' ? <Body muted>Install or update Health Connect from the Play Store, then come back.</Body> : null}
+        <Body>{t('{name} isn’t available on this device.', { name: t(health.name) })}</Body>
+        {health.source === 'health_connect' ? <Body muted>{t('Install or update Health Connect from the Play Store, then come back.')}</Body> : null}
       </Screen>
     );
   }
@@ -71,22 +76,21 @@ export default function HealthScreen() {
     <Screen>
       <Card>
         <Body>
-          Milon reads your weight, steps, active energy and sleep from {health.name}, and can write your weigh-ins and meals
-          back. Data goes only to your own server.
+          {t('Milon reads your weight, steps, active energy and sleep from {name}, and can write your weigh-ins and meals back. Data goes only to your own server.', { name: t(health.name) })}
         </Body>
-        <Button label={settings?.enabled ? 'Re-check permissions' : `Connect ${health.name}`} onPress={connect} busy={busy} />
+        <Button label={settings?.enabled ? t('Re-check permissions') : t('Connect {name}', { name: t(health.name) })} onPress={connect} busy={busy} />
       </Card>
       {settings?.enabled ? (
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Body style={{ flex: 1 }}>Write weigh-ins and meals to {health.name}</Body>
-            <Switch accessibilityLabel={`Write weigh-ins and meals to ${health.name}`} value={settings.write} onValueChange={(write) => void change({ ...settings, write })} />
+            <Body style={{ flex: 1 }}>{t('Write weigh-ins and meals to {name}', { name: t(health.name) })}</Body>
+            <Switch accessibilityLabel={t('Write weigh-ins and meals to {name}', { name: t(health.name) })} value={settings.write} onValueChange={(write) => void change({ ...settings, write })} />
           </Row>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Body style={{ flex: 1 }}>Import from {health.name}</Body>
-            <Switch accessibilityLabel={`Import from ${health.name}`} value={settings.enabled} onValueChange={(enabled) => void change({ ...settings, enabled })} />
+            <Body style={{ flex: 1 }}>{t('Import from {name}', { name: t(health.name) })}</Body>
+            <Switch accessibilityLabel={t('Import from {name}', { name: t(health.name) })} value={settings.enabled} onValueChange={(enabled) => void change({ ...settings, enabled })} />
           </Row>
-          <Button label="Import now" kind="secondary" onPress={runImport} busy={busy} />
+          <Button label={t('Import now')} kind="secondary" onPress={runImport} busy={busy} />
         </Card>
       ) : null}
       {status ? <Body muted>{status}</Body> : null}

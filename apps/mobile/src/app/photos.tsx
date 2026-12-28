@@ -15,8 +15,14 @@ import { sendPhoto, type OutgoingPhoto } from '@/lib/photoSend';
 import { space, usePalette } from '@/lib/theme';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
+import { locale, msg, t } from '@/lib/i18n';
 
-const dateText = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
+const dateText = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: '2-digit' });
+
+const SIDES = {
+  left: { earlier: msg('Earlier photo, left'), later: msg('Later photo, left') },
+  right: { earlier: msg('Earlier photo, right'), later: msg('Later photo, right') },
+};
 
 /** Two dates side by side. The pictures stay on the server: nothing is kept on the phone. */
 export default function Photos() {
@@ -31,7 +37,7 @@ export default function Photos() {
   const [waiting, setWaiting] = useState<OutgoingPhoto | null>(null);
   const [sending, setSending] = useState(false);
 
-  if (!photosSupported) return <Screen><Body>Photos work in the web app on the iPhone.</Body></Screen>;
+  if (!photosSupported) return <Screen><Body>{t('Photos work in the web app on the iPhone.')}</Body></Screen>;
   if (isPending) return <Screen>{null}</Screen>;
 
   const send = async (photo: OutgoingPhoto) => {
@@ -45,7 +51,7 @@ export default function Photos() {
         () => api.savePhoto(photo.id, photo.jpeg),
       );
       setWaiting(null);
-      notify('Saved');
+      notify(t('Saved'));
     } finally {
       setSending(false);
     }
@@ -60,20 +66,20 @@ export default function Photos() {
           setWaiting(photo);
           await send(photo);
         })
-        .catch((error: unknown) => notify(error instanceof ApiError ? describeError(error) : 'This picture could not be read. Try another one.', 'error'))
+        .catch((error: unknown) => notify(error instanceof ApiError ? describeError(error) : t('This picture could not be read. Try another one.'), 'error'))
         .finally(() => setSending(false));
     });
 
   const remove = async (photo: BodyPhoto) => {
-    if (!(await confirm('Delete this photo?', 'It is erased from the server and from the backups the server keeps.', 'Delete'))) return;
+    if (!(await confirm(t('Delete this photo?'), t('It is erased from the server and from the backups the server keeps.'), t('Delete')))) return;
     // The event does the same on the server at the next sync, so a deletion works offline too.
     await save({ type: 'body_photo_delete', payload: { photoId: photo.photoId } });
     if (waiting?.id === photo.photoId) setWaiting(null);
     try {
       const { unreadableSnapshots } = await api.deletePhoto(photo.photoId);
-      if (unreadableSnapshots > 0) notify('Deleted, but a damaged backup on the server could not be checked.', 'error');
+      if (unreadableSnapshots > 0) notify(t('Deleted, but a damaged backup on the server could not be checked.'), 'error');
     } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 404) notify('Deleted here. The server erases it at the next sync.', 'info');
+      if (!(error instanceof ApiError) || error.status !== 404) notify(t('Deleted here. The server erases it at the next sync.'), 'info');
     }
   };
 
@@ -101,34 +107,34 @@ export default function Photos() {
             const move = (to: number) => setPicked((now) => ({ ...now, [side]: photos[to]?.photoId ?? null }));
             return (
               <View key={side} style={{ flex: 1, gap: space.xs }}>
-                {waiting?.id === photo.photoId ? <Frame>{sending ? 'Sending' : 'Not sent yet'}</Frame> : <Picture key={photo.photoId} photo={photo} />}
+                {waiting?.id === photo.photoId ? <Frame>{sending ? t('Sending') : t('Not sent yet')}</Frame> : <Picture key={photo.photoId} photo={photo} />}
                 <Row style={{ justifyContent: 'space-between', gap: 0 }}>
-                  <Arrow label={`Earlier photo, ${side}`} text="‹" disabled={index === 0} onPress={() => move(index - 1)} />
+                  <Arrow label={t(SIDES[side].earlier)} text="‹" disabled={index === 0} onPress={() => move(index - 1)} />
                   <Body style={{ fontWeight: '600', fontSize: 15, textAlign: 'center', flex: 1 }}>{dateText(photo.date)}</Body>
-                  <Arrow label={`Later photo, ${side}`} text="›" disabled={index === photos.length - 1} onPress={() => move(index + 1)} />
+                  <Arrow label={t(SIDES[side].later)} text="›" disabled={index === photos.length - 1} onPress={() => move(index + 1)} />
                 </Row>
-                <Tap accessibilityLabel={`Delete the photo of ${dateText(photo.date)}`} onPress={() => remove(photo)} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
-                  <Body style={{ color: p.danger, fontSize: 15 }}>Delete</Body>
+                <Tap accessibilityLabel={t('Delete the photo of {date}', { date: dateText(photo.date) })} onPress={() => remove(photo)} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+                  <Body style={{ color: p.danger, fontSize: 15 }}>{t('Delete')}</Body>
                 </Tap>
               </View>
             );
           })}
         </Row>
       ) : (
-        <Body>Take one photo a month to see what the scale can’t show.</Body>
+        <Body>{t('Take one photo a month to see what the scale can’t show.')}</Body>
       )}
 
       {waiting && !sending ? (
         <View style={{ gap: space.md }}>
-          <Body>The new photo is not on the server yet. Send it before you leave this screen: the phone keeps no copy.</Body>
-          <Button label="Send again" onPress={() => send(waiting)} />
+          <Body>{t('The new photo is not on the server yet. Send it before you leave this screen: the phone keeps no copy.')}</Body>
+          <Button label={t('Send again')} onPress={() => send(waiting)} />
         </View>
       ) : (
-        <Button label={due ? 'Add this month’s photo' : 'Add a photo'} kind={due ? 'primary' : 'secondary'} busy={sending} onPress={add} />
+        <Button label={due ? t('Add this month’s photo') : t('Add a photo')} kind={due ? 'primary' : 'secondary'} busy={sending} onPress={add} />
       )}
       <View style={{ gap: space.sm }}>
-        <Body muted>Same place, same light, same distance, in the morning.</Body>
-        <Body muted>Photos are kept only in your encrypted vault, without the place or time written by the camera. The original stays in your photo library if you took it from there.</Body>
+        <Body muted>{t('Same place, same light, same distance, in the morning.')}</Body>
+        <Body muted>{t('Photos are kept only in your encrypted vault, without the place or time written by the camera. The original stays in your photo library if you took it from there.')}</Body>
       </View>
     </Screen>
   );
@@ -170,7 +176,7 @@ function Picture({ photo }: { photo: BodyPhoto }) {
         setUrl(made);
       },
       (error: unknown) => {
-        if (!gone) setProblem(error instanceof ApiError && error.status === 404 ? 'This photo never reached the server. Delete it and add it again.' : describeError(error));
+        if (!gone) setProblem(error instanceof ApiError && error.status === 404 ? t('This photo never reached the server. Delete it and add it again.') : describeError(error));
       },
     );
     return () => {
@@ -179,6 +185,6 @@ function Picture({ photo }: { photo: BodyPhoto }) {
     };
   }, [api, photo.photoId]);
 
-  if (!url) return <Frame>{problem ?? 'Loading'}</Frame>;
-  return <Image source={{ uri: url }} accessibilityLabel={`Photo of ${dateText(photo.date)}`} resizeMode="contain" style={{ width: '100%', aspectRatio: 3 / 4, backgroundColor: p.card }} />;
+  if (!url) return <Frame>{problem ?? t('Loading')}</Frame>;
+  return <Image source={{ uri: url }} accessibilityLabel={t('Photo of {date}', { date: dateText(photo.date) })} resizeMode="contain" style={{ width: '100%', aspectRatio: 3 / 4, backgroundColor: p.card }} />;
 }

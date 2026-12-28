@@ -7,13 +7,14 @@ import { ProductRow } from '@/components/ProductRow';
 import { Body, Button, Screen } from '@/components/ui';
 import type { CareResponse } from '@/lib/api';
 import { cachedCare, cachedProducts, eventsOfType } from '@/lib/localdb';
+import { locale, t } from '@/lib/i18n';
 
 interface ScanPayload {
   code: string;
 }
 
 const time = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export default function History() {
   const { data, refetch, isError, isPending } = useQuery({
@@ -40,19 +41,19 @@ export default function History() {
     <Screen>
       {isError ? (
         <>
-          <Body muted>Couldn’t read the history on this phone.</Body>
-          <Button label="Retry" kind="secondary" onPress={() => refetch()} />
+          <Body muted>{t('Couldn’t read the history on this phone.')}</Body>
+          <Button label={t('Retry')} kind="secondary" onPress={() => refetch()} />
         </>
       ) : null}
-      {isPending ? <Body muted>Loading…</Body> : null}
-      {data && data.length === 0 ? <Body muted>Nothing scanned yet.</Body> : null}
+      {isPending ? <Body muted>{t('Loading…')}</Body> : null}
+      {data && data.length === 0 ? <Body muted>{t('Nothing scanned yet.')}</Body> : null}
       {data?.map(({ scan, code, product, cosmetic }) => {
-        const detail = `${time(scan.occurredAt)}${scan.synced ? '' : ' · not synced'}`;
+        const detail = `${time(scan.occurredAt)}${scan.synced ? '' : ` · ${t('not synced')}`}`;
         if (!product && cosmetic) return <CareRow key={scan.id} id={code} name={cosmetic.name} brand={cosmetic.brand} detail={detail} />;
         return (
           <ProductRow
             key={scan.id}
-            product={product?.product ?? { code, name: `Barcode ${code}`, brand: null }}
+            product={product?.product ?? { code, name: t('Barcode {code}', { code }), brand: null }}
             health={product?.health ?? null}
             detail={detail}
           />

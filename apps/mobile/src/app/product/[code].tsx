@@ -20,16 +20,17 @@ import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
 import { openSource } from '@/lib/source';
 import { space, usePalette } from '@/lib/theme';
+import { msg, t } from '@/lib/i18n';
 
 const LABEL_FIELDS = [
-  ['kcal', 'kcal'],
-  ['protein', 'Protein g'],
-  ['carbs', 'Carbs g'],
-  ['sugars', 'Sugars g'],
-  ['fat', 'Fat g'],
-  ['satFat', 'Sat. fat g'],
-  ['fiber', 'Fibre g'],
-  ['salt', 'Salt g'],
+  ['kcal', msg('kcal')],
+  ['protein', msg('Protein g')],
+  ['carbs', msg('Carbs g')],
+  ['sugars', msg('Sugars g')],
+  ['fat', msg('Fat g')],
+  ['satFat', msg('Sat. fat g')],
+  ['fiber', msg('Fibre g')],
+  ['salt', msg('Salt g')],
 ] as const;
 type LabelKey = (typeof LABEL_FIELDS)[number][0];
 
@@ -46,11 +47,11 @@ function ReportProblem({ code, onSaved }: { code: string; onSaved: (eventId: str
   if (sent) {
     return (
       <Body muted>
-        {sent === 'applied' ? 'Saved. Your values now replace the wrong ones.' : 'Saved on this phone. It will apply once it has synced.'}
+        {sent === 'applied' ? t('Saved. Your values now replace the wrong ones.') : t('Saved on this phone. It will apply once it has synced.')}
       </Body>
     );
   }
-  if (!open) return <Button label="Fix data from the label" kind="secondary" onPress={() => setOpen(true)} />;
+  if (!open) return <Button label={t('Fix data from the label')} kind="secondary" onPress={() => setOpen(true)} />;
 
   const rules = (key: LabelKey) => (key === 'kcal' ? LIMITS.labelKcal : LIMITS.labelGrams);
   const checks = LABEL_FIELDS.map(([key]) => [key, checkNumber(values[key] ?? '', rules(key))] as const);
@@ -60,18 +61,18 @@ function ReportProblem({ code, onSaved }: { code: string; onSaved: (eventId: str
 
   return (
     <Card>
-      <Body muted>Type only what’s wrong, per 100 g as printed on the pack.</Body>
+      <Body muted>{t('Type only what’s wrong, per 100 g as printed on the pack.')}</Body>
       <Row style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
         {LABEL_FIELDS.map(([key, label]) => (
           <View key={key} style={{ width: '46%' }}>
-            <NumberField label={label} rules={rules(key)} value={values[key] ?? ''} onChangeText={(v) => setValues({ ...values, [key]: v })} />
+            <NumberField label={t(label)} rules={rules(key)} value={values[key] ?? ''} onChangeText={(v) => setValues({ ...values, [key]: v })} />
           </View>
         ))}
       </Row>
-      <Field label="Note" value={note} onChangeText={setNote} placeholder="Label says 12 g sugar, not 1.2 g" multiline maxLength={500} />
-      {empty ? <Body muted>Type a value or a note to save.</Body> : null}
+      <Field label={t('Note')} value={note} onChangeText={setNote} placeholder={t('Label says 12 g sugar, not 1.2 g')} multiline maxLength={500} />
+      {empty ? <Body muted>{t('Type a value or a note to save.')}</Body> : null}
       <Button
-        label="Save"
+        label={t('Save')}
         disabled={!valid || empty}
         onPress={async () => {
           const saved = await save({
@@ -81,30 +82,32 @@ function ReportProblem({ code, onSaved }: { code: string; onSaved: (eventId: str
           setSent((await onSaved(saved.id)) ? 'applied' : 'waiting');
         }}
       />
-      <Button label="Cancel" kind="secondary" onPress={() => setOpen(false)} />
+      <Button label={t('Cancel')} kind="secondary" onPress={() => setOpen(false)} />
     </Card>
   );
 }
 
 const PART_TITLE: Record<ScorePart['key'], string> = {
-  nutrition: 'Nutrition',
-  additives: 'Additives',
-  processing: 'Processing',
+  nutrition: msg('Nutrition'),
+  additives: msg('Additives'),
+  processing: msg('Processing'),
 };
+
+const RISK_TEXT = { high: msg('high risk'), moderate: msg('moderate risk'), none: msg('none risk'), unknown: msg('not assessed') };
 
 function Part({ part }: { part: ScorePart }) {
   const p = usePalette();
   return (
     <View style={{ gap: space.xs }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Body style={{ fontWeight: '600' }}>{PART_TITLE[part.key]}</Body>
-        <Body muted>{part.points === null ? 'no data' : `${part.points} / ${part.max}`}</Body>
+        <Body style={{ fontWeight: '600' }}>{t(PART_TITLE[part.key])}</Body>
+        <Body muted>{part.points === null ? t('no data') : `${part.points} / ${part.max}`}</Body>
       </Row>
       {part.deductions.map((d) => (
         <Tap key={d.reason} disabled={!d.source} accessibilityRole={d.source ? 'link' : 'text'} onPress={() => d.source && openSource(d.source)}>
           <Body muted>
             −{d.points} · {d.reason}
-            {d.source ? <Body style={{ color: p.accent }}> · source</Body> : null}
+            {d.source ? <Body style={{ color: p.accent }}> · {t('source')}</Body> : null}
           </Body>
         </Tap>
       ))}
@@ -153,9 +156,9 @@ function ProductScreen() {
   if (error?.locked) {
     return (
       <Screen>
-        <Body>The server is locked after a restart.</Body>
-        <Button label="Unlock" onPress={() => router.push('/unlock')} />
-        <Button label="Retry" kind="secondary" onPress={() => refetch()} />
+        <Body>{t('The server is locked after a restart.')}</Body>
+        <Button label={t('Unlock')} onPress={() => router.push('/unlock')} />
+        <Button label={t('Retry')} kind="secondary" onPress={() => refetch()} />
       </Screen>
     );
   }
@@ -163,10 +166,10 @@ function ProductScreen() {
   if (error) {
     return (
       <Screen>
-        <Body>{error.offline ? "Can’t reach the server, and this product isn’t cached yet. Your scan is saved and will sync." : 'Something went wrong.'}</Body>
-        <Button label="Retry" onPress={() => refetch()} />
-        <Button label="Search" kind="secondary" onPress={() => router.push('/search')} />
-        <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} />
+        <Body>{error.offline ? t('Can’t reach the server, and this product isn’t cached yet. Your scan is saved and will sync.') : t('Something went wrong.')}</Body>
+        <Button label={t('Retry')} onPress={() => refetch()} />
+        <Button label={t('Search')} kind="secondary" onPress={() => router.push('/search')} />
+        <Button label={t('Quick add')} kind="secondary" onPress={() => router.push('/add')} />
       </Screen>
     );
   }
@@ -174,11 +177,11 @@ function ProductScreen() {
   if (!data?.data) {
     return (
       <Screen>
-        <Title>Unknown product</Title>
-        <Body muted>The code {code} was read correctly, but it is in neither the food nor the cosmetics database.</Body>
-        <Button label="Search" onPress={() => router.push('/search')} />
-        <Button label="Add a cosmetic" kind="secondary" onPress={() => router.push({ pathname: '/care/edit', params: { code } })} />
-        <Button label="Quick add food" kind="secondary" onPress={() => router.push('/add')} />
+        <Title>{t('Unknown product')}</Title>
+        <Body muted>{t('The code {code} was read correctly, but it is in neither the food nor the cosmetics database.', { code })}</Body>
+        <Button label={t('Search')} onPress={() => router.push('/search')} />
+        <Button label={t('Add a cosmetic')} kind="secondary" onPress={() => router.push({ pathname: '/care/edit', params: { code } })} />
+        <Button label={t('Quick add food')} kind="secondary" onPress={() => router.push('/add')} />
       </Screen>
     );
   }
@@ -211,17 +214,17 @@ function ProductScreen() {
             <LabelText label={health.label} />
             <ConfidencePill confidence={health.confidence} />
             {health.missing.length > 0 && health.score !== null ? (
-              <Body muted>Partial: no {health.missing.join(', ')} data</Body>
+              <Body muted>{t('Partial: no {parts} data', { parts: health.missing.map((m) => t(m)).join(', ') })}</Body>
             ) : null}
             {health.stale ? <Body muted>{health.stale.reason}</Body> : null}
           </View>
         </Row>
-        {data.fromCache ? <Body muted>Offline: showing the saved copy.</Body> : null}
+        {data.fromCache ? <Body muted>{t('Offline: showing the saved copy.')}</Body> : null}
       </Card>
 
       {fit ? (
         <Card>
-          <Body style={{ fontWeight: '600' }}>Fits today: {fit.score}/100 for {fit.grams} g</Body>
+          <Body style={{ fontWeight: '600' }}>{t('Fits today: {score}/100 for {g} g', { score: fit.score, g: fit.grams })}</Body>
           {fit.reasons.map((r) => (
             <Body key={r} muted>
               {r}
@@ -231,10 +234,10 @@ function ProductScreen() {
       ) : null}
 
       {health.quality.kcal !== null ? (
-        <Button label="Log this" onPress={() => router.push({ pathname: '/log/[code]', params: { code: product.code } })} />
+        <Button label={t('Log this')} onPress={() => router.push({ pathname: '/log/[code]', params: { code: product.code } })} />
       ) : null}
 
-      <Section title="Why this score">
+      <Section title={t('Why this score')}>
         <Card>
           {health.parts.map((part) => (
             <Part key={part.key} part={part} />
@@ -243,7 +246,7 @@ function ProductScreen() {
       </Section>
 
       {health.highlights.length > 0 ? (
-        <Section title="Notable">
+        <Section title={t('Notable')}>
           <Card>
             {health.highlights.map((h) => (
               <Body key={h}>{h}</Body>
@@ -253,7 +256,7 @@ function ProductScreen() {
       ) : null}
 
       {issues.length > 0 ? (
-        <Section title="Data problems">
+        <Section title={t('Data problems')}>
           <Card>
             {issues.map((i) => (
               <Body key={i.code} muted={i.severity === 'minor'}>
@@ -266,21 +269,21 @@ function ProductScreen() {
 
       {health.score !== null ? <Alternatives code={product.code} stores={product.stores} /> : null}
 
-      <Section title="Per 100 g">
+      <Section title={t('Per 100 g')}>
         <Card>
           <NutrientTable per100g={product.per100g} kcal={health.quality.kcal} />
         </Card>
       </Section>
 
       {product.additives.length > 0 ? (
-        <Section title="Additives">
+        <Section title={t('Additives')}>
           <Card>
             {product.additives.map((code) => {
               const info = additiveInfo(code);
               return (
                 <Body key={code}>
                   {info?.name ?? code.toUpperCase()}
-                  <Body muted> · {info ? (info.risk === 'unknown' ? 'not assessed' : `${info.risk} risk`) : 'unknown'}</Body>
+                  <Body muted> · {t(info ? RISK_TEXT[info.risk] : 'unknown')}</Body>
                 </Body>
               );
             })}
@@ -288,7 +291,7 @@ function ProductScreen() {
         </Section>
       ) : null}
 
-      {product.corrected?.length ? <Body muted>You corrected: {product.corrected.join(', ')}.</Body> : null}
+      {product.corrected?.length ? <Body muted>{t('You corrected: {names}.', { names: product.corrected.map((k) => t(k)).join(', ') })}</Body> : null}
       <ReportProblem
         code={product.code}
         onSaved={async (eventId) => {
@@ -301,7 +304,7 @@ function ProductScreen() {
       />
 
       <Body muted>
-        Data: Open Food Facts contributors (ODbL). Information, not medical advice.
+        {t('Data: Open Food Facts contributors (ODbL). Information, not medical advice.')}
       </Body>
     </Screen>
   );

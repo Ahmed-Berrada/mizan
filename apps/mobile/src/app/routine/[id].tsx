@@ -1,6 +1,5 @@
 import {
   currentRoutines,
-  exerciseById,
   moveExercise,
   normalizePlan,
   pairableWith,
@@ -25,18 +24,20 @@ import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
+import { t } from '@/lib/i18n';
+import { nameOfExercise, routineName } from '@/lib/names';
 
 export default function RoutineScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: events = [], isPending } = useEvents(TRAINING_TYPES);
   const existing = useMemo(() => currentRoutines(events).find((r) => r.routineId === id) ?? null, [events, id]);
-  if (isPending && id !== 'new') return <Screen><ActivityIndicator accessibilityLabel="Loading" /></Screen>;
+  if (isPending && id !== 'new') return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
   return <RoutineForm key={existing ? JSON.stringify(existing) : id} existing={existing} />;
 }
 
 function RoutineForm({ existing }: { existing: Routine | null }) {
   const save = useRecord();
-  const [name, setName] = useState(existing?.name ?? '');
+  const [name, setName] = useState(existing ? routineName(existing.name) : '');
   // Numbers stay as typed until saving, so a field can be emptied and retyped.
   const [items, setItems] = useState(() =>
     (existing?.exercises ?? []).map((x) => ({
@@ -64,53 +65,53 @@ function RoutineForm({ existing }: { existing: Routine | null }) {
     return [{ exerciseId: x.exerciseId, sets, repMin, repMax, ...more }];
   });
   const missing = !name.trim()
-    ? 'Give the routine a name.'
+    ? t('Give the routine a name.')
     : items.length === 0
-      ? 'Add at least one exercise.'
+      ? t('Add at least one exercise.')
       : exercises.length !== items.length
-        ? 'Fix the fields shown in red.'
+        ? t('Fix the fields shown in red.')
         : exercises.some((x) => x.repMin > x.repMax)
-          ? 'Reps min can’t be higher than reps max.'
+          ? t('Reps min can’t be higher than reps max.')
           : null;
 
   return (
     <Screen>
-      <Field label="Routine name" maxLength={100} value={name} onChangeText={setName} placeholder="Upper A, Legs, Full body…" />
+      <Field label={t('Routine name')} maxLength={100} value={name} onChangeText={setName} placeholder={t('Upper A, Legs, Full body…')} />
       {items.map((x, i) => {
-        const name = exerciseById(x.exerciseId)?.name ?? x.exerciseId;
+        const name = nameOfExercise(x.exerciseId);
         const side = pairableWith(items, i);
         const above = Boolean(items[i - 1]?.superset);
         return (
           <Card key={x.exerciseId}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Body style={{ flex: 1, fontWeight: '600' }}>{name}</Body>
-              <TextAction label={`Remove ${name}`} text="Remove" onPress={() => setItems(removeExercise(items, i))} />
+              <TextAction label={t('Remove {name}', { name })} text={t('Remove')} onPress={() => setItems(removeExercise(items, i))} />
             </Row>
             <Row style={{ alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>
-                <NumberField label="Sets" rules={LIMITS.routineSets} value={x.sets} onChangeText={(v) => update(i, 'sets', v)} />
+                <NumberField label={t('Sets')} rules={LIMITS.routineSets} value={x.sets} onChangeText={(v) => update(i, 'sets', v)} />
               </View>
               <View style={{ flex: 1 }}>
-                <NumberField label="Reps min" rules={LIMITS.routineReps} value={x.repMin} onChangeText={(v) => update(i, 'repMin', v)} />
+                <NumberField label={t('Reps min')} rules={LIMITS.routineReps} value={x.repMin} onChangeText={(v) => update(i, 'repMin', v)} />
               </View>
               <View style={{ flex: 1 }}>
-                <NumberField label="Reps max" rules={LIMITS.routineReps} value={x.repMax} onChangeText={(v) => update(i, 'repMax', v)} />
+                <NumberField label={t('Reps max')} rules={LIMITS.routineReps} value={x.repMax} onChangeText={(v) => update(i, 'repMax', v)} />
               </View>
             </Row>
-            <NumberField label="Rest in seconds" rules={LIMITS.restSeconds} value={x.rest} placeholder="120" onChangeText={(v) => update(i, 'rest', v)} />
+            <NumberField label={t('Rest in seconds')} rules={LIMITS.restSeconds} value={x.rest} placeholder="120" onChangeText={(v) => update(i, 'rest', v)} />
             <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-              <Chip label="Drop set last" selected={Boolean(x.dropSet)} onPress={() => setItems(items.map((y, j) => (j === i ? { ...y, dropSet: !y.dropSet } : y)))} />
+              <Chip label={t('Drop set last')} selected={Boolean(x.dropSet)} onPress={() => setItems(items.map((y, j) => (j === i ? { ...y, dropSet: !y.dropSet } : y)))} />
               {x.superset ? (
-                <Chip label="Superset with next" selected onPress={() => setItems(splitSuperset(items, i))} />
+                <Chip label={t('Superset with next')} selected onPress={() => setItems(splitSuperset(items, i))} />
               ) : above ? (
-                <Chip label="Superset with above" selected onPress={() => setItems(splitSuperset(items, i))} />
+                <Chip label={t('Superset with above')} selected onPress={() => setItems(splitSuperset(items, i))} />
               ) : side ? (
-                <Chip label={side === 'next' ? 'Superset with next' : 'Superset with above'} selected={false} onPress={() => setItems(pairExercise(items, i))} />
+                <Chip label={side === 'next' ? t('Superset with next') : t('Superset with above')} selected={false} onPress={() => setItems(pairExercise(items, i))} />
               ) : null}
             </Row>
             <Row style={{ gap: 20 }}>
-              <TextAction label={`Move ${name} up`} text="Move up" disabled={moveExercise(items, i, -1) === items} onPress={() => setItems(moveExercise(items, i, -1))} />
-              <TextAction label={`Move ${name} down`} text="Move down" disabled={moveExercise(items, i, 1) === items} onPress={() => setItems(moveExercise(items, i, 1))} />
+              <TextAction label={t('Move {name} up', { name })} text={t('Move up')} disabled={moveExercise(items, i, -1) === items} onPress={() => setItems(moveExercise(items, i, -1))} />
+              <TextAction label={t('Move {name} down', { name })} text={t('Move down')} disabled={moveExercise(items, i, 1) === items} onPress={() => setItems(moveExercise(items, i, 1))} />
             </Row>
           </Card>
         );
@@ -119,32 +120,32 @@ function RoutineForm({ existing }: { existing: Routine | null }) {
         <ExercisePicker
           onCancel={() => setPicking(false)}
           onPick={(e) => {
-            if (items.some((x) => x.exerciseId === e.id)) notify('Already in this routine.', 'info');
+            if (items.some((x) => x.exerciseId === e.id)) notify(t('Already in this routine.'), 'info');
             else setItems([...items, { exerciseId: e.id, sets: '3', repMin: '6', repMax: '10', rest: '', superset: undefined, dropSet: undefined }]);
             setPicking(false);
           }}
         />
       ) : items.length >= 20 ? (
-        <Body muted>A routine holds 20 exercises at most.</Body>
+        <Body muted>{t('A routine holds 20 exercises at most.')}</Body>
       ) : (
-        <Button label="Add exercise" kind="secondary" onPress={() => setPicking(true)} />
+        <Button label={t('Add exercise')} kind="secondary" onPress={() => setPicking(true)} />
       )}
       {missing ? <Body muted>{missing}</Body> : null}
       <Button
-        label="Save routine"
+        label={t('Save routine')}
         disabled={missing !== null}
         onPress={async () => {
-          await save({ type: 'routine', payload: { routineId: existing?.routineId ?? randomUUID(), name: name.trim(), exercises } });
-          notify('Saved');
+          await save({ type: 'routine', payload: { routineId: existing?.routineId ?? randomUUID(), name: existing && name.trim() === routineName(existing.name) ? existing.name : name.trim(), exercises } });
+          notify(t('Saved'));
           router.back();
         }}
       />
       {existing ? (
         <Button
-          label="Delete routine"
+          label={t('Delete routine')}
           kind="danger"
           onPress={async () => {
-            if (!(await confirm('Delete routine?', `“${existing.name}” will be removed. Past workouts stay.`, 'Delete'))) return;
+            if (!(await confirm(t('Delete routine?'), t('“{name}” will be removed. Past workouts stay.', { name: routineName(existing.name) }), t('Delete')))) return;
             await save({ type: 'routine_delete', payload: { routineId: existing.routineId } });
             router.back();
           }}

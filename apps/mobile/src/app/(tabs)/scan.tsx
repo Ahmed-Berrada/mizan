@@ -11,6 +11,7 @@ import { notify } from '@/lib/notify';
 import { useWatch } from '@/lib/useCare';
 import { record } from '@/lib/record';
 import { radius, space, usePalette } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 const BARCODE = /^\d{8,14}$/;
 
@@ -19,7 +20,7 @@ export default function Scan() {
   const [permission, requestPermission] = useCameraPermissions();
   const [active, setActive] = useState(true);
   const { unread } = useWatch();
-  const myProducts = unread.length > 0 ? `My products (${unread.length})` : 'My products';
+  const myProducts = unread.length > 0 ? t('My products ({n})', { n: unread.length }) : t('My products');
   const lastCode = useRef<{ code: string; at: number } | null>(null);
 
   // The camera only runs while this tab is visible.
@@ -42,7 +43,7 @@ export default function Scan() {
     try {
       await record({ type: 'scan', payload: { code: data, source: 'camera' } });
     } catch {
-      notify('Couldn’t save this scan in your history.', 'error');
+      notify(t('Couldn’t save this scan in your history.'), 'error');
     }
     router.push({ pathname: '/product/[code]', params: { code: data } });
   }, []);
@@ -54,19 +55,19 @@ export default function Scan() {
   if (!web && !permission?.granted) {
     return (
       <Screen>
-        <Title>Scan</Title>
-        <Body muted>Milon needs the camera to read barcodes. Nothing is recorded except the barcode.</Body>
+        <Title>{t('Scan')}</Title>
+        <Body muted>{t('Milon needs the camera to read barcodes. Nothing is recorded except the barcode.')}</Body>
         {permission?.canAskAgain ? (
-          <Button label="Allow camera" onPress={requestPermission} />
+          <Button label={t('Allow camera')} onPress={requestPermission} />
         ) : (
           <>
-            <Body>Camera access was refused. Allow it for Milon in the system settings.</Body>
-            <Button label="Open settings" onPress={() => Linking.openSettings()} />
+            <Body>{t('Camera access was refused. Allow it for Milon in the system settings.')}</Body>
+            <Button label={t('Open settings')} onPress={() => Linking.openSettings()} />
           </>
         )}
-        <Button label="Search instead" kind="secondary" onPress={() => router.push('/search')} />
+        <Button label={t('Search instead')} kind="secondary" onPress={() => router.push('/search')} />
         <Button label={myProducts} kind="secondary" onPress={() => router.push('/care')} />
-        <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
+        <Button label={t('Scan history')} kind="secondary" onPress={() => router.push('/history')} />
       </Screen>
     );
   }
@@ -78,15 +79,15 @@ export default function Scan() {
       ) : null}
       <View style={styles.overlay} pointerEvents="box-none">
         <View style={styles.frame} />
-        <Text style={styles.hint}>Point at a barcode</Text>
+        <Text style={styles.hint}>{t('Point at a barcode')}</Text>
         <View style={[styles.bottom, { backgroundColor: p.card }]}>
-          <Button label="Search or type a code" kind="secondary" onPress={() => router.push('/search')} />
+          <Button label={t('Search or type a code')} kind="secondary" onPress={() => router.push('/search')} />
           <Row style={{ gap: space.sm, marginTop: space.sm }}>
             <View style={{ flex: 1 }}>
               <Button label={myProducts} kind="secondary" onPress={() => router.push('/care')} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
+              <Button label={t('Scan history')} kind="secondary" onPress={() => router.push('/history')} />
             </View>
           </Row>
         </View>

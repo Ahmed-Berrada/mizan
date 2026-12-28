@@ -5,6 +5,7 @@ import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useTween } from '@/lib/motion';
 import { chartFont, usePalette } from '@/lib/theme';
+import { locale, t } from '@/lib/i18n';
 
 export const duration = (minutes: number) => `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
 
@@ -29,7 +30,7 @@ export function SleepChart({ week }: { week: SleepWeek }) {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={week.nights.map((n) => `${new Date(`${n.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long' })}: ${n.night ? duration(n.night.minutes) : 'no data'}`).join(', ')}
+      accessibilityLabel={week.nights.map((n) => `${new Date(`${n.date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long' })}: ${n.night ? duration(n.night.minutes) : t('no data')}`).join(', ')}
       style={{ height }}
     >
       {width > 0 ? (
@@ -51,7 +52,7 @@ export function SleepChart({ week }: { week: SleepWeek }) {
                 <Rect key={`bar-${n.date}`} x={centre - 5} y={top} width={10} height={Math.max((y(night.wake) - top) * grown, 1)} rx={5} fill={i === week.nights.length - 1 ? p.accent : p.muscle[2]} />
               ) : null,
               <SvgText key={`day-${n.date}`} x={centre} y={height - 22} fontSize={12} fontFamily={chartFont} fill={p.muted} textAnchor="middle">
-                {new Date(`${n.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
+                {new Date(`${n.date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'narrow' })}
               </SvgText>,
               <SvgText key={`length-${n.date}`} x={centre} y={height - 5} fontSize={12} fontFamily={chartFont} fill={night ? p.text : p.muted} textAnchor="middle">
                 {night ? `${Math.floor(night.minutes / 60)}:${String(night.minutes % 60).padStart(2, '0')}` : '–'}

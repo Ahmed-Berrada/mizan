@@ -12,6 +12,8 @@ import { record } from './record';
 export function useEvents(types: EventType[]) {
   const query = useQuery({
     queryKey: ['events', ...types],
+    // The events are on the phone: without this, nothing would be reread while offline.
+    networkMode: 'always',
     queryFn: async () => (await eventsOfType(types, undefined, 50_000)) as unknown as MizanEvent[],
   });
   const { refetch, isError } = query;
@@ -30,8 +32,8 @@ export function useEvents(types: EventType[]) {
 export function useRecord() {
   const queryClient = useQueryClient();
   return useCallback(
-    async (event: Parameters<typeof record>[0]) => {
-      const saved = await record(event);
+    async (event: Parameters<typeof record>[0], at?: Date) => {
+      const saved = await record(event, at);
       Promise.resolve(exportToHealth(saved)).catch(() => notify('Saved, but not written to the health app.', 'info'));
       await queryClient.invalidateQueries({ queryKey: ['events'] });
       return saved;

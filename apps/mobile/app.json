@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mizan",
+    "name": "Toji",
     "slug": "mizan",
     "scheme": "mizan",
     "version": "1.0.2",
@@ -18,7 +18,7 @@
     "android": {
       "package": "com.ahmedberrada.mizan",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#05080D",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -46,7 +46,7 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/favicon.png",
-      "name": "Mizan",
+      "name": "Toji",
       "lang": "en"
     },
     "plugins": [
@@ -60,7 +60,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Mizan uses the camera to scan product barcodes.",
+          "cameraPermission": "Toji uses the camera to scan product barcodes.",
           "recordAudioAndroid": false
         }
       ],
@@ -70,8 +70,8 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Mizan reads your weight, steps, active energy and sleep to adjust your calorie targets and show your habits.",
-          "NSHealthUpdateUsageDescription": "Mizan can save your weigh-ins and logged meals to Apple Health.",
+          "NSHealthShareUsageDescription": "Toji reads your weight, steps, active energy and sleep to adjust your calorie targets and show your habits.",
+          "NSHealthUpdateUsageDescription": "Toji can save your weigh-ins and logged meals to Apple Health.",
           "background": false
         }
       ],
@@ -86,7 +86,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Mizan uses Face ID to lock your health data."
+          "faceIDPermission": "Toji uses Face ID to lock your health data."
         }
       ],
       "./plugins/withReleaseSigning"

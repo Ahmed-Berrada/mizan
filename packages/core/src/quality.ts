@@ -9,6 +9,7 @@ export type QualityIssueCode =
   | 'missing_macros'
   | 'energy_mismatch'
   | 'energy_looks_like_kj'
+  | 'alcohol_unknown'
   | 'energy_over_max'
   | 'macros_over_100g'
   | 'sugars_over_carbs'
@@ -102,6 +103,20 @@ export function expectedKcal(n: Per100g): number | null {
   );
 }
 
+/** % by volume → grams. The source mixes both: Open Food Facts gives % vol, USDA and CIQUAL grams. */
+const ETHANOL_DENSITY = 0.789;
+
+const NON_ALCOHOLIC = /non-alcoholic|alcohol-free|without-alcohol|sans-alcool/;
+const ALCOHOLIC =
+  /(^|-)(alcoholic|beers?|bieres?|ales?|lagers?|stouts?|ipa|wines?|vins?|champagnes?|prosecco|cava|ciders?|cidres?|spirits?|liquors?|liqueurs?|eaux-de-vie|vodkas?|gins?|rums?|whisk(y|ey|ies|eys)|bourbons?|cognacs?|armagnacs?|brand(y|ies)|tequilas?|mezcals?|vermouths?|pastis|sake|grappa|calvados)(-|$)/;
+const ALCOHOL_FLAVOURED = /vinegar|ginger-beer|root-beer|sauce|chocolate|bonbon|cand(y|ies)|-in-|mustard|vin-?aigre|ice-cream|cake/;
+
+/** true/false when the categories settle it, null when they say nothing. */
+function isAlcoholicDrink(categories: string[]): boolean | null {
+  if (categories.some((c) => NON_ALCOHOLIC.test(c))) return false;
+  return categories.some((c) => ALCOHOLIC.test(c) && !ALCOHOL_FLAVOURED.test(c)) ? true : null;
+}
+
 const issue = (code: QualityIssueCode, severity: Severity, message: string): QualityIssue => ({
   code,
   severity,
@@ -109,7 +124,7 @@ const issue = (code: QualityIssueCode, severity: Severity, message: string): Qua
 });
 
 export function checkProduct(
-  product: Pick<Product, 'per100g' | 'qualityErrors' | 'consensus' | 'corrected'>,
+  product: Pick<Product, 'per100g' | 'qualityErrors' | 'consensus' | 'corrected'> & Partial<Pick<Product, 'category' | 'categories'>>,
   stats?: CategoryStats,
 ): QualityReport {
   const n = product.per100g;
@@ -127,22 +142,36 @@ export function checkProduct(
 
   const expected = expectedKcal(n);
   if (n.kcal !== null && expected !== null) {
-    const off = Math.abs(n.kcal - expected);
-    const looksLikeKj = n.kcal > 60 && Math.abs(n.kcal - KJ_PER_KCAL * expected) < 0.05 * n.kcal;
-    if (looksLikeKj) {
-      kcal = Math.round((n.kcal / KJ_PER_KCAL) * 10) / 10;
+    const given = n.kcal;
+    const alcohol = n.alcohol ?? 0;
+    // Alcohol may be in grams or in % by volume: any energy between the two readings is fine.
+    const lowest = expected - 7 * alcohol * (1 - ETHANOL_DENSITY);
+    const off = given > expected ? given - expected : Math.max(0, lowest - given);
+    const mismatch = off > Math.max(40, 0.2 * given);
+    const looksLikeKj = given > 60 && [expected, lowest].some((e) => Math.abs(given - KJ_PER_KCAL * e) < 0.05 * given);
+
+    // Missing alcohol (7 kcal/g, 79 g at most) can look exactly like kJ typed as kcal.
+    const alcoholic = isAlcoholicDrink([product.category ?? '', ...(product.categories ?? [])]);
+    const fewMacros = (n.protein ?? 0) + (n.carbs ?? 0) + (n.fat ?? 0) < 10;
+    const alcoholMissing = alcoholic ? alcohol === 0 : alcoholic === null && n.alcohol === null && fewMacros;
+    const alcoholCouldExplain = alcoholMissing && given > expected && given - expected <= 7 * 79;
+
+    if (alcoholic && alcoholCouldExplain && (mismatch || looksLikeKj)) {
+      issues.push(issue('alcohol_unknown', 'minor', "Alcohol content is missing, so the energy can't be checked."));
+    } else if (looksLikeKj && !alcoholCouldExplain) {
+      kcal = Math.round((given / KJ_PER_KCAL) * 10) / 10;
       kcalCorrected = true;
       issues.push(
         issue('energy_looks_like_kj', 'minor', `Energy looks like kJ entered as kcal; using ${kcal} kcal.`),
       );
-    } else if (n.kcal > 20 && n.protein === 0 && n.carbs === 0 && n.fat === 0) {
+    } else if (n.kcal > 20 && alcohol === 0 && n.protein === 0 && n.carbs === 0 && n.fat === 0) {
       issues.push(issue('energy_without_macros', 'major', 'Energy is given but all macros are zero.'));
-    } else if (off > Math.max(40, 0.2 * n.kcal)) {
+    } else if (mismatch) {
       issues.push(
         issue(
           'energy_mismatch',
           'major',
-          `Energy (${n.kcal} kcal) doesn't match the macros (≈${Math.round(expected)} kcal).`,
+          `Energy (${n.kcal} kcal) doesn't match the macros (≈${Math.round(expected)} kcal).${alcoholCouldExplain ? ' Missing alcohol could explain it.' : ''}`,
         ),
       );
     }

@@ -179,7 +179,10 @@ class BadPackError(Exception):
     """The file isn't a usable food pack."""
 
 
-def check_pack(path: Path) -> int:
+FOOD_TABLES = ("category_stats", "product_consensus")
+
+
+def check_pack(path: Path, tables: tuple[str, ...] = FOOD_TABLES) -> int:
     """Check that the server can use this pack. Returns its product count, also saved in `meta`."""
     try:
         with contextlib.closing(sqlite3.connect(path)) as db, db:
@@ -189,7 +192,7 @@ def check_pack(path: Path) -> int:
             count = db.execute("SELECT count(*) FROM products").fetchone()[0]
             if count == 0:
                 raise BadPackError(f"{path}: no products")
-            for table in ("category_stats", "product_consensus"):
+            for table in tables:
                 db.execute(f"SELECT 1 FROM {table} LIMIT 1")
             name = db.execute("SELECT name FROM products LIMIT 1").fetchone()[0]
             word = max(
@@ -204,9 +207,15 @@ def check_pack(path: Path) -> int:
         raise BadPackError(f"{path}: {error}") from error
 
 
-def publish(draft: Path, out: Path, *, allow_smaller: bool = False) -> int:
+def publish(
+    draft: Path,
+    out: Path,
+    *,
+    allow_smaller: bool = False,
+    tables: tuple[str, ...] = FOOD_TABLES,
+) -> int:
     """Check a finished draft and put it in place of the current pack in one step."""
-    count = check_pack(draft)
+    count = check_pack(draft, tables)
     if out.exists() and not allow_smaller:
         try:
             with contextlib.closing(sqlite3.connect(out)) as db:

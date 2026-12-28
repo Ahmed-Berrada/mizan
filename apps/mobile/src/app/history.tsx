@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
 import { ProductRow } from '@/components/ProductRow';
-import { Body, Screen, Title } from '@/components/ui';
+import { Body, Button, Screen } from '@/components/ui';
 import { cachedProducts, eventsOfType } from '@/lib/localdb';
 
 interface ScanPayload {
@@ -14,7 +14,7 @@ const time = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export default function History() {
-  const { data, refetch } = useQuery({
+  const { data, refetch, isError, isPending } = useQuery({
     queryKey: ['history'],
     queryFn: async () => {
       const scans = await eventsOfType(['scan'], undefined, 200);
@@ -31,7 +31,13 @@ export default function History() {
 
   return (
     <Screen>
-      <Title>History</Title>
+      {isError ? (
+        <>
+          <Body muted>Couldn’t read the history on this phone.</Body>
+          <Button label="Retry" kind="secondary" onPress={() => refetch()} />
+        </>
+      ) : null}
+      {isPending ? <Body muted>Loading…</Body> : null}
       {data && data.length === 0 ? <Body muted>Nothing scanned yet.</Body> : null}
       {data?.map(({ scan, product }) => {
         const code = (scan.payload as ScanPayload).code;

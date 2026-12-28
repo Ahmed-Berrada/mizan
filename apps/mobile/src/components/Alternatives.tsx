@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 
+import { Chip } from './Chips';
 import { ProductRow } from './ProductRow';
-import { Body, Card, Section } from './ui';
+import { Body, Button, Card, Section } from './ui';
 import { useApi } from '@/lib/connection';
+import { notify } from '@/lib/notify';
 import { useRecord } from '@/lib/useEvents';
-import { space, usePalette } from '@/lib/theme';
+import { space } from '@/lib/theme';
 
 const STORES = ['lidl', 'aldi', 'carrefour', 'auchan', 'leclerc', 'systeme-u', 'intermarche', 'monoprix', 'casino', 'picard'];
 const STORE_NAME: Record<string, string> = { 'systeme-u': 'U', intermarche: 'Intermarché' };
@@ -15,10 +17,9 @@ const storeName = (s: string) => STORE_NAME[s] ?? s.charAt(0).toUpperCase() + s.
 /** Healthier products from the same category, optionally at one store. */
 export function Alternatives({ code, stores }: { code: string; stores: string[] }) {
   const api = useApi();
-  const p = usePalette();
   const [store, setStore] = useState<string | undefined>(undefined);
   const save = useRecord();
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['alternatives', code, store],
     queryFn: () => api.alternatives(code, store),
   });
@@ -28,29 +29,18 @@ export function Alternatives({ code, stores }: { code: string; stores: string[] 
   return (
     <Section title="Better alternatives">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-        {[undefined, ...chips].map((s) => {
-          const selected = s === store;
-          return (
-            <Pressable
-              key={s ?? 'all'}
-              onPress={() => setStore(s)}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: 999,
-                borderWidth: 1,
-                borderColor: selected ? p.accent : p.border,
-                backgroundColor: selected ? p.accent : 'transparent',
-              }}
-            >
-              <Text style={{ color: selected ? p.accentText : p.text, fontWeight: '600' }}>{s ? storeName(s) : 'Anywhere'}</Text>
-            </Pressable>
-          );
-        })}
+        {[undefined, ...chips].map((s) => (
+          <Chip key={s ?? 'all'} label={s ? storeName(s) : 'Anywhere'} selected={s === store} onPress={() => setStore(s)} />
+        ))}
       </ScrollView>
       <Card>
         {isLoading ? <Body muted>Looking…</Body> : null}
-        {error ? <Body muted>Alternatives need the server.</Body> : null}
+        {error ? (
+          <>
+            <Body muted>Alternatives need the server.</Body>
+            <Button label="Retry" kind="secondary" onPress={() => refetch()} />
+          </>
+        ) : null}
         {data && data.alternatives.length === 0 ? (
           <Body muted>Nothing clearly better{store ? ` at ${storeName(store)}` : ''} with reliable data.</Body>
         ) : null}
@@ -60,7 +50,11 @@ export function Alternatives({ code, stores }: { code: string; stores: string[] 
             product={a.product}
             health={a.health}
             detail={a.reasons.slice(1, 4).join(', ')}
-            onOpen={() => void save({ type: 'alternative_opened', payload: { from: code, to: a.product.code, store: store ?? null } })}
+            onOpen={() =>
+              void save({ type: 'alternative_opened', payload: { from: code, to: a.product.code, store: store ?? null } }).catch(() =>
+                notify('Couldn’t save this choice.', 'error'),
+              )
+            }
           />
         ))}
       </Card>

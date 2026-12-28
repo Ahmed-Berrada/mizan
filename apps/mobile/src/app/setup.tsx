@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { Body, Button, Card, Field, Screen, Title } from '@/components/ui';
@@ -7,6 +7,8 @@ import { ApiError, createApi, normalizeServerUrl, type Status } from '@/lib/api'
 import { useConnection } from '@/lib/connection';
 
 const MIN_PASSPHRASE = 12;
+/** The web app is served by the server itself: its address is already known. */
+const OWN_SERVER = Platform.OS === 'web' ? window.location.origin : '';
 
 function explain(error: unknown): string {
   if (error instanceof ApiError) {
@@ -23,11 +25,11 @@ function explain(error: unknown): string {
 /** Connect the phone to the home server: create the vault if needed, then pair this device. */
 export default function Setup() {
   const { connect } = useConnection();
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(OWN_SERVER);
   const [status, setStatus] = useState<Status | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [name, setName] = useState(Platform.OS === 'ios' ? 'iPhone' : 'Android');
+  const [name, setName] = useState(Platform.OS === 'android' ? 'Android' : 'iPhone');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,6 +47,11 @@ export default function Setup() {
 
   const check = () => run(async () => setStatus(await createApi({ serverUrl: url }).status()));
 
+  useEffect(() => {
+    if (!OWN_SERVER) return;
+    createApi({ serverUrl: OWN_SERVER }).status().then(setStatus, (e: unknown) => setError(explain(e)));
+  }, []);
+
   const pair = () =>
     run(async () => {
       if (!status) return;
@@ -52,6 +59,8 @@ export default function Setup() {
       if (!status.initialized) {
         if (passphrase.length < MIN_PASSPHRASE) throw new Error('short');
         await api.init(passphrase);
+        // The vault exists now: a retry after a failed pairing must not create it again.
+        setStatus({ ...status, initialized: true });
       }
       const { token } = await api.pair(passphrase, name.trim() || 'phone');
       await connect({ serverUrl: normalizeServerUrl(url), token });
@@ -97,6 +106,8 @@ export default function Setup() {
           {creating ? (
             <Body muted>Keep it in your password manager. If it’s lost, your data can’t be recovered.</Body>
           ) : null}
+          {passphrase.length > 0 && passphrase.length < MIN_PASSPHRASE ? <Body muted>At least {MIN_PASSPHRASE} characters.</Body> : null}
+          {creating && confirm.length > 0 && confirm !== passphrase ? <Body muted>The two passphrases don’t match.</Body> : null}
           <Field label="This device" value={name} onChangeText={setName} />
           <Button label={creating ? 'Create vault and pair' : 'Pair this phone'} onPress={pair} busy={busy} disabled={!canPair} />
         </Card>

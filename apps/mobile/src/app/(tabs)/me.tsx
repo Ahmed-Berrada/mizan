@@ -1,10 +1,14 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, Switch } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Switch } from 'react-native';
 
 import { biometricsReady } from '@/components/LockGate';
 import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
+import { confirm } from '@/lib/confirm';
 import { useConnection } from '@/lib/connection';
+import { pendingCount } from '@/lib/localdb';
+import { notify } from '@/lib/notify';
 import { lockEnabled, setLockEnabled } from '@/lib/settings';
 
 const SYNC_TEXT = {
@@ -23,25 +27,31 @@ export default function Me() {
     void biometricsReady().then(setCanLock);
   }, []);
 
-  const unpair = () =>
-    Alert.alert('Unpair this phone?', 'Unsynced events on this phone will be lost. Data on the server stays.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Unpair',
-        style: 'destructive',
-        onPress: async () => {
-          await disconnect();
-          router.replace('/setup');
-        },
-      },
-    ]);
+  // Counted here too, so an event recorded since the last sync isn't reported as synced.
+  const waiting = useQuery({ queryKey: ['events', 'pending'], queryFn: pendingCount });
+  const { refetch } = waiting;
+  useFocusEffect(
+    useCallback(() => {
+      void refetch();
+    }, [refetch]),
+  );
+  useEffect(() => {
+    void refetch();
+  }, [refetch, lastSync]);
+  const unsynced = waiting.data ?? pending;
+
+  const unpair = async () => {
+    if (!(await confirm('Unpair this phone?', 'Unsynced events on this phone will be lost. Data on the server stays.', 'Unpair'))) return;
+    await disconnect();
+    router.replace('/setup');
+  };
 
   return (
     <Screen>
       <Title>Me</Title>
       <Section title="Sync">
         <Card>
-          <Body>{pending === 0 ? 'Everything is synced.' : `${pending} change${pending > 1 ? 's' : ''} waiting to sync.`}</Body>
+          <Body>{unsynced === 0 ? 'Everything is synced.' : `${unsynced} change${unsynced > 1 ? 's' : ''} waiting to sync.`}</Body>
           {lastSync ? (
             <Body muted>
               {lastSync.ok
@@ -52,7 +62,7 @@ export default function Me() {
           {lastSync && !lastSync.ok && lastSync.reason === 'locked' ? (
             <Button label="Unlock server" onPress={() => router.push('/unlock')} />
           ) : null}
-          <Button label="Sync now" kind="secondary" onPress={() => void sync()} />
+          <Button label="Sync now" kind="secondary" onPress={sync} />
         </Card>
       </Section>
       <Section title="Security">
@@ -60,11 +70,15 @@ export default function Me() {
           <Row style={{ justifyContent: 'space-between' }}>
             <Body style={{ flex: 1 }}>Lock with Face ID / fingerprint</Body>
             <Switch
+              accessibilityLabel="Lock with Face ID / fingerprint"
               value={lock}
               disabled={!canLock}
               onValueChange={(v) => {
                 setLock(v);
-                void setLockEnabled(v);
+                setLockEnabled(v).catch(() => {
+                  setLock(!v);
+                  notify('Couldn’t change the lock setting.', 'error');
+                });
               }}
             />
           </Row>

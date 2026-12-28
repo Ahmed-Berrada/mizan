@@ -1,7 +1,7 @@
 # Bulk mode, animated training and body care
 
 - Date: 2026-12-28
-- Status: **proposed**, waiting for one explicit yes
+- Status: **accepted** 2026-12-28
 - Personal figures (height, weight, target) stay out of this public repo: they live in the vault.
 
 ## Need
@@ -22,11 +22,13 @@ Paid data, paid animations, paid Apple account. Calories "earned" by exercise, s
 ## Design
 Principles taken from Hevy (set table, previous values, tick) and Yazio (what is left today, meals with a plus), none of their assets.
 - One dominant element per screen, white space instead of cards, thin rules, no emoji, no balance.
-- One blue for actions and for muscles. Green only means done. Light and dark.
+- One ice blue for actions and for muscles. Green only means done. Light and dark.
 - Four tabs: Today, Scan, Train, Progress. Settings behind the profile.
-- French and English, following the phone, French by default on mine.
-- Name: **Gojo**, for everything visible. No manga character, image or logo: the repo is public.
-- One look to pick among three proposals (Infini, Affiche, Planche); each has a light and a dark theme.
+- English first, French in its own slice so the app is never half translated.
+- Name: **Toji**, for everything visible. No manga character, image or logo: the repo is public.
+- Look: the body is the screen (proposal Planche), thin lines tie each number to the part of the body it changes, in black and ice blue (proposal Infini). Dark by default, light available.
+- Logo: our own mark, about strength and growth.
+- The man moves: each exercise is a loop, and the standing body breathes.
 - Every main action takes one tap. A set is confirmed with its values already filled in.
 - Motion explains a change of state, lasts 150 to 400 ms, and stops when the phone asks for reduced motion. Package names, vault format and paths don't change, so no data moves.
 
@@ -101,7 +103,7 @@ So two scans out of three will need a photo or pasted text at first. The iPhone'
 ## Slices
 | | Slice | Visible result | Accepted when | Needs | Likely files | Model |
 |---|---|---|---|---|---|---|
-| [ ] | 1. Bulk day | New look and name on Today, with calories and protein left | target follows the rules table in tests; the old vault opens unchanged | – | core `weight.ts`, `nutrition.ts`; mobile theme, tabs, `journal.tsx` | opus |
+| [ ] | 1. Bulk day | New look, name and logo, Today with calories and protein left, breathing body, first four animated exercises | target follows the rules table in tests; the old vault opens unchanged | – | core `weight.ts`, `nutrition.ts`; mobile theme, tabs, `journal.tsx` | opus |
 | [ ] | 2. Movements | Anatomical man in shorts, first 40 exercises, body map; doubtful photos removed | each movement checked by eye in both poses; a test proves knees and elbows only bend the human way; every exercise has muscles | 1 | `figures/` (Python, Blender engine); core `movements.ts`; mobile `Figure.tsx`, `BodyMap.tsx` | opus |
 | [ ] | 3. Live session | Sets with previous values, timer, superset, drop set, upper/lower programme, question at the end | superset and drop set within their tap limits; the three end choices tested, also offline; nothing lost when the app closes | 2 | core `training.ts`; mobile `workout/`, `routine/`, `train.tsx` | sonnet |
 | [ ] | 4. Cosmetic scan | Scan a shampoo, get its sheet | banned, disruptor, limited and unknown cases tested on real lists | 1 | pipeline `beauty.py`, `substances.py`; core `cosmetics.ts`; server `beauty.ts` | opus |
@@ -110,6 +112,7 @@ So two scans out of three will need a photo or pasted text at first. The iPhone'
 | [ ] | 7. Progress | Weight band, waist, strength, sleep, weekly check-in | every rule of the bulk table has a test | 1, 6 | mobile `progress.tsx`; core `weight.ts` | sonnet |
 | [ ] | 8. Watch | Alerts when an official list changes, studies for information | replayed on two saved versions of a list | 5 | server `watch.ts` | opus |
 | [ ] | 9. More movements | About 120 exercises with variants, then on request | same as slice 2 | 2 | core `movements.ts` | sonnet |
+| [ ] | 11. French | The whole app in French or English, following the phone | no text left outside the two languages | 1 to 3 | mobile `i18n.ts` and every screen | sonnet |
 | [ ] | 10. Food shortcuts | Copy a food, a meal or a day | copies are independent of the original | 1 | mobile `journal.tsx` | sonnet |
 
 Each slice is tested end to end, reviewed once, then deployed on the home server after a copy of the vault.

@@ -52,3 +52,26 @@ export function recipeAsFood(recipe: Recipe): LoggedFood {
     score: null,
   };
 }
+
+/**
+ * Why a recipe can't be saved as it is, ready to display, or null when it's fine. Checks what
+ * would make its food impossible to log: an unrealistic cooked weight or too large a serving.
+ */
+export function recipeProblem(recipe: Recipe): string | null {
+  if (recipe.ingredients.length === 0) return 'Add at least one ingredient.';
+  const raw = recipe.ingredients.reduce((s, i) => s + i.grams, 0);
+  const weight = recipeWeight(recipe);
+  if (!(weight > 0)) return 'Enter a cooked weight above 0 g, or leave it empty.';
+  const total = `${Math.round(raw).toLocaleString('en-US')} g of ingredients`;
+  if (weight < raw * 0.1) return `The cooked weight is too low for ${total}.`;
+  if (weight > raw * 10) return `The cooked weight is too high for ${total}.`;
+  const { per100g } = recipeAsFood(recipe);
+  if (per100g.kcal > 1000) return `This makes ${Math.round(per100g.kcal).toLocaleString('en-US')} kcal per 100 g, more than pure fat: check the cooked weight.`;
+  if ((per100g.protein ?? 0) + (per100g.carbs ?? 0) + (per100g.fat ?? 0) > 105) {
+    return 'The dish would weigh less than its protein, carbs and fat: check the cooked weight.';
+  }
+  const serving = servingGrams(recipe);
+  if (serving > 5000) return `One serving is ${serving.toLocaleString('en-US')} g; the limit is 5,000 g. Add servings.`;
+  if (serving < 1) return 'One serving is under 1 g. Use fewer servings.';
+  return null;
+}

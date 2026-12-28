@@ -1,5 +1,5 @@
 import additivesTable from './data/additives.json';
-import type { Product } from './product';
+import type { Per100g, Product } from './product';
 import { checkProduct, type CategoryStats, type Confidence, type QualityReport } from './quality';
 
 /** Health score: see docs/SCORING.md. Same for everyone, every point explained. */
@@ -38,9 +38,23 @@ export interface ScorePart {
 
 export type ScoreLabel = 'excellent' | 'good' | 'poor' | 'bad';
 
+export interface StaleScore {
+  /** Corrected nutrients that the Nutri-Score depends on. */
+  nutrients: (keyof Per100g)[];
+  /** Ready to display. */
+  reason: string;
+}
+
 export interface HealthScore {
   /** 0–100, or null when there isn't enough data to judge the product. */
   score: number | null;
+  /**
+   * The score if every missing part were worth 0: what the data proves. Rankings use it, so a
+   * product never gains from being poorly documented. Same as `score` when nothing is missing.
+   */
+  guaranteed: number | null;
+  /** Set when the score rests on values I have since corrected from the label. */
+  stale: StaleScore | null;
   label: ScoreLabel | null;
   /** Parts that could not be computed; the score is rescaled over the others. */
   missing: PartKey[];
@@ -79,7 +93,16 @@ function nutritionPart(product: Product): ScorePart {
   };
 }
 
+/**
+ * An empty additive list only means "none" when the ingredients were read. Open Food Facts
+ * derives both additives and NOVA from them, so a NOVA group is the proof.
+ */
+function additivesKnown(product: Product): boolean {
+  return product.additives.length > 0 || product.nova !== null;
+}
+
 function additivesPart(product: Product): ScorePart {
+  if (!additivesKnown(product)) return { key: 'additives', max: 25, points: null, deductions: [] };
   if (product.additives.length === 0) return { key: 'additives', max: 25, points: 25, deductions: [] };
   const deductions: Deduction[] = [];
   let unknownLost = 0;
@@ -120,6 +143,29 @@ function processingPart(product: Product): ScorePart {
   };
 }
 
+/** Nutrients used by the Nutri-Score (fat counts for oils, fats and nuts). */
+const NUTRISCORE_INPUTS: Partial<Record<keyof Per100g, string>> = {
+  kcal: 'energy',
+  sugars: 'sugars',
+  fat: 'fat',
+  satFat: 'saturated fat',
+  salt: 'salt',
+  protein: 'protein',
+  fiber: 'fibre',
+  fvl: 'fruit and vegetables',
+};
+
+/**
+ * The Nutri-Score comes ready-made from the source. It isn't recomputed after a correction:
+ * the 2023 algorithm needs the food type, sweeteners and fruit share, which aren't reliable here.
+ */
+function staleScore(product: Product): StaleScore | null {
+  const nutrients = (product.corrected ?? []).filter((k) => NUTRISCORE_INPUTS[k]);
+  if (!product.nutriscore || nutrients.length === 0) return null;
+  const names = nutrients.map((k) => NUTRISCORE_INPUTS[k]).join(', ');
+  return { nutrients, reason: `You corrected ${names}: the Nutri-Score behind this score still uses the old values.` };
+}
+
 function highlights(product: Product): string[] {
   const n = product.per100g;
   const out: string[] = [];
@@ -146,10 +192,10 @@ export function healthScore(product: Product, stats?: CategoryStats): HealthScor
   const quality = checkProduct(product, stats);
   const parts = [nutritionPart(product), additivesPart(product), processingPart(product)];
   const missing = parts.filter((p) => p.points === null).map((p) => p.key);
-  const base = { parts, missing, highlights: highlights(product), quality };
+  const base = { parts, missing, highlights: highlights(product), quality, stale: staleScore(product) };
 
   // Without nutrition there is nothing meaningful to say.
-  if (missing.includes('nutrition')) return { ...base, score: null, label: null, confidence: 'low' };
+  if (missing.includes('nutrition')) return { ...base, score: null, guaranteed: null, label: null, confidence: 'low' };
 
   const available = parts.filter((p) => p.points !== null);
   const earned = available.reduce((s, p) => s + (p.points ?? 0), 0);
@@ -162,7 +208,8 @@ export function healthScore(product: Product, stats?: CategoryStats): HealthScor
     parts[0]?.deductions.push({ points: score - cap, reason: `Capped: Nutri-Score ${grade?.toUpperCase()} can't score above ${cap}` });
     score = cap;
   }
+  const guaranteed = Math.min(score, earned);
   const confidence: Confidence =
-    quality.confidence === 'low' ? 'low' : quality.confidence === 'medium' || missing.length > 0 ? 'medium' : 'high';
-  return { ...base, score, label: labelFor(score), confidence };
+    quality.confidence === 'low' || base.stale ? 'low' : quality.confidence === 'medium' || missing.length > 0 ? 'medium' : 'high';
+  return { ...base, score, guaranteed, label: labelFor(score), confidence };
 }

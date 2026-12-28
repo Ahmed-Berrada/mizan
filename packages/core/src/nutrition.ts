@@ -16,7 +16,10 @@ export interface Entry {
   meal: Meal;
   grams: number;
   food: LoggedFood;
+  /** Latest edit. */
   loggedAt: string;
+  /** First time this entry was logged: when I ate, as far as the log knows. */
+  firstLoggedAt: string;
 }
 
 export interface Targets {
@@ -34,6 +37,8 @@ export interface Day {
   totals: Totals;
   /** Explicit status from a day_status event, if any. */
   explicitStatus: DayStatus | null;
+  /** The day was explicitly marked as a fast: an empty day then really means 0 kcal. */
+  fasted?: boolean;
 }
 
 const ZERO: Totals = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
@@ -69,11 +74,13 @@ export function sumTotals(list: Totals[]): Totals {
 export function buildDays(events: MizanEvent[]): Map<string, Day> {
   const sorted = [...events].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   const entries = new Map<string, Entry>();
-  const statuses = new Map<string, DayStatus>();
+  const statuses = new Map<string, { status: DayStatus; fasted: boolean }>();
   for (const e of sorted) {
-    if (e.type === 'food_entry') entries.set(e.payload.entryId, { ...e.payload, loggedAt: e.occurredAt });
-    else if (e.type === 'food_entry_delete') entries.delete(e.payload.entryId);
-    else if (e.type === 'day_status') statuses.set(e.payload.date, e.payload.status);
+    if (e.type === 'food_entry') {
+      const firstLoggedAt = entries.get(e.payload.entryId)?.firstLoggedAt ?? e.occurredAt;
+      entries.set(e.payload.entryId, { ...e.payload, loggedAt: e.occurredAt, firstLoggedAt });
+    } else if (e.type === 'food_entry_delete') entries.delete(e.payload.entryId);
+    else if (e.type === 'day_status') statuses.set(e.payload.date, { status: e.payload.status, fasted: e.payload.fasted ?? false });
   }
   const days = new Map<string, Day>();
   for (const entry of entries.values()) {
@@ -81,13 +88,15 @@ export function buildDays(events: MizanEvent[]): Map<string, Day> {
     day.entries.push(entry);
     days.set(entry.date, day);
   }
-  for (const [date, status] of statuses) {
+  for (const date of statuses.keys()) {
     if (!days.has(date)) days.set(date, { date, entries: [], totals: ZERO, explicitStatus: null });
   }
   for (const day of days.values()) {
     day.entries.sort((a, b) => a.loggedAt.localeCompare(b.loggedAt));
     day.totals = sumTotals(day.entries.map(entryTotals));
-    day.explicitStatus = statuses.get(day.date) ?? null;
+    const marked = statuses.get(day.date);
+    day.explicitStatus = marked?.status ?? null;
+    day.fasted = marked?.fasted ?? false;
   }
   return days;
 }
@@ -105,21 +114,35 @@ export function currentTargets(events: MizanEvent[]): (Targets & { setAt: string
   return latest;
 }
 
+/** Targets in force at the end of a local day; before the first ones were set, the first ones. */
+export function targetsAsOf(events: MizanEvent[], date: string): Targets | null {
+  const list = events
+    .flatMap((e) => (e.type === 'targets' ? [{ at: Date.parse(e.occurredAt), payload: e.payload }] : []))
+    .sort((a, b) => a.at - b.at);
+  const found = list.findLast((t) => localDate(new Date(t.at)) <= date) ?? list[0];
+  if (!found) return null;
+  const { kcal, protein, carbs, fat } = found.payload;
+  return { kcal, protein, carbs, fat };
+}
+
 /**
- * Was the day fully logged? Explicit status wins. Otherwise a day is incomplete when it has
- * fewer than 2 entries, or less than half the expected intake (or under 800 kcal when no
- * estimate exists yet). Incomplete days are left out of the expenditure estimate.
+ * Was the day fully logged? Explicit status wins, except that an empty day marked complete
+ * stays incomplete unless it was a fast. Otherwise a day is incomplete when it has fewer than
+ * 2 entries, or less than half the expected intake (or under 800 kcal when nothing is expected
+ * yet). Screens should use `dayStatusFor`, which picks the expected intake the same way everywhere.
  */
 export function dayCompleteness(day: Day, expectedKcal: number | null): DayStatus {
+  if (day.explicitStatus === 'complete' && day.entries.length === 0) return day.fasted ? 'complete' : 'incomplete';
   if (day.explicitStatus) return day.explicitStatus;
   if (day.entries.length < 2) return 'incomplete';
   const floor = expectedKcal ? expectedKcal * 0.5 : 800;
   return day.totals.kcal < floor ? 'incomplete' : 'complete';
 }
 
-/** Breakfast before 10:30, lunch until 15:00, snack until 18:00, dinner after. */
+/** Snack before 4:00 (a late night), breakfast before 10:30, lunch until 15:00, snack until 18:00, dinner after. */
 export function mealForTime(date: Date): Meal {
   const minutes = date.getHours() * 60 + date.getMinutes();
+  if (minutes < 4 * 60) return 'snack';
   if (minutes < 10 * 60 + 30) return 'breakfast';
   if (minutes < 15 * 60) return 'lunch';
   if (minutes < 18 * 60) return 'snack';

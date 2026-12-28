@@ -1,5 +1,5 @@
 import type { MizanEvent } from './events';
-import { addDays, buildDays, dayCompleteness, localDate, type Targets } from './nutrition';
+import { addDays, buildDays, dayCompleteness, localDate, targetsAsOf, type DayStatus, type Targets } from './nutrition';
 
 /**
  * Weight trend and adaptive expenditure (MacroFactor-style), with personal data quality:
@@ -20,14 +20,20 @@ export interface TrendPoint {
   outlier: boolean;
 }
 
-/** One weigh-in per day: the first of the day (usually the morning one). */
+/**
+ * One weigh-in per local day. Typing it again is a correction, so the last manual one wins;
+ * manual ones win over imported ones; among imported ones, the first (usually the morning).
+ */
 export function weighIns(events: MizanEvent[]): WeighIn[] {
-  const byDay = new Map<string, { at: string; kg: number }>();
+  const byDay = new Map<string, { at: number; kg: number; manual: boolean }>();
   for (const e of events) {
     if (e.type !== 'weight') continue;
-    const date = localDate(new Date(e.occurredAt));
+    const at = Date.parse(e.occurredAt);
+    const manual = (e.payload.source ?? 'manual') === 'manual';
+    const date = localDate(new Date(at));
     const current = byDay.get(date);
-    if (!current || e.occurredAt < current.at) byDay.set(date, { at: e.occurredAt, kg: e.payload.kg });
+    const wins = !current || (manual ? !current.manual || at >= current.at : !current.manual && at < current.at);
+    if (wins) byDay.set(date, { at, kg: e.payload.kg, manual });
   }
   const list = [...byDay.entries()].map(([date, v]) => ({ date, kg: v.kg, outlier: false })).sort((a, b) => a.date.localeCompare(b.date));
   return hampel(list);
@@ -54,7 +60,13 @@ export function hampel(list: WeighIn[], half = 3, k = 3, minKg = 1): WeighIn[] {
   });
 }
 
-/** Daily exponentially smoothed trend (alpha 0.1), carried across days without a weigh-in. */
+const DAY_MS = 86_400_000;
+const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / DAY_MS);
+
+/**
+ * Exponentially smoothed trend (alpha 0.1 per elapsed day), carried across days without a
+ * weigh-in: after a gap the next weigh-in counts more, so weekly weigh-ins don't lag for months.
+ */
 export function trendSeries(list: WeighIn[], alpha = 0.1): TrendPoint[] {
   const valid = list.filter((w) => !w.outlier);
   const first = valid[0];
@@ -63,9 +75,14 @@ export function trendSeries(list: WeighIn[], alpha = 0.1): TrendPoint[] {
   const last = list[list.length - 1]?.date ?? first.date;
   const out: TrendPoint[] = [];
   let trend = first.kg;
+  let lastValid = first.date;
   for (let d = first.date; d <= last; d = addDays(d, 1)) {
     const w = byDate.get(d);
-    if (w && !w.outlier) trend = trend + alpha * (w.kg - trend);
+    if (w && !w.outlier) {
+      const elapsed = dayNumber(d) - dayNumber(lastValid);
+      trend += (1 - (1 - alpha) ** elapsed) * (w.kg - trend);
+      lastValid = d;
+    }
     out.push({ date: d, kg: w?.kg ?? null, trend: Math.round(trend * 100) / 100, outlier: w?.outlier ?? false });
   }
   return out;
@@ -87,9 +104,37 @@ export function initialExpenditure(profile: Profile, kg: number, year: number): 
   return Math.round(bmr * profile.activity);
 }
 
+/**
+ * The one answer to "is this day fully logged?", for the journal, the expenditure estimate and
+ * the habits. A day is expected to reach half of the calorie target in force that day, or half
+ * of the starting guess when no target was ever set. Pass events of types food_entry,
+ * food_entry_delete, day_status, targets, profile and weight.
+ */
+export function dayStatusFor(events: MizanEvent[]): (date: string) => DayStatus {
+  const days = buildDays(events);
+  const targets = events.filter((e) => e.type === 'targets');
+  let guess: number | null | undefined;
+  const startingGuess = (date: string): number | null => {
+    if (guess === undefined) {
+      const profile = latestProfile(events);
+      const kg = profile ? trendSeries(weighIns(events)).at(-1)?.trend : undefined;
+      guess = profile && kg ? initialExpenditure(profile, kg, Number(date.slice(0, 4))) : null;
+    }
+    return guess;
+  };
+  return (date) => {
+    const day = days.get(date);
+    if (!day) return 'incomplete';
+    return dayCompleteness(day, targetsAsOf(targets, date)?.kcal ?? startingGuess(date));
+  };
+}
+
 export interface ExpenditureEstimate {
   kcal: number | null;
-  /** Share of the estimate coming from my own data (0 = pure guess, 1 = fully data-driven). */
+  /**
+   * Share of the estimate coming from my own data (0 = pure guess, 1 = fully data-driven). It
+   * grows with the complete days and with the number and spread of the weigh-ins.
+   */
   dataWeight: number;
   window: { from: string; to: string };
   completeDays: number;
@@ -99,50 +144,76 @@ export interface ExpenditureEstimate {
   averageIntake: number | null;
 }
 
+/** Theil–Sen: the median slope over all pairs of points. A few odd points can't move it. */
+function robustSlope(points: { x: number; y: number }[]): number {
+  const slopes: number[] = [];
+  points.forEach((a, i) => {
+    for (const b of points.slice(i + 1)) slopes.push((b.y - a.y) / (b.x - a.x));
+  });
+  return median(slopes);
+}
+
+/** Complete days and weigh-in spread (√Σ(x − x̄)², in days) from which my data stands alone. */
+const FULL_COMPLETE_DAYS = 14;
+/** 25 ≈ 20 daily weigh-ins: with ±0.5 kg of water noise, the slope is then known to ±150 kcal. */
+const FULL_SPREAD = 25;
+const MIN_WEIGH_INS = 3;
+const MIN_COMPLETE_DAYS = 5;
+const MIN_SPAN_DAYS = 7;
+
 /**
- * Energy balance over the last `days`: expenditure = average intake on complete days −
- * trend change × 7,700 kcal/kg ÷ days. Blended with the starting guess until there are 14+
- * complete days.
+ * Energy balance over the last `days` days (and this morning's weigh-in). Between the first and
+ * last weigh-ins, weight = start + (food eaten − expenditure × days) ÷ 7,700. Subtracting the
+ * food leaves a straight line whose slope is the expenditure, fitted on the weigh-ins themselves
+ * (a smoothed trend lags behind and would bias it). Incomplete days count as an average day.
+ * Blended with the starting guess (`prior`) while the data is thin.
  */
 export function estimateExpenditure(events: MizanEvent[], today: string, options: { days?: number; prior?: number | null } = {}): ExpenditureEstimate {
-  const days = options.days ?? 21;
+  const days = options.days ?? 28;
   const from = addDays(today, -days);
   const to = addDays(today, -1);
-  const series = trendSeries(weighIns(events));
-  const start = series.find((p) => p.date === from) ?? series.find((p) => p.date > from);
-  const end = [...series].reverse().find((p) => p.date <= to);
-  const foodDays = buildDays(events);
   const prior = options.prior ?? null;
+  const inWindow = weighIns(events).filter((w) => w.date >= from && w.date <= today);
+  const valid = inWindow.filter((w) => !w.outlier);
+  const first = valid[0]?.date;
+  const last = valid.at(-1)?.date;
+  const foodDays = buildDays(events);
+  const status = dayStatusFor(events);
 
-  let intakeSum = 0;
-  let completeDays = 0;
-  let excludedDays = 0;
+  const intake = new Map<string, number>();
   for (let d = from; d <= to; d = addDays(d, 1)) {
-    const day = foodDays.get(d);
-    if (day && dayCompleteness(day, prior) === 'complete') {
-      intakeSum += day.totals.kcal;
-      completeDays += 1;
-    } else {
-      excludedDays += 1;
-    }
+    if (status(d) === 'complete') intake.set(d, foodDays.get(d)?.totals.kcal ?? 0);
   }
-  const outliers = weighIns(events).filter((w) => w.outlier && w.date >= from && w.date <= to).length;
-  const span = start && end ? (new Date(`${end.date}T12:00:00`).getTime() - new Date(`${start.date}T12:00:00`).getTime()) / 86_400_000 : 0;
-  const base = { window: { from, to }, completeDays, excludedDays, outliers };
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const covered = first && last ? [...intake].filter(([d]) => d >= first && d < last).map(([, kcal]) => kcal) : [];
+  const span = first && last ? dayNumber(last) - dayNumber(first) : 0;
+  const base = { window: { from, to }, completeDays: intake.size, excludedDays: days - intake.size, outliers: inWindow.length - valid.length };
 
-  if (completeDays < 5 || !start || !end || span < 7) {
-    return { ...base, kcal: prior, dataWeight: 0, trendChangeKg: null, averageIntake: completeDays ? Math.round(intakeSum / completeDays) : null };
+  if (!first || !last || covered.length < MIN_COMPLETE_DAYS || valid.length < MIN_WEIGH_INS || span < MIN_SPAN_DAYS) {
+    return { ...base, kcal: prior, dataWeight: 0, trendChangeKg: null, averageIntake: intake.size ? Math.round(mean([...intake.values()])) : null };
   }
-  const averageIntake = intakeSum / completeDays;
-  const change = end.trend - start.trend;
-  const fromData = averageIntake - (change * KCAL_PER_KG) / span;
-  const dataWeight = Math.min(completeDays / 14, 1);
+
+  const averageIntake = mean(covered);
+  // Food eaten above or below the average, accumulated up to the morning of each day.
+  const surplus = new Map<string, number>();
+  let total = 0;
+  for (let d = first; d <= last; d = addDays(d, 1)) {
+    surplus.set(d, total);
+    total += (intake.get(d) ?? averageIntake) - averageIntake;
+  }
+  const points = valid.map((w) => ({ x: dayNumber(w.date) - dayNumber(first), y: w.kg - (surplus.get(w.date) ?? 0) / KCAL_PER_KG }));
+  const slope = robustSlope(points);
+  const fromData = averageIntake - slope * KCAL_PER_KG;
+
+  const centre = mean(points.map((p) => p.x));
+  const spread = Math.sqrt(points.reduce((s, p) => s + (p.x - centre) ** 2, 0));
+  const dataWeight = Math.min(covered.length / FULL_COMPLETE_DAYS, 1) * Math.min(spread / FULL_SPREAD, 1);
   const kcal = prior === null ? fromData : dataWeight * fromData + (1 - dataWeight) * prior;
   return {
     ...base,
     kcal: Math.round(kcal),
     dataWeight: Math.round(dataWeight * 100) / 100,
-    trendChangeKg: Math.round(change * 100) / 100,
+    trendChangeKg: Math.round(slope * span * 100) / 100,
     averageIntake: Math.round(averageIntake),
   };
 }
@@ -154,27 +225,54 @@ export interface CheckIn {
   notes: string[];
 }
 
+export interface CheckInInput {
+  expenditure: number;
+  ratePerWeekKg: number;
+  trendKg: number;
+  current: Targets | null;
+  /**
+   * Targets in force 7 days ago (`targetsAsOf(events, addDays(today, -7))`). The weekly limit
+   * is measured from them, so applying the check-in twice doesn't move the target twice.
+   */
+  weekAgo?: Targets | null;
+  sex?: Profile['sex'] | null;
+  /** Mifflin-St Jeor guess, to spot an estimate that is too far from it. */
+  startingGuess?: number | null;
+}
+
+const MAX_WEEKLY_CHANGE = 300;
+const MIN_KCAL = { male: 1500, female: 1200 };
+
 /**
- * Weekly check-in: new targets = expenditure + goal rate × 7,700 / 7, moved at most 300 kcal
- * from the current target, never below 1,200 kcal. Protein 1.8 g/kg trend weight, fat at
- * least 0.7 g/kg, carbs fill the rest.
+ * Weekly check-in: new targets = expenditure + goal rate × 7,700 / 7, at most 300 kcal from the
+ * target of a week ago, never below 1,500 kcal (men) or 1,200 kcal (women, or sex unknown).
+ * Protein 1.8 g/kg trend weight (at most 40 % of calories), fat 0.7 g/kg and at least 20 % of
+ * calories (at most 35 %), carbs fill the rest, so the macros always add up to the calories.
  */
-export function weeklyCheckIn(input: { expenditure: number; ratePerWeekKg: number; trendKg: number; current: Targets | null }): CheckIn {
-  const { expenditure, ratePerWeekKg, trendKg, current } = input;
+export function weeklyCheckIn(input: CheckInInput): CheckIn {
+  const { expenditure, ratePerWeekKg, trendKg, current, startingGuess } = input;
+  const reference = input.weekAgo ?? current;
   const notes: string[] = [];
-  let kcal = expenditure + (ratePerWeekKg * KCAL_PER_KG) / 7;
-  if (current && Math.abs(kcal - current.kcal) > 300) {
-    kcal = current.kcal + Math.sign(kcal - current.kcal) * 300;
+  let kcal = Math.round((expenditure + (ratePerWeekKg * KCAL_PER_KG) / 7) / 10) * 10;
+  if (reference && Math.abs(kcal - reference.kcal) > MAX_WEEKLY_CHANGE) {
+    kcal = reference.kcal + Math.sign(kcal - reference.kcal) * MAX_WEEKLY_CHANGE;
     notes.push('Change limited to 300 kcal this week; the rest follows next week if the data confirms it.');
   }
-  if (kcal < 1200) {
-    kcal = 1200;
-    notes.push('Kept at 1,200 kcal minimum.');
+  const floor = input.sex ? MIN_KCAL[input.sex] : MIN_KCAL.female;
+  if (kcal < floor) {
+    kcal = floor;
+    notes.push(`Kept at ${floor.toLocaleString('en-US')} kcal minimum.`);
   }
-  kcal = Math.round(kcal / 10) * 10;
-  const protein = Math.round(trendKg * 1.8);
-  const fat = Math.max(Math.round(trendKg * 0.7), Math.round((kcal * 0.2) / 9));
-  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  if (startingGuess && Math.abs(expenditure - startingGuess) > 0.25 * startingGuess) {
+    notes.push(
+      expenditure < startingGuess
+        ? `Your estimated expenditure (${expenditure} kcal) is far below the starting guess (${startingGuess} kcal): the food log is probably incomplete.`
+        : `Your estimated expenditure (${expenditure} kcal) is far above the starting guess (${startingGuess} kcal): check your weigh-ins, food log and profile.`,
+    );
+  }
+  const protein = Math.round(Math.min(trendKg * 1.8, (kcal * 0.4) / 4));
+  const fat = Math.round(Math.min(Math.max(trendKg * 0.7, (kcal * 0.2) / 9), (kcal * 0.35) / 9));
+  const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
   return { targets: { kcal, protein, carbs, fat }, expenditure, change: current ? kcal - current.kcal : 0, notes };
 }
 

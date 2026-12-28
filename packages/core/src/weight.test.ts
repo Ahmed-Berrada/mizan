@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LoggedFood, MizanEvent } from './events';
-import { addDays } from './nutrition';
-import { estimateExpenditure, hampel, initialExpenditure, trendSeries, weeklyCheckIn, weighIns } from './weight';
+import { addDays, buildDays, dayCompleteness, targetsAsOf } from './nutrition';
+import { dayStatusFor, estimateExpenditure, hampel, initialExpenditure, trendSeries, weeklyCheckIn, weighIns } from './weight';
 
 let n = 0;
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -25,12 +25,23 @@ const eat = (date: string, kcal: number): MizanEvent[] =>
   }) as MizanEvent);
 
 describe('weigh-ins', () => {
-  it('keeps the first weigh-in of each day', () => {
-    const events = [
-      { ...weight('2026-11-01', 80), occurredAt: '2026-11-01T21:00:00' },
-      weight('2026-11-01', 79.4),
-    ];
-    expect(weighIns(events).map((w) => w.kg)).toEqual([79.4]);
+  const at = (hour: string, kg: number, source?: 'manual' | 'health_connect'): MizanEvent => ({
+    id: id(),
+    occurredAt: `2026-11-01T${hour}:00`,
+    type: 'weight',
+    payload: source ? { kg, source } : { kg },
+  });
+
+  it('lets the last manual weigh-in of the day win: it is a correction', () => {
+    expect(weighIns([at('07:05', 78.4), at('07:00', 87.4)]).map((w) => w.kg)).toEqual([78.4]);
+  });
+
+  it('prefers a manual weigh-in to imported ones, whatever the order', () => {
+    expect(weighIns([at('06:00', 80, 'health_connect'), at('07:00', 79.4, 'manual'), at('21:00', 81, 'health_connect')]).map((w) => w.kg)).toEqual([79.4]);
+  });
+
+  it('keeps the first of several imported weigh-ins', () => {
+    expect(weighIns([at('21:00', 81, 'health_connect'), at('06:00', 80, 'health_connect')]).map((w) => w.kg)).toEqual([80]);
   });
 
   it('flags typos and water spikes with the Hampel filter', () => {
@@ -47,7 +58,14 @@ describe('weigh-ins', () => {
     ];
     const series = trendSeries(list);
     expect(series.map((p) => p.date)).toEqual(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04']);
-    expect(series.map((p) => p.trend)).toEqual([80, 80, 80, 80.1]);
+    // Three days elapsed: 1 − 0.9³ = 27 % of the way to 81.
+    expect(series.map((p) => p.trend)).toEqual([80, 80, 80, 80.27]);
+  });
+
+  it('follows a steady loss as closely with weekly weigh-ins as with daily ones', () => {
+    const run = (every: number) =>
+      trendSeries(Array.from({ length: 57 }, (_, i) => i).filter((i) => i % every === 0).map((i) => ({ date: addDays('2026-10-01', i), kg: 85 - i * 0.07, outlier: false }))).at(-1)?.trend ?? 0;
+    expect(Math.abs(run(7) - run(1))).toBeLessThan(0.35);
   });
 });
 
@@ -63,7 +81,7 @@ describe('estimateExpenditure', () => {
       events.push(...eat(date, 2100));
     }
     const est = estimateExpenditure(events, addDays(start, 35), { prior: 2300 });
-    expect(est.completeDays).toBe(21);
+    expect(est.completeDays).toBe(28);
     expect(est.dataWeight).toBe(1);
     expect(est.kcal).toBeGreaterThan(2450);
     expect(est.kcal).toBeLessThan(2750);
@@ -79,9 +97,69 @@ describe('estimateExpenditure', () => {
       events.push(...(i % 3 === 0 ? eat(date, 300).slice(0, 1) : eat(date, 2400)));
     }
     const est = estimateExpenditure(events, addDays(start, 22), { prior: 2400 });
-    expect(est.excludedDays).toBe(7);
+    // 8 days with only a snack, and the 6 days before the log started.
+    expect(est.excludedDays).toBe(14);
     expect(est.averageIntake).toBe(2400);
     expect(est.kcal).toBe(2400);
+  });
+
+  // True expenditure 2,600 kcal. `every` = days between weigh-ins, `noise` = ± kg, uniform.
+  const TRUE = 2600;
+  const random = (seed: number) => () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const simulate = (o: { days: number; intake: number | ((day: number) => number); weighed?: (day: number) => boolean; noise?: number; seed?: number; prior?: number | null }) => {
+    const rng = random(o.seed ?? 1);
+    const start = '2026-09-01';
+    const events: MizanEvent[] = [];
+    let kg = 85;
+    for (let i = 0; i <= o.days; i++) {
+      const date = addDays(start, i);
+      if (o.weighed?.(i) ?? true) events.push(weight(date, kg + (rng() * 2 - 1) * (o.noise ?? 0)));
+      if (i === o.days) break;
+      const kcal = typeof o.intake === 'number' ? o.intake : o.intake(i);
+      events.push(...eat(date, kcal));
+      kg += (kcal - TRUE) / 7700;
+    }
+    return estimateExpenditure(events, addDays(start, o.days), { prior: o.prior ?? null });
+  };
+  const errorOf = (kcal: number | null) => Math.abs((kcal ?? 0) - TRUE) / TRUE;
+
+  it.each([
+    ['loss, daily, 22 days', { days: 22, intake: 2000 }],
+    ['loss, weekly, 22 days', { days: 22, intake: 2000, weighed: (d: number) => d % 7 === 0 }],
+    ['loss, weekly, 42 days', { days: 42, intake: 2000, weighed: (d: number) => d % 7 === 0 }],
+    ['gain, daily', { days: 28, intake: 3000 }],
+    ['gain, weekly', { days: 28, intake: 3000, weighed: (d: number) => d % 7 === 0 }],
+    ['stable', { days: 28, intake: 2600 }],
+    ['gaps in the weigh-ins', { days: 35, intake: 2000, weighed: (d: number) => d < 14 || d > 24 }],
+    ['diet started halfway', { days: 28, intake: (d: number) => (d < 14 ? 2900 : 1900) }],
+  ])('is within 5 %% without noise: %s', (_name, o) => {
+    expect(errorOf(simulate(o).kcal)).toBeLessThan(0.05);
+  });
+
+  it('stays within 10 % with ±0.7 kg of daily noise over 28 days', () => {
+    const errors = Array.from({ length: 50 }, (_, seed) => errorOf(simulate({ days: 28, intake: 2000, noise: 0.7, seed: seed + 1, prior: 2600 }).kcal));
+    expect(Math.max(...errors)).toBeLessThan(0.1);
+  });
+
+  it('says honestly how much rests on data', () => {
+    const daily = simulate({ days: 28, intake: 2000, prior: 2300 });
+    const weekly = simulate({ days: 22, intake: 2000, prior: 2300, weighed: (d) => d % 7 === 0 });
+    const early = simulate({ days: 10, intake: 2000, prior: 2300 });
+    expect(daily.dataWeight).toBe(1);
+    expect(weekly.dataWeight).toBeGreaterThan(0.4);
+    expect(weekly.dataWeight).toBeLessThan(0.8);
+    expect(early.dataWeight).toBeLessThan(0.4);
+    // Two weigh-ins can't tell a trend from water.
+    expect(simulate({ days: 22, intake: 2000, prior: 2300, weighed: (d) => d === 0 || d === 21 }).dataWeight).toBe(0);
+  });
+
+  it('only averages intake over the days the weigh-ins cover', () => {
+    const est = simulate({ days: 28, intake: (d) => (d < 14 ? 3500 : 2000), weighed: (d) => d >= 14 });
+    expect(errorOf(est.kcal)).toBeLessThan(0.05);
+    expect(est.averageIntake).toBe(2000);
   });
 
   it('falls back to the starting guess without enough data', () => {
@@ -91,6 +169,46 @@ describe('estimateExpenditure', () => {
 
   it('computes a Mifflin-St Jeor starting guess', () => {
     expect(initialExpenditure({ sex: 'male', birthYear: 1996, heightCm: 180, activity: 1.5 }, 80, 2026)).toBe(2670); // (800 + 1125 − 150 + 5) × 1.5
+  });
+});
+
+describe('dayStatusFor', () => {
+  const target = (date: string, kcal: number): MizanEvent => ({ id: id(), occurredAt: `${date}T08:00:00`, type: 'targets', payload: { kcal, protein: 100, carbs: 100, fat: 40 } });
+  const profile: MizanEvent = { id: id(), occurredAt: '2026-10-01T08:00:00', type: 'profile', payload: { sex: 'male', birthYear: 1990, heightCm: 185, activity: 1.7 } };
+
+  it('counts a well logged 1,200 kcal day when the target is low, in the journal and in the estimate', () => {
+    const events: MizanEvent[] = [profile, target('2026-10-01', 1300)];
+    for (let i = 0; i < 28; i++) events.push(weight(addDays('2026-10-01', i), 85), ...eat(addDays('2026-10-01', i), 1200));
+    const status = dayStatusFor(events);
+    expect(status('2026-10-10')).toBe('complete');
+    expect(estimateExpenditure(events, '2026-10-29', { prior: 2900 })).toMatchObject({ completeDays: 28, excludedDays: 0, averageIntake: 1200 });
+  });
+
+  it('uses the target in force on that day', () => {
+    const events = [target('2026-10-01', 1300), target('2026-10-20', 3000), ...eat('2026-10-10', 1200), ...eat('2026-10-21', 1200)];
+    const status = dayStatusFor(events);
+    expect([status('2026-10-10'), status('2026-10-21'), status('2026-10-22')]).toEqual(['complete', 'incomplete', 'incomplete']);
+  });
+
+  it('uses the starting guess without a target', () => {
+    const events = [profile, weight('2026-10-01', 85), ...eat('2026-10-10', 1200)];
+    expect(dayStatusFor(events)('2026-10-10')).toBe('incomplete');
+    expect(dayStatusFor(eat('2026-10-10', 1200))('2026-10-10')).toBe('complete');
+  });
+
+  it('counts an empty day as zero only when it was a fast', () => {
+    const mark = (fasted?: boolean): MizanEvent => ({ id: id(), occurredAt: '2026-10-10T22:00:00', type: 'day_status', payload: { date: '2026-10-10', status: 'complete', ...(fasted === undefined ? {} : { fasted }) } });
+    expect(dayStatusFor([mark()])('2026-10-10')).toBe('incomplete');
+    expect(dayStatusFor([mark(false)])('2026-10-10')).toBe('incomplete');
+    expect(dayStatusFor([mark(true)])('2026-10-10')).toBe('complete');
+    const day = buildDays([mark()]).get('2026-10-10');
+    expect(day && dayCompleteness(day, null)).toBe('incomplete');
+  });
+
+  it('finds the targets in force on a date', () => {
+    const events = [target('2026-10-20', 2200), target('2026-10-01', 2500)];
+    expect(['2026-09-01', '2026-10-01', '2026-10-19', '2026-10-20'].map((d) => targetsAsOf(events, d)?.kcal)).toEqual([2500, 2500, 2500, 2200]);
+    expect(targetsAsOf([], '2026-10-01')).toBeNull();
   });
 });
 
@@ -105,5 +223,37 @@ describe('weeklyCheckIn', () => {
   it('limits weekly changes and keeps a floor', () => {
     expect(weeklyCheckIn({ expenditure: 3200, ratePerWeekKg: 0, trendKg: 80, current: { kcal: 2400, protein: 0, carbs: 0, fat: 0 } }).targets.kcal).toBe(2700);
     expect(weeklyCheckIn({ expenditure: 1500, ratePerWeekKg: -1, trendKg: 60, current: null }).targets.kcal).toBe(1200);
+  });
+
+  const t = (kcal: number) => ({ kcal, protein: 150, carbs: 200, fat: 70 });
+  const macroKcal = (x: { protein: number; carbs: number; fat: number }) => x.protein * 4 + x.carbs * 4 + x.fat * 9;
+
+  it('moves at most 300 kcal a week, however often it is applied', () => {
+    const input = { expenditure: 2600, ratePerWeekKg: -1, trendKg: 80, weekAgo: t(2400) };
+    const first = weeklyCheckIn({ ...input, current: t(2400) });
+    const second = weeklyCheckIn({ ...input, current: first.targets });
+    expect([first.targets.kcal, second.targets.kcal]).toEqual([2100, 2100]);
+    expect(second.change).toBe(0);
+    expect(weeklyCheckIn({ ...input, weekAgo: t(2405), current: t(2405) }).targets.kcal).toBeGreaterThanOrEqual(2105);
+  });
+
+  it.each([[140, 1500], [140, 2000], [60, 1200], [90, 3500], [200, 1500]])('keeps macros and calories consistent (%i kg, %i kcal)', (trendKg, kcal) => {
+    const { targets } = weeklyCheckIn({ expenditure: kcal, ratePerWeekKg: 0, trendKg, current: null });
+    expect(targets.kcal).toBe(kcal);
+    expect(Math.abs(macroKcal(targets) - kcal)).toBeLessThanOrEqual(5);
+    expect(targets.carbs).toBeGreaterThan(0);
+  });
+
+  it('has a floor that depends on sex', () => {
+    const low = (sex?: 'male' | 'female') => weeklyCheckIn({ expenditure: 1500, ratePerWeekKg: -1, trendKg: 60, current: null, sex });
+    expect([low('male'), low('female'), low()].map((c) => c.targets.kcal)).toEqual([1500, 1200, 1200]);
+    expect(low('male').notes.join()).toContain('1,500 kcal minimum');
+  });
+
+  it('warns when the estimate is far from the starting guess', () => {
+    const notes = (expenditure: number) => weeklyCheckIn({ expenditure, ratePerWeekKg: 0, trendKg: 80, current: null, startingGuess: 2600 }).notes.join();
+    expect(notes(1900)).toContain('food log is probably incomplete');
+    expect(notes(3400)).toContain('starting guess');
+    expect(notes(2100)).toBe('');
   });
 });

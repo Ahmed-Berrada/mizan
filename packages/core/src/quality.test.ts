@@ -29,6 +29,40 @@ describe('checkProduct', () => {
     expect(report.issues[0]?.code).toBe('energy_looks_like_kj');
   });
 
+  it("never reads alcohol as kJ typed as kcal", () => {
+    // A 5 % beer: 67 kcal is 4.184 × its 16 kcal of macros, by coincidence.
+    const macros = { kcal: 67, protein: 0.5, carbs: 3.5, fat: 0, fiber: 0, sugars: 0, satFat: 0, salt: 0 };
+    for (const p of [{ category: 'beers' }, { category: null, categories: ['beverages', 'craft-beers'] }]) {
+      expect(checkProduct(makeProduct({ ...p, per100g: macros }))).toMatchObject({ kcal: 67, kcalCorrected: false, confidence: 'medium' });
+      expect(codes(makeProduct({ ...p, per100g: macros }))).toEqual(['alcohol_unknown']);
+    }
+    // No useful category: alcohol could still explain it, so nothing is changed.
+    expect(checkProduct(makeProduct({ category: null, per100g: macros }))).toMatchObject({ kcal: 67, kcalCorrected: false });
+  });
+
+  it('still corrects kJ when alcohol is ruled out', () => {
+    const macros = { kcal: 67, protein: 0.5, carbs: 3.5, fat: 0, fiber: 0, sugars: 0, satFat: 0 };
+    expect(checkProduct(makeProduct({ category: 'non-alcoholic-beers', per100g: macros })).kcal).toBe(16);
+    expect(checkProduct(makeProduct({ per100g: { ...macros, alcohol: 0 } })).kcal).toBe(16);
+    expect(checkProduct(makeProduct({ category: 'colas', per100g: { kcal: 176, protein: 0, carbs: 10.6, sugars: 10.6, fat: 0, satFat: 0, fiber: 0 } })).kcal).toBe(42.1);
+  });
+
+  it('accepts spirits, whether alcohol is in grams or % by volume', () => {
+    const spirit = (kcal: number, alcohol: number | null) =>
+      makeProduct({ category: 'vodka', per100g: { kcal, protein: 0, carbs: 0, sugars: 0, fat: 0, satFat: 0, fiber: 0, salt: 0, alcohol } });
+    expect(codes(spirit(229, 40))).toEqual([]);
+    expect(codes(spirit(222, 31.6))).toEqual([]);
+    expect(codes(spirit(229, null))).toEqual(['alcohol_unknown']);
+    expect(codes(spirit(600, 40))).toEqual(['energy_mismatch']);
+  });
+
+  it("isn't fooled by categories that only sound alcoholic", () => {
+    const zero = { kcal: 200, protein: 0, carbs: 0, sugars: 0, fat: 0, satFat: 0, fiber: 0 };
+    for (const category of ['cider-vinegars', 'liquorice-candies', 'root-beers', 'mackerel-fillets-in-white-wine-and-herbs']) {
+      expect(codes(makeProduct({ category, per100g: zero }))).toEqual(['energy_without_macros']);
+    }
+  });
+
   it('flags impossible values', () => {
     expect(codes(makeProduct({ per100g: { kcal: 990, protein: 0, carbs: 0, fat: 110, fiber: 0, salt: 0 } }))).toEqual(
       expect.arrayContaining(['energy_over_max', 'macros_over_100g']),

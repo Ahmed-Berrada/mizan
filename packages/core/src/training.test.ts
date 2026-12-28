@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { MizanEvent } from './events';
+import { localDate } from './nutrition';
 import {
   buildWorkouts,
   currentRoutines,
@@ -12,6 +13,7 @@ import {
   searchExercises,
   suggestNext,
   weeklyVolume,
+  weightStep,
 } from './training';
 
 let n = 0;
@@ -39,6 +41,12 @@ describe('e1rm', () => {
     expect(e1rm(100, 1, 0)).toBe(100);
     expect(e1rm(100, 0)).toBe(0);
   });
+
+  it('never extrapolates beyond 12 reps', () => {
+    expect(e1rm(100, 12, 0)).toBe(140);
+    expect(e1rm(100, 30, 0)).toBe(140);
+    expect(e1rm(100, 10, 5)).toBe(140);
+  });
 });
 
 describe('workouts', () => {
@@ -61,13 +69,37 @@ describe('workouts', () => {
     expect(workouts[0]?.sets[0]?.weightKg).toBe(105);
   });
 
+  it('replaces an edited set in place, keeping the order', () => {
+    const [a, b] = [uuid(), uuid()];
+    const w = buildWorkouts([
+      set(W1, '2026-11-24T18:00:00Z', 100, 8, 2, 'Barbell_Squat', false, a),
+      set(W1, '2026-11-24T18:05:00Z', 100, 8, 2, 'Barbell_Squat', false, b),
+      set(W1, '2026-11-24T18:30:00Z', 90, 5, null, 'Barbell_Squat', false, a),
+    ])[0];
+    expect(w?.sets.map((s) => [s.setId, s.weightKg, s.reps])).toEqual([[a, 90, 5], [b, 100, 8]]);
+    expect(w?.startedAt).toBe('2026-11-24T18:00:00Z');
+  });
+
+  it('knows the routine before the workout is finished', () => {
+    const r = uuid();
+    const withRoutine = (at: string, routineId?: string | null) => {
+      const e = set(W1, at, 100, 8);
+      return e.type === 'workout_set' ? ({ ...e, payload: { ...e.payload, ...(routineId === undefined ? {} : { routineId }) } } as MizanEvent) : e;
+    };
+    const finish = (routineId: string | null): MizanEvent => ({ id: uuid(), occurredAt: '2026-11-24T19:00:00Z', type: 'workout_finish', payload: { workoutId: W1, name: 'Legs', routineId } });
+    const sets = [withRoutine('2026-11-24T18:00:00Z', r), withRoutine('2026-11-24T18:05:00Z')];
+    expect(buildWorkouts(sets)[0]).toMatchObject({ routineId: r, finished: false });
+    expect(buildWorkouts([...sets, finish(null)])[0]).toMatchObject({ routineId: r, finished: true });
+    expect(buildWorkouts([withRoutine('2026-11-24T18:00:00Z')])[0]?.routineId).toBeNull();
+  });
+
   it('builds exercise history and records without warm-ups', () => {
     const history = exerciseHistory(workouts, 'Barbell_Squat');
     expect(history.map((h) => h.sets.length)).toEqual([1, 2]);
     const pr = personalRecords(history);
     expect(pr.heaviest?.weightKg).toBe(105);
     expect(pr.bestE1rm?.value).toBe(e1rm(100, 8, 2));
-    expect(pr.mostVolumeSession).toEqual({ volume: 1600, date: '2026-11-24' });
+    expect(pr.mostVolumeSession).toEqual({ volume: 1600, date: localDate(new Date('2026-11-24T18:00:00Z')) });
   });
 
   it('counts hard sets per muscle', () => {
@@ -87,12 +119,52 @@ describe('workouts', () => {
   });
 });
 
+describe('local days', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('dates a late session on the day I trained, not the UTC day', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    // Monday 23 November, 21:00 in New York is already Tuesday in UTC.
+    const workouts = buildWorkouts([set(W1, '2026-11-24T02:00:00Z', 100, 8)]);
+    expect(exerciseHistory(workouts, 'Barbell_Squat')[0]?.date).toBe('2026-11-23');
+    expect(weeklyVolume(workouts, '2026-11-23', '2026-11-23').quadriceps).toBe(1);
+    expect(weeklyVolume(workouts, '2026-11-24', '2026-11-24')).toEqual({});
+  });
+});
+
+describe('records and volume by kind of exercise', () => {
+  const history = (exerciseId: string, sets: [number, number][]) =>
+    exerciseHistory(buildWorkouts(sets.map(([kg, reps], i) => set(W1, `2026-11-24T18:0${i}:00Z`, kg, reps, 1, exerciseId))), exerciseId);
+
+  it('keeps bodyweight records in reps', () => {
+    const pr = personalRecords(history('Pushups', [[0, 12], [0, 20], [0, 15]]));
+    expect(pr.mostReps?.reps).toBe(20);
+    expect(pr).toMatchObject({ heaviest: null, bestE1rm: null, mostVolumeSession: null });
+    expect(personalRecords(history('Barbell_Squat', [[100, 8]])).mostReps).toBeNull();
+  });
+
+  it('leaves very long sets out of the 1RM record', () => {
+    expect(personalRecords(history('Barbell_Squat', [[60, 30], [70, 5]])).bestE1rm?.set.weightKg).toBe(70);
+    const long = history('Barbell_Squat', [[60, 30]]);
+    expect(personalRecords(long)).toMatchObject({ bestE1rm: null, heaviest: { weightKg: 60 } });
+    expect(long[0]?.bestE1rm).toBe(84); // at least what 12 reps would show
+  });
+
+  it("doesn't count stretching or cardio as hard sets", () => {
+    const events = ['Hamstring_Stretch', 'Rowing_Stationary'].map((id) => {
+      expect(exerciseById(id)?.category).toMatch(/stretching|cardio/);
+      return set(W1, '2026-11-24T18:00:00Z', 0, 10, null, id);
+    });
+    expect(weeklyVolume(buildWorkouts(events), '2026-11-01', '2026-11-30')).toEqual({});
+  });
+});
+
 describe('suggestNext (double progression)', () => {
-  const session = (sets: [number, number, number | null][]) => ({
+  const session = (sets: [number, number, number | null][], exerciseId = 'x') => ({
     workoutId: 'w',
     date: '2026-11-28',
     bestE1rm: 0,
-    sets: sets.map(([weightKg, reps, rir], i) => ({ setId: String(i), workoutId: 'w', exerciseId: 'x', weightKg, reps, rir, warmup: false, at: '' })),
+    sets: sets.map(([weightKg, reps, rir], i) => ({ setId: String(i), workoutId: 'w', exerciseId, weightKg, reps, rir, warmup: false, at: '' })),
   });
   const range = { repMin: 6, repMax: 10 };
 
@@ -104,6 +176,32 @@ describe('suggestNext (double progression)', () => {
   });
   it('lightens when sets fall short at failure', () => {
     expect(suggestNext(session([[100, 4, 0], [100, 3, 0]]), range)).toMatchObject({ weightKg: 95, reps: 6 });
+  });
+  it('only progresses when every planned set was done', () => {
+    const one = suggestNext(session([[100, 10, 2]]), { ...range, sets: 3 });
+    expect(one).toMatchObject({ weightKg: 100, reps: 10 });
+    expect(one?.reason).toContain('1 of 3');
+    expect(suggestNext(session([[100, 10, 2], [100, 10, 2], [100, 10, 1]]), { ...range, sets: 3 })?.weightKg).toBe(102.5);
+  });
+  it('progresses in reps at bodyweight, and never lightens 0 kg', () => {
+    const up = suggestNext(session([[0, 10, 2], [0, 10, 2]], 'Pushups'), range);
+    expect(up).toMatchObject({ weightKg: 0, reps: 11 });
+    expect(up?.reason).not.toContain('kg');
+    const short = suggestNext(session([[0, 4, 0], [0, 3, 0]], 'Pushups'), range);
+    expect(short).toMatchObject({ weightKg: 0, reps: 4 });
+    expect(short?.reason).not.toContain('ighten');
+  });
+  it('steps by what the equipment allows', () => {
+    expect([weightStep('dumbbell', 6), weightStep('dumbbell', 20), weightStep('barbell', 60), weightStep('kettlebells', 16)]).toEqual([1, 2, 2.5, 4]);
+    const curl = 'Dumbbell_Bicep_Curl';
+    expect(exerciseById(curl)?.equipment).toBe('dumbbell');
+    expect(suggestNext(session([[8, 10, 2]], curl), range)?.weightKg).toBe(9);
+    expect(suggestNext(session([[20, 10, 2]], curl), range)?.weightKg).toBe(22);
+  });
+  it('really lightens light loads, without reaching zero', () => {
+    expect(suggestNext(session([[20, 4, 0]]), range)?.weightKg).toBe(17.5);
+    expect(suggestNext(session([[8, 4, 0]], 'Dumbbell_Bicep_Curl'), range)?.weightKg).toBe(7);
+    expect(suggestNext(session([[2.5, 4, 0]]), range)?.weightKg).toBe(2.5);
   });
   it('has nothing to say without history', () => {
     expect(suggestNext(undefined, range)).toBeNull();

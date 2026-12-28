@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { MizanEvent } from './events';
+import { localDate } from './nutrition';
 import {
   buildWorkouts,
   currentRoutines,
@@ -98,7 +99,7 @@ describe('workouts', () => {
     const pr = personalRecords(history);
     expect(pr.heaviest?.weightKg).toBe(105);
     expect(pr.bestE1rm?.value).toBe(e1rm(100, 8, 2));
-    expect(pr.mostVolumeSession).toEqual({ volume: 1600, date: '2026-11-24' });
+    expect(pr.mostVolumeSession).toEqual({ volume: 1600, date: localDate(new Date('2026-11-24T18:00:00Z')) });
   });
 
   it('counts hard sets per muscle', () => {

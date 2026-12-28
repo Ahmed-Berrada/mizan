@@ -17,6 +17,17 @@ describe('eventSchema', () => {
     expect(eventSchema.safeParse({ ...base, id: 'nope', type: 'weight', payload: { kg: 70 } }).success).toBe(false);
   });
 
+  it('keeps old events valid and carries the new optional fields', () => {
+    const day = { date: '2026-11-30', status: 'complete' };
+    const set = { workoutId: base.id, setId: base.id, exerciseId: 'Pushups', weightKg: 0, reps: 10, rir: null, warmup: false };
+    const parse = (type: string, payload: object) => eventSchema.parse({ ...base, type, payload }).payload;
+    expect(parse('day_status', day)).toEqual(day);
+    expect(parse('day_status', { ...day, fasted: true })).toEqual({ ...day, fasted: true });
+    expect(parse('workout_set', set)).toEqual(set);
+    expect(parse('workout_set', { ...set, routineId: base.id })).toEqual({ ...set, routineId: base.id });
+    expect(parse('workout_set', { ...set, routineId: null })).toEqual({ ...set, routineId: null });
+  });
+
   it('caps batch size', () => {
     const event = { ...base, type: 'weight', payload: { kg: 70 } };
     expect(eventBatchSchema.safeParse({ events: [] }).success).toBe(false);

@@ -35,8 +35,8 @@ export interface HealthExport {
   days: ImportedDay[];
   /** First weigh-in of each day. */
   weights: ImportedWeight[];
-  /** The oldest day of each list: the Shortcut may have cut it, so it never lowers a stored value. */
-  oldest: { steps: string | null; sleep: string | null; weight: string | null };
+  /** The oldest day of these lists: a Shortcut set to fewer days cuts it, so it never lowers a stored total. */
+  oldest: { steps: string | null; sleep: string | null };
   today: string;
   /** Lines that could not be read, shortened, at most 5. */
   ignored: string[];
@@ -378,7 +378,7 @@ export function readHealthExport(body: unknown, { now, zone }: { now: Date; zone
   return {
     days,
     weights: [...weighed.values()],
-    oldest: { steps: oldest(walked.keys()), sleep: oldest(night.keys()), weight: oldest(weights.map((w) => w.date)) },
+    oldest: { steps: oldest(walked.keys()), sleep: oldest(night.keys()) },
     today,
     ignored: [...ignored],
   };

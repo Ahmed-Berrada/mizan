@@ -14,11 +14,13 @@ import { Body, Button, Card, Field, Row, Screen, Section } from '@/components/ui
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
-import { recentFoods } from '@/lib/recent';
+import { asLastLogged, recentFoods, withoutShown } from '@/lib/recent';
 import { useAction } from '@/lib/useAction';
 import { useApi } from '@/lib/connection';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { space, usePalette } from '@/lib/theme';
+
+const PLUS = { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' } as const;
 
 /** Add food to a meal: search, recent foods, or quick add by numbers. */
 export default function GuardedAddFood() {
@@ -26,6 +28,24 @@ export default function GuardedAddFood() {
     <Paired>
       <AddFood />
     </Paired>
+  );
+}
+
+/** One food: tap it to choose the amount, "+" to add it as shown. */
+function FoodRow({ food, grams, starred, onOpen, onAdd }: { food: LoggedFood; grams: number; starred?: boolean; onOpen: () => void; onAdd: () => void }) {
+  const p = usePalette();
+  return (
+    <Row style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
+      <Tap style={{ flex: 1 }} onPress={onOpen}>
+        <Body numberOfLines={1}>{starred ? '★ ' : ''}{food.name}</Body>
+        <Body muted>
+          {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
+        </Body>
+      </Tap>
+      <Tap accessibilityLabel={`Add ${food.name}`} onPress={onAdd} style={PLUS}>
+        <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
+      </Tap>
+    </Row>
   );
 }
 
@@ -46,10 +66,13 @@ function AddFood() {
   const search = useQuery({ queryKey: ['search', debounced], queryFn: () => api.search(debounced), enabled: debounced.length >= 2 });
   const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete', 'favourite']);
   const recipes = useMemo(() => currentRecipes(events), [events]);
-  const favourites = useMemo(() => currentFavourites(events), [events]);
-  const usual = useMemo(() => usualFoods(events, meal, localDate(new Date())), [events, meal]);
+  const logged = useMemo(() => recentFoods(events, Infinity), [events]);
+  const favourites = useMemo(() => asLastLogged(currentFavourites(events), logged), [events, logged]);
+  const usual = useMemo(() => asLastLogged(usualFoods(events, meal, localDate(new Date())), logged), [events, meal, logged]);
 
-  const recent = useMemo(() => recentFoods(events), [events]);
+  // Each food once on this screen: favourites first, then what's usual here, then the rest.
+  const usualShown = useMemo(() => withoutShown(usual, favourites), [usual, favourites]);
+  const recent = useMemo(() => withoutShown(recentFoods(events), [...favourites, ...usual]), [events, favourites, usual]);
 
   // One entry at a time across every "+" on the screen.
   const { run } = useAction();
@@ -106,37 +129,17 @@ function AddFood() {
         <Section title="Favourites">
           <Card>
             {favourites.map(({ food, grams }) => (
-              <Row key={`fav-${foodKey(food)}`} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-                <View style={{ flex: 1 }}>
-                  <Body numberOfLines={1}>★ {food.name}</Body>
-                  <Body muted>
-                    {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
-                  </Body>
-                </View>
-                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
-                  <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
-                </Tap>
-              </Row>
+              <FoodRow key={foodKey(food)} food={food} grams={grams} starred onOpen={() => (food.code ? openProduct(food.code) : relog(food, grams))} onAdd={() => relog(food, grams)} />
             ))}
           </Card>
         </Section>
       ) : null}
 
-      {debounced.length < 2 && usual.length > 0 ? (
+      {debounced.length < 2 && usualShown.length > 0 ? (
         <Section title={`Usual for ${meal}`}>
           <Card>
-            {usual.map(({ food, grams }) => (
-              <Row key={foodKey(food)} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-                <View style={{ flex: 1 }}>
-                  <Body numberOfLines={1}>{food.name}</Body>
-                  <Body muted>
-                    {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
-                  </Body>
-                </View>
-                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
-                  <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
-                </Tap>
-              </Row>
+            {usualShown.map(({ food, grams }) => (
+              <FoodRow key={foodKey(food)} food={food} grams={grams} onOpen={() => (food.code ? openProduct(food.code) : relog(food, grams))} onAdd={() => relog(food, grams)} />
             ))}
           </Card>
         </Section>
@@ -146,17 +149,7 @@ function AddFood() {
         <Section title="Recent">
           <Card>
             {recent.map(({ food, grams }) => (
-              <Row key={foodKey(food)} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-                <Tap style={{ flex: 1 }} onPress={() => (food.code ? openProduct(food.code) : relog(food, grams))}>
-                  <Body numberOfLines={1}>{food.name}</Body>
-                  <Body muted>
-                    {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
-                  </Body>
-                </Tap>
-                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
-                  <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
-                </Tap>
-              </Row>
+              <FoodRow key={foodKey(food)} food={food} grams={grams} onOpen={() => (food.code ? openProduct(food.code) : relog(food, grams))} onAdd={() => relog(food, grams)} />
             ))}
           </Card>
         </Section>
@@ -176,7 +169,7 @@ function AddFood() {
                       1 serving · {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                     </Body>
                   </Tap>
-                  <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                  <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} style={PLUS}>
                     <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
                   </Tap>
                 </Row>

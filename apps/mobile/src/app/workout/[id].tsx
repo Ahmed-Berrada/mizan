@@ -1,273 +1,348 @@
 import {
   buildWorkouts,
   currentRoutines,
+  currentUnit,
+  differsFromRoutine,
+  dropStepsLeft,
   exerciseById,
-  exerciseHistory,
-  platesPerSide,
-  suggestNext,
-  type Workout,
-  type WorkoutSet,
+  hardSets,
+  livePlan,
+  MAX_LIVE_EXERCISES,
+  moveExercise,
+  newPlanned,
+  normalizePlan,
+  pairableWith,
+  pairExercise,
+  planUnits,
+  removeExercise,
+  replaceExercise,
+  REST_SECONDS,
+  restAfter,
+  sessionExercises,
+  splitSuperset,
+  turnIn,
+  type PlannedExercise,
+  type Routine,
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
-import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
+import { ExerciseSets, type Draft, type SetInput } from '@/components/ExerciseSets';
 import { Figure } from '@/components/Figure';
-import { NumberField } from '@/components/NumberField';
+import { KeepSession } from '@/components/KeepSession';
+import { clock, RestBar } from '@/components/RestBar';
 import { Tap } from '@/components/Tap';
-import { Body, Button, Card, Row, Screen, Section } from '@/components/ui';
+import { TextAction } from '@/components/TextAction';
+import { Body, Button, Row, Screen } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { figureOf } from '@/lib/figures';
-import { LIMITS } from '@/lib/limits';
+import { loadLive, saveLive } from '@/lib/live';
+import type { LiveState } from '@/lib/liveState';
 import { notify } from '@/lib/notify';
-import { checkNumber } from '@/lib/number';
+import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
-import { space, usePalette } from '@/lib/theme';
 
-const REST_SECONDS = 120;
-
-function RestTimer({ endsAt, onDone }: { endsAt: number; onDone: () => void }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
-  }, []);
-  const left = Math.max(0, Math.round((endsAt - now) / 1000));
-  useEffect(() => {
-    if (left === 0) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      onDone();
-    }
-  }, [left, onDone]);
-  return (
-    <Card>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Body>
-          Rest {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
-        </Body>
-        <Tap accessibilityLabel="Skip rest" onPress={onDone} hitSlop={10}>
-          <Body muted>Skip</Body>
-        </Tap>
-      </Row>
-    </Card>
-  );
-}
-
-interface Plan {
-  exerciseId: string;
-  sets: number;
-  repMin: number;
-  repMax: number;
-}
-
-type SetInput = Omit<WorkoutSet, 'at' | 'workoutId'>;
-
-interface BlockProps {
-  plan: Plan;
-  workout: Workout | null;
-  history: Workout[];
-  onSet: (set: SetInput) => Promise<void>;
-  /** An existing set saved again with new numbers. */
-  onEdit: (set: SetInput) => Promise<void>;
-  onDelete: (setId: string) => Promise<void>;
-}
-
-function ExerciseBlock({ plan, workout, history, onSet, onEdit, onDelete }: BlockProps) {
-  const p = usePalette();
-  const exercise = exerciseById(plan.exerciseId);
-  const figure = figureOf(plan.exerciseId);
-  const sets = workout?.sets.filter((s) => s.exerciseId === plan.exerciseId) ?? [];
-  const past = exerciseHistory(history, plan.exerciseId).filter((s) => s.workoutId !== workout?.workoutId);
-  const suggestion = suggestNext(past[0], plan);
-  const [typed, setTyped] = useState({
-    weight: suggestion ? String(suggestion.weightKg) : '',
-    reps: suggestion ? String(suggestion.reps) : String(plan.repMin),
-    rir: '',
-  });
-  const [editing, setEditing] = useState<{ set: WorkoutSet; weight: string; reps: string; rir: string } | null>(null);
-  const form = editing ?? typed;
-  const change = (patch: Partial<typeof typed>) => (editing ? setEditing({ ...editing, ...patch }) : setTyped({ ...typed, ...patch }));
-
-  // With no added load, an empty weight means body weight only.
-  const bodyweight = exercise?.equipment === 'body only';
-  const kgRules = { ...LIMITS.setKg, optional: bodyweight };
-  const kgCheck = checkNumber(form.weight, kgRules);
-  const kg = kgCheck.value ?? (bodyweight && kgCheck.error === null ? 0 : null);
-  const reps = checkNumber(form.reps, LIMITS.setReps).value;
-  const rir = checkNumber(form.rir, LIMITS.setRir);
-  const values = kg !== null && reps !== null ? { weightKg: kg, reps } : null;
-  const plates = exercise?.equipment === 'barbell' && kg !== null && kg >= 20 ? platesPerSide(kg) : null;
-
-  const label = (s: WorkoutSet, i: number) => (s.warmup ? 'W' : String(i + 1 - sets.filter((x, j) => j < i && x.warmup).length));
-
-  return (
-    <Section title={exercise?.name ?? plan.exerciseId}>
-      <Card>
-        <Tap accessibilityLabel={`History of ${exercise?.name ?? plan.exerciseId}`} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: plan.exerciseId } })}>
-          {figure ? <Figure name={figure} label="" style={{ width: '100%', maxWidth: 300, alignSelf: 'center' }} /> : null}
-          <Body muted>
-            {past[0] ? `Last: ${past[0].sets.map((s) => `${s.weightKg}×${s.reps}`).join(', ')}` : 'First time'} · target {plan.sets}×{plan.repMin}–{plan.repMax}
-          </Body>
-        </Tap>
-        {suggestion ? <Body style={{ color: p.accent }}>{suggestion.reason}</Body> : null}
-        {sets.map((s, i) => (
-          <Tap
-            key={s.setId}
-            accessibilityLabel={`Edit set ${label(s, i)}: ${s.weightKg} kg × ${s.reps}`}
-            accessibilityState={{ selected: editing?.set.setId === s.setId }}
-            onPress={() => setEditing({ set: s, weight: String(s.weightKg), reps: String(s.reps), rir: s.rir === null ? '' : String(s.rir) })}
-            style={{ paddingVertical: 4 }}
-          >
-            <Body style={editing?.set.setId === s.setId ? { color: p.accent, fontWeight: '700' } : undefined}>
-              {label(s, i)}. {s.weightKg} kg × {s.reps}
-              {s.rir !== null ? ` @ RIR ${s.rir}` : ''}
-            </Body>
-          </Tap>
-        ))}
-        {editing ? <Body muted>Editing a logged set.</Body> : null}
-        <Row style={{ gap: space.sm, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1.2 }}>
-            <NumberField label="kg" rules={kgRules} value={form.weight} onChangeText={(weight) => change({ weight })} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <NumberField label="reps" rules={LIMITS.setReps} value={form.reps} onChangeText={(v) => change({ reps: v })} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <NumberField label="RIR" rules={LIMITS.setRir} value={form.rir} onChangeText={(v) => change({ rir: v })} />
-          </View>
-        </Row>
-        {plates ? <Body muted>Per side: {plates.plates.length ? plates.plates.join(' + ') : 'empty bar'}{plates.rest ? ` (+${plates.rest} kg unmatched)` : ''}</Body> : null}
-        {editing ? (
-          <>
-            <Button
-              label="Save set"
-              disabled={!values || rir.error !== null}
-              onPress={async () => {
-                if (!values) return;
-                const { setId, exerciseId, warmup } = editing.set;
-                await onEdit({ setId, exerciseId, warmup, ...values, rir: warmup ? null : rir.value });
-                setEditing(null);
-                notify('Saved');
-              }}
-            />
-            <Button
-              label="Delete set"
-              kind="danger"
-              onPress={async () => {
-                const { setId, weightKg, reps: done } = editing.set;
-                const what = `${exercise?.name ?? plan.exerciseId}, ${weightKg} kg × ${done}`;
-                if (!(await confirm('Delete set?', `${what} will be removed.`, 'Delete'))) return;
-                await onDelete(setId);
-                setEditing(null);
-              }}
-            />
-            <Button label="Cancel" kind="secondary" onPress={() => setEditing(null)} />
-          </>
-        ) : (
-          <Row>
-            <View style={{ flex: 1 }}>
-              <Button
-                label="Log set"
-                disabled={!values || rir.error !== null}
-                onPress={async () => {
-                  if (values) await onSet({ setId: randomUUID(), exerciseId: plan.exerciseId, ...values, rir: rir.value, warmup: false });
-                }}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button
-                label="Warm-up"
-                kind="secondary"
-                disabled={!values}
-                onPress={async () => {
-                  if (values) await onSet({ setId: randomUUID(), exerciseId: plan.exerciseId, ...values, rir: null, warmup: true });
-                }}
-              />
-            </View>
-          </Row>
-        )}
-      </Card>
-    </Section>
-  );
-}
+const nameOf = (exerciseId: string) => exerciseById(exerciseId)?.name ?? exerciseId;
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/train'));
+const restOf = (seconds: number) => (seconds > 0 ? { endsAt: Date.now() + seconds * 1000, seconds } : null);
 
 export default function WorkoutScreen() {
   const { id, routineId } = useLocalSearchParams<{ id: string; routineId?: string }>();
-  const { data: events = [] } = useEvents(TRAINING_TYPES);
+  const { data: events, isPending } = useEvents(TRAINING_TYPES);
+  if (isPending || !events) return <Screen><ActivityIndicator accessibilityLabel="Loading" /></Screen>;
+  return <LiveWorkout key={id} id={id} routineId={routineId ?? null} events={events} />;
+}
+
+function LiveWorkout({ id, routineId, events }: { id: string; routineId: string | null; events: NonNullable<ReturnType<typeof useEvents>['data']> }) {
+  const p = usePalette();
   const save = useRecord();
-  const [picking, setPicking] = useState(false);
-  const [extra, setExtra] = useState<Plan[]>([]);
-  const [restUntil, setRestUntil] = useState<number | null>(null);
-
-  const { workout, history, routine, routineRef } = useMemo(() => {
-    const all = buildWorkouts(events);
-    const workout = all.find((w) => w.workoutId === id) ?? null;
-    const routineRef = routineId ?? workout?.routineId ?? null;
-    return {
-      workout,
-      history: all,
-      routine: currentRoutines(events).find((r) => r.routineId === routineRef) ?? null,
-      routineRef,
-    };
+  const { workout, history, routines, derived } = useMemo(() => {
+    const history = buildWorkouts(events);
+    return { history, workout: history.find((w) => w.workoutId === id) ?? null, routines: currentRoutines(events), derived: livePlan(events, id, routineId) };
   }, [events, id, routineId]);
+  const routine = routines.find((r) => r.routineId === derived.routineId) ?? null;
 
-  // Routine plan first, then exercises done without a plan, then ones added now.
-  const plans: Plan[] = useMemo(() => {
-    const list: Plan[] = [...(routine?.exercises ?? [])];
-    for (const s of workout?.sets ?? []) {
-      if (!list.some((x) => x.exerciseId === s.exerciseId)) list.push({ exerciseId: s.exerciseId, sets: 3, repMin: 6, repMax: 12 });
+  // The list as I just changed it, ahead of the reread.
+  const [edited, setEdited] = useState<PlannedExercise[] | null>(null);
+  const plan = edited ?? (workout?.finished ? derived.exercises.filter((x) => workout.sets.some((s) => s.exerciseId === x.exerciseId)) : derived.exercises);
+
+  const [live, setLive] = useState<LiveState>(() => loadLive(id));
+  const liveRef = useRef(live);
+  const patch = useCallback((change: Partial<LiveState>) => {
+    liveRef.current = { ...liveRef.current, ...change };
+    saveLive(liveRef.current);
+    setLive(liveRef.current);
+  }, []);
+  const stopRest = useCallback(() => patch({ rest: null }), [patch]);
+  const startRest = (seconds: number) => patch({ rest: restOf(seconds) });
+
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [picking, setPicking] = useState<{ replace: string | null } | null>(null);
+  const [asking, setAsking] = useState<PlannedExercise[] | null>(null);
+  /** The exercise whose next set is a warm-up. */
+  const [warmup, setWarmup] = useState<string | null>(null);
+
+  const done = (exerciseId: string) => hardSets(workout, exerciseId).length;
+  const dropping = live.drop?.headId && dropStepsLeft(workout, live.drop.headId) > 0 ? live.drop.exerciseId : null;
+  const unit = currentUnit(plan, done, dropping ?? chosen);
+  const active = dropping ?? (unit ? plan[turnIn(plan, unit, done) ?? unit[0] ?? 0]?.exerciseId : undefined);
+
+  const savePlan = async (next: PlannedExercise[]) => {
+    const exercises = normalizePlan(next);
+    setEdited(exercises);
+    try {
+      await save({ type: 'workout_plan', payload: { workoutId: id, routineId: derived.routineId, exercises } });
+    } catch (error) {
+      setEdited(null);
+      throw error;
     }
-    for (const x of extra) if (!list.some((y) => y.exerciseId === x.exerciseId)) list.push(x);
-    return list;
-  }, [routine, workout, extra]);
+  };
+  const change = (exerciseId: string, more: Partial<PlannedExercise>) => savePlan(plan.map((x) => (x.exerciseId === exerciseId ? { ...x, ...more } : x)));
 
   const writeSet = async (set: SetInput) => {
     // `routineId` lets an unfinished workout be resumed with its whole plan.
-    await save({ type: 'workout_set', payload: { ...set, workoutId: id, ...(routineRef ? { routineId: routineRef } : {}) } });
+    await save({ type: 'workout_set', payload: { ...set, workoutId: id, ...(derived.routineId ? { routineId: derived.routineId } : {}) } });
   };
-
-  const logSet = async (set: SetInput) => {
-    await writeSet(set);
-    if (!set.warmup) setRestUntil(Date.now() + REST_SECONDS * 1000);
-  };
-
   const deleteSet = async (setId: string) => {
     await save({ type: 'set_delete', payload: { setId } });
+    patch({ rest: null });
+  };
+
+  /** The drop set wanted for the next row: asked with a tap, or programmed on the last set. */
+  const dropFor = (x: PlannedExercise) => {
+    if (live.drop?.exerciseId === x.exerciseId) {
+      if (!live.drop.headId || dropStepsLeft(workout, live.drop.headId) > 0) return live.drop;
+    }
+    return x.dropSet && done(x.exerciseId) === x.sets - 1 && !live.noDrop.includes(x.exerciseId) ? { headId: null } : null;
+  };
+
+  const logSet = async (x: PlannedExercise, set: SetInput) => {
+    const drop = dropFor(x);
+    await writeSet(set);
+    if (set.warmup) return setWarmup(null);
+    const after = (exerciseId: string) => done(exerciseId) + (exerciseId === set.exerciseId && !set.dropOf ? 1 : 0);
+    const rest = () => startRest(restAfter(plan, x.exerciseId, after));
+    if (set.dropOf) {
+      if (dropStepsLeft(workout, set.dropOf) > 1) return stopRest();
+      patch({ drop: null });
+      rest();
+    } else if (drop) {
+      // Rest comes after the last step only.
+      patch({ drop: { exerciseId: x.exerciseId, headId: set.setId }, rest: null });
+      return;
+    } else rest();
+    const i = plan.findIndex((y) => y.exerciseId === x.exerciseId);
+    const group = currentUnit(plan, after, x.exerciseId) ?? [i];
+    if (turnIn(plan, group, after) === null) setChosen(null);
+  };
+
+  const setDrop = (x: PlannedExercise, on: boolean) => {
+    const others = live.noDrop.filter((e) => e !== x.exerciseId);
+    if (on) return patch({ drop: { exerciseId: x.exerciseId, headId: null }, noDrop: others });
+    const started = live.drop?.exerciseId === x.exerciseId && Boolean(live.drop.headId);
+    patch({ drop: null, noDrop: [...others, x.exerciseId] });
+    if (started) startRest(restAfter(plan, x.exerciseId, done));
+  };
+
+  const remove = async (x: PlannedExercise) => {
+    const sets = workout?.sets.filter((s) => s.exerciseId === x.exerciseId) ?? [];
+    if (sets.length > 0 && !(await confirm(`Remove ${nameOf(x.exerciseId)}?`, `Its ${sets.length} logged ${sets.length === 1 ? 'set' : 'sets'} will be deleted.`, 'Remove'))) return;
+    // Sets first: an exercise with sets would come back into the list.
+    for (const s of sets) await save({ type: 'set_delete', payload: { setId: s.setId } });
+    await savePlan(removeExercise(plan, plan.findIndex((y) => y.exerciseId === x.exerciseId)));
+    patch({ drop: null, rest: null });
+    setMenu(null);
+    setChosen(null);
   };
 
   const finish = async () => {
-    if (!workout?.sets.some((s) => !s.warmup)) {
-      if (!(await confirm('Finish with no working sets?', 'Only warm-up sets are logged in this workout.', 'Finish'))) return;
-    }
-    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout?.name ?? 'Workout', routineId: routineRef } });
+    if (!workout) return;
+    if (!workout.sets.some((s) => !s.warmup) && !(await confirm('Finish with no working sets?', 'Only warm-up sets are logged in this workout.', 'Finish'))) return;
+    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId } });
+    patch({ rest: null, drop: null });
+    const exercises = sessionExercises(plan, workout, !routine);
+    if (workout.sets.some((s) => !s.warmup) && exercises.length > 0 && (!routine || differsFromRoutine(exercises, routine))) return setAsking(exercises);
     notify('Saved');
-    router.back();
+    leave();
   };
 
-  return (
-    <Screen>
-      <Stack.Screen options={{ title: routine?.name ?? workout?.name ?? 'Workout' }} />
-      {restUntil ? <RestTimer endsAt={restUntil} onDone={() => setRestUntil(null)} /> : null}
-      {plans.map((plan) => (
-        <ExerciseBlock key={plan.exerciseId} plan={plan} workout={workout} history={history} onSet={logSet} onEdit={writeSet} onDelete={deleteSet} />
-      ))}
-      {picking ? (
+  const discard = async () => {
+    const count = workout?.sets.length ?? 0;
+    if (count > 0 && !(await confirm('Discard workout?', `Its ${count} logged ${count === 1 ? 'set' : 'sets'} will be deleted.`, 'Discard'))) return;
+    for (const s of workout?.sets ?? []) await save({ type: 'set_delete', payload: { setId: s.setId } });
+    await savePlan([]);
+    patch({ rest: null, drop: null });
+    leave();
+  };
+
+  const keep = async (routineRef: Routine['routineId'], name: string, exercises: PlannedExercise[]) => {
+    await save({ type: 'routine', payload: { routineId: routineRef, name, exercises: normalizePlan(exercises.slice(0, 20)) } });
+    // The workout now counts as this session, for what comes next.
+    await save({ type: 'workout_finish', payload: { workoutId: id, name, routineId: routineRef } });
+    notify('Saved');
+    leave();
+  };
+
+  if (asking) {
+    return (
+      <KeepSession
+        followed={routine}
+        routines={routines}
+        exercises={asking}
+        names={asking.map((x) => nameOf(x.exerciseId)).join(', ')}
+        onAdd={(name) => keep(randomUUID(), name, asking)}
+        onReplace={(r) => keep(r.routineId, r.name, asking)}
+        onKeep={leave}
+      />
+    );
+  }
+
+  if (picking) {
+    return (
+      <Screen>
         <ExercisePicker
-          onCancel={() => setPicking(false)}
-          onPick={(e) => {
-            if (plans.some((x) => x.exerciseId === e.id)) notify('Already in this workout.', 'info');
-            else setExtra([...extra, { exerciseId: e.id, sets: 3, repMin: 6, repMax: 12 }]);
-            setPicking(false);
+          onCancel={() => setPicking(null)}
+          onPick={async (e) => {
+            if (plan.some((x) => x.exerciseId === e.id)) notify('Already in this workout.', 'info');
+            else if (picking.replace) {
+              const old = picking.replace;
+              const logged = workout?.sets.some((s) => s.exerciseId === old) ? done(old) : null;
+              await savePlan(replaceExercise(plan, plan.findIndex((x) => x.exerciseId === old), e.id, logged));
+              patch({ drop: null });
+              setChosen(e.id);
+            } else {
+              await savePlan([...plan, newPlanned(e.id)]);
+              setChosen(e.id);
+            }
+            setPicking(null);
+            setMenu(null);
           }}
         />
-      ) : (
-        <Button label="Add exercise" kind="secondary" onPress={() => setPicking(true)} />
-      )}
+      </Screen>
+    );
+  }
+
+  const header = (x: PlannedExercise, mark: string | null) => {
+    const name = nameOf(x.exerciseId);
+    return (
+      <Row style={{ gap: space.sm }}>
+        {mark ? <Text style={{ color: x.exerciseId === active ? p.accent : p.muted, fontSize: 18, fontWeight: '700' }}>{mark}</Text> : null}
+        <Tap accessibilityLabel={`History of ${name}`} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: x.exerciseId } })}>
+          <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.text, fontSize: 18, fontWeight: '600' }}>{name}</Text>
+          <Body muted style={{ fontSize: 13 }}>
+            {x.sets} × {x.repMin}–{x.repMax} · rest {clock(x.restSeconds ?? REST_SECONDS)}
+          </Body>
+        </Tap>
+        <Tap accessibilityLabel={`Options for ${name}`} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: p.accent, fontSize: 22, fontWeight: '700' }}>⋯</Text>
+        </Tap>
+      </Row>
+    );
+  };
+
+  const options = (x: PlannedExercise) => {
+    const i = plan.findIndex((y) => y.exerciseId === x.exerciseId);
+    const side = pairableWith(plan, i);
+    const rest = x.restSeconds ?? REST_SECONDS;
+    return (
+      <View style={{ borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md }}>
+        {side ? (
+          <TextAction label={`Superset with ${side}`} onPress={async () => { await savePlan(pairExercise(plan, i)); setMenu(null); }} />
+        ) : null}
+        <TextAction label={x.dropSet ? 'No drop set on the last set' : 'Drop set on the last set'} onPress={() => change(x.exerciseId, { dropSet: !x.dropSet })} />
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Body>Rest {clock(rest)}</Body>
+          <Row>
+            <TextAction label="Shorter rest" text="−15 s" disabled={rest <= 0} onPress={() => change(x.exerciseId, { restSeconds: Math.max(0, rest - 15) })} />
+            <TextAction label="Longer rest" text="+15 s" disabled={rest >= 900} onPress={() => change(x.exerciseId, { restSeconds: Math.min(900, rest + 15) })} />
+          </Row>
+        </Row>
+        <TextAction label="Next set is a warm-up" onPress={() => { setWarmup(x.exerciseId); setChosen(x.exerciseId); setMenu(null); }} />
+        <TextAction label="Remove a set" disabled={x.sets <= Math.max(1, done(x.exerciseId))} onPress={() => change(x.exerciseId, { sets: x.sets - 1 })} />
+        <Row style={{ gap: space.lg }}>
+          <TextAction label="Move up" disabled={moveExercise(plan, i, -1) === plan} onPress={() => savePlan(moveExercise(plan, i, -1))} />
+          <TextAction label="Move down" disabled={moveExercise(plan, i, 1) === plan} onPress={() => savePlan(moveExercise(plan, i, 1))} />
+        </Row>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <TextAction label="Replace" onPress={() => setPicking({ replace: x.exerciseId })} />
+          <TextAction label="Remove exercise" danger onPress={() => remove(x)} />
+        </Row>
+      </View>
+    );
+  };
+
+  const units = planUnits(plan);
+
+  return (
+    <Screen footer={live.rest ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
+      <Stack.Screen options={{ title: routine?.name ?? workout?.name ?? 'Workout' }} />
+      {plan.length === 0 ? <Body muted>Add your first exercise.</Body> : null}
+      {units.map((group) => {
+        const members = group.flatMap((i) => plan[i] ?? []);
+        const first = members[0];
+        if (!first) return null;
+        const paired = members.length === 2;
+        const split = paired ? (
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Body muted>Superset: A then B</Body>
+            <TextAction label={`Split superset ${nameOf(first.exerciseId)}`} text="Split" onPress={() => savePlan(splitSuperset(plan, group[0] ?? 0))} />
+          </Row>
+        ) : null;
+        if (unit?.[0] !== group[0]) {
+          return (
+            <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.border }}>
+              {members.map((x, j) => (
+                <Tap key={x.exerciseId} accessibilityLabel={`Show ${nameOf(x.exerciseId)}`} onPress={() => { setChosen(x.exerciseId); setMenu(null); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                  {paired ? <Body muted>{j === 0 ? 'A' : 'B'}</Body> : null}
+                  <Body style={{ flex: 1 }} numberOfLines={1}>{nameOf(x.exerciseId)}</Body>
+                  <Body muted style={done(x.exerciseId) >= x.sets ? { color: p.done } : undefined}>
+                    {done(x.exerciseId)}/{x.sets}
+                  </Body>
+                </Tap>
+              ))}
+            </View>
+          );
+        }
+        const figure = figureOf(active ?? first.exerciseId);
+        return (
+          <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.accent, paddingTop: space.sm, gap: space.md }}>
+            {figure ? <Figure name={figure} label={`${nameOf(active ?? first.exerciseId)}, animated`} style={{ height: 120, alignSelf: 'center' }} /> : null}
+            {split}
+            {members.map((x, j) => (
+              <View key={x.exerciseId} style={{ gap: space.xs }}>
+                {header(x, paired ? (j === 0 ? 'A' : 'B') : null)}
+                {menu === x.exerciseId ? options(x) : null}
+                <ExerciseSets
+                  plan={x}
+                  routineSets={routine?.exercises.find((y) => y.exerciseId === x.exerciseId)?.sets}
+                  workout={workout}
+                  history={history}
+                  drafts={drafts}
+                  onDraft={(key, draft) => setDrafts((d) => ({ ...d, [key]: draft }))}
+                  drop={dropFor(x)}
+                  onDrop={(on) => setDrop(x, on)}
+                  onLog={(set) => logSet(x, set)}
+                  onEdit={writeSet}
+                  onDelete={deleteSet}
+                  onAddSet={() => change(x.exerciseId, { sets: Math.min(10, Math.max(x.sets, done(x.exerciseId)) + 1) })}
+                  warmup={warmup === x.exerciseId}
+                  onCancelWarmup={() => setWarmup(null)}
+                  turn={x.exerciseId === active}
+                />
+              </View>
+            ))}
+          </View>
+        );
+      })}
+      {plan.length >= MAX_LIVE_EXERCISES ? null : <Button label="Add exercise" kind="secondary" onPress={() => setPicking({ replace: null })} />}
       {workout && !workout.finished ? <Button label="Finish workout" onPress={finish} /> : null}
+      {!workout?.finished && (workout || plan.length > 0) ? <TextAction label="Discard workout" danger onPress={discard} /> : null}
     </Screen>
   );
 }

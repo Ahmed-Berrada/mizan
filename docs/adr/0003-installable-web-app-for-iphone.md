@@ -8,7 +8,7 @@ My phone is an iPhone. A native iOS build that lasts needs a paid Apple develope
 
 ## Decision
 - The same Expo code is exported for the web and **served by the home server itself**, on the same tailnet-only HTTPS address as the API. On the iPhone: Safari → Share → Add to Home Screen.
-- The pages sit behind the same Tailscale identity check as the API, with a strict content security policy: no third-party script, only my server, product photos and exercise pictures.
+- The pages sit behind the same Tailscale identity check as the API, with a strict content security policy: no third-party script, only my server and product photos.
 - A service worker stores the app's files, so it opens and records without a network. API answers are never stored by it.
 - The barcode reader (WebAssembly) ships with the app instead of being fetched from a public CDN.
 - The Android and iOS projects stay buildable from the same code.

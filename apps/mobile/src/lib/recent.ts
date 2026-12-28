@@ -16,3 +16,23 @@ export function recentFoods(events: MizanEvent[], limit = 15): RecentFood[] {
   }
   return [...seen.values()];
 }
+
+/** Foods with a barcode as they were last logged: a corrected label replaces the one kept in a favourite. */
+export function asLastLogged<T extends RecentFood>(list: T[], logged: RecentFood[]): T[] {
+  const last = new Map(logged.filter((r) => r.food.code).map((r) => [r.food.code, r]));
+  return list.map((item) => {
+    const found = item.food.code ? last.get(item.food.code) : undefined;
+    return found ? { ...item, food: found.food, grams: found.grams } : item;
+  });
+}
+
+/**
+ * `list` without the foods already offered above it. A food with a barcode or a name is one food
+ * whatever the amount; quick adds sharing a name are told apart by their calories.
+ */
+export function withoutShown<T extends RecentFood>(list: T[], shown: RecentFood[]): T[] {
+  const same = ({ food, grams }: RecentFood) =>
+    food.code ?? (food.brand === null ? `${food.name}:${Math.round((food.per100g.kcal * grams) / 100)}` : `recipe:${food.name}`);
+  const seen = new Set(shown.map(same));
+  return list.filter((item) => !seen.has(same(item)));
+}

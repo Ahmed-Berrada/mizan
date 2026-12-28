@@ -15,6 +15,8 @@ const light = {
   accent: '#005FA8',
   accentText: '#FFFFFF',
   danger: '#B3263A',
+  /** A set ticked off. */
+  done: '#1B7A48',
   /** Muscles by how much they work: strong, medium, light. Same colours as the figures. */
   muscle: { 3: '#003F80', 2: '#3A97DA', 1: '#A5D3F0' },
 };
@@ -29,6 +31,7 @@ const dark: typeof light = {
   accent: '#62D9FF',
   accentText: '#03141A',
   danger: '#FF8A96',
+  done: '#4ADE94',
   muscle: { 3: '#8EE8FF', 2: '#2F9DCB', 1: '#2B5A72' },
 };
 

@@ -1,7 +1,7 @@
 import type { MizanEvent } from '@mizan/core';
 
 import type { StoredEvent } from '../api';
-import { addEvent, eventsOfType, localDb, localEvents, onLocalChange, setSetting, syncCounts, wipeLocal } from '../localdb';
+import { addEvent, addEvents, eventsOfType, localDb, localEvents, onLocalChange, setSetting, syncCounts, wipeLocal } from '../localdb';
 import { syncOnce, SyncRunner } from '../sync';
 
 interface MockStatement {
@@ -181,4 +181,13 @@ describe('unpairing during a sync', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(await eventsOfType(['weight'])).toEqual([]);
   });
+});
+
+it('stores events that belong together all at once, or none of them', async () => {
+  const broken = weight(71);
+  (broken.payload as { kg: unknown }).kg = 71n; // cannot be written as JSON: fails after the first insert
+  await expect(addEvents([weight(70), broken])).rejects.toThrow();
+  expect(await eventsOfType(['weight'])).toHaveLength(0);
+  await addEvents([weight(70), weight(71)]);
+  expect(await eventsOfType(['weight'])).toHaveLength(2);
 });

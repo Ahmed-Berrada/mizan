@@ -13,7 +13,34 @@ import json
 import sys
 from pathlib import Path
 
-IMAGE_BASE = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
+# Common gym movements the source doesn't have. Its photos are left out: their rights are unclear.
+EXTRA = [
+    (
+        "Bulgarian_Split_Squat",
+        "Bulgarian Split Squat",
+        ["quadriceps"],
+        ["glutes", "hamstrings", "adductors"],
+    ),
+    (
+        "Dumbbell_Romanian_Deadlift",
+        "Dumbbell Romanian Deadlift",
+        ["hamstrings"],
+        ["glutes", "lower back"],
+    ),
+]
+
+
+def extra(row: tuple[str, str, list[str], list[str]]) -> dict:
+    ident, name, primary, secondary = row
+    return {
+        "id": ident,
+        "name": name,
+        "equipment": "dumbbell",
+        "category": "strength",
+        "mechanic": "compound",
+        "primary": primary,
+        "secondary": secondary,
+    }
 
 
 def trim(entry: dict) -> dict:
@@ -25,13 +52,13 @@ def trim(entry: dict) -> dict:
         "mechanic": entry.get("mechanic"),
         "primary": entry["primaryMuscles"],
         "secondary": entry["secondaryMuscles"],
-        "image": IMAGE_BASE + entry["images"][0] if entry.get("images") else None,
     }
 
 
 def main() -> None:
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
-    library = sorted((trim(e) for e in json.loads(src.read_text())), key=lambda e: e["name"])
+    entries = [trim(e) for e in json.loads(src.read_text())] + [extra(row) for row in EXTRA]
+    library = sorted(entries, key=lambda e: e["name"])
     dst.write_text(json.dumps(library, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"{len(library)} exercises -> {dst}")
 

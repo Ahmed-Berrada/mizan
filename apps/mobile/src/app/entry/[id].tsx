@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
+import { CopyEntry } from '@/components/CopyEntry';
 import { NumberField } from '@/components/NumberField';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
@@ -71,6 +72,7 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
           }}
         />
       </Card>
+      <CopyEntry entry={entry} grams={amount} meal={meal} />
     </Screen>
   );
 }

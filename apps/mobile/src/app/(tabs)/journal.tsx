@@ -35,11 +35,14 @@ export default function Journal() {
 
   const toggleStatus = async () => {
     const next = status === 'complete' ? 'incomplete' : 'complete';
-    if (next === 'complete' && day.entries.length === 0) {
+    const fast = next === 'complete' && day.entries.length === 0;
+    if (fast) {
       const ok = await confirm('Did you really eat nothing?', 'The day will count as 0 kcal in your expenditure estimate.', 'Yes, nothing');
       if (!ok) return;
     }
-    await save({ type: 'day_status', payload: { date, status: next } });
+    // `fasted` tells core the empty day really is 0 kcal. Built apart so it type-checks either way.
+    const payload = { date, status: next as 'complete' | 'incomplete', ...(fast ? { fasted: true } : {}) };
+    await save({ type: 'day_status', payload });
   };
 
   return (

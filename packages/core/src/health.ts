@@ -93,6 +93,8 @@ export interface SleepWeek {
   /** Gap between the earliest and the latest time, in minutes; null under 3 nights. */
   bedSpread: number | null;
   wakeSpread: number | null;
+  /** Average over the same days, in beats a minute. */
+  restingHr: number | null;
 }
 
 export const SLEEP_TARGET_MINUTES = 7 * 60;
@@ -126,6 +128,7 @@ export function sleepWeek(events: MizanEvent[], today: string): SleepWeek {
       night: { date, minutes: d.sleepMinutes, bed: d.sleepStart ? sinceNoon(d.sleepStart, date) : null, wake: d.sleepEnd ? sinceNoon(d.sleepEnd, date) : null },
     };
   });
+  const beats = nights.flatMap((n) => map.get(n.date)?.restingHr ?? []);
   const known = nights.flatMap((n) => (n.night ? [n.night] : []));
   const spread = (times: (number | null)[]) => {
     const t = times.filter((x) => x !== null);
@@ -137,5 +140,6 @@ export function sleepWeek(events: MizanEvent[], today: string): SleepWeek {
     averageMinutes: known.length ? Math.round(known.reduce((n, x) => n + x.minutes, 0) / known.length) : null,
     bedSpread: spread(known.map((n) => n.bed)),
     wakeSpread: spread(known.map((n) => n.wake)),
+    restingHr: beats.length ? Math.round(beats.reduce((a, b) => a + b, 0) / beats.length) : null,
   };
 }

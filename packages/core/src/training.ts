@@ -38,6 +38,8 @@ export interface WorkoutSet {
   warmup: boolean;
   /** Routine being followed when the set was logged (absent on older events). */
   routineId?: string | null;
+  /** Lighter step of a drop set: the setId of its first step. */
+  dropOf?: string;
   at: string;
 }
 
@@ -64,6 +66,21 @@ export function e1rm(weightKg: number, reps: number, rir: number | null = 0): nu
   return Math.round(weightKg * (1 + (total === 1 ? 0 : total / 30)) * 10) / 10;
 }
 
+/** A drop set whose first step was deleted: its earliest remaining step takes its place. */
+function adoptOrphanSteps(ordered: WorkoutSet[], byId: Map<string, WorkoutSet>): void {
+  const heads = new Map<string, string>();
+  for (const [i, set] of ordered.entries()) {
+    if (!set.dropOf) continue;
+    const head = byId.get(set.dropOf);
+    if (head && head.workoutId === set.workoutId && head.exerciseId === set.exerciseId) continue;
+    const key = `${set.workoutId} ${set.exerciseId} ${set.dropOf}`;
+    const adopted = heads.get(key);
+    const { dropOf: _gone, ...alone } = set;
+    ordered[i] = adopted ? { ...set, dropOf: adopted } : alone;
+    if (!adopted) heads.set(key, set.setId);
+  }
+}
+
 /** Replay sets into workouts. The same setId again replaces the set and keeps its place. */
 export function buildWorkouts(events: MizanEvent[]): Workout[] {
   const sorted = [...events].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
@@ -75,7 +92,9 @@ export function buildWorkouts(events: MizanEvent[]): Workout[] {
     else if (e.type === 'workout_finish') finishes.set(e.payload.workoutId, { name: e.payload.name, routineId: e.payload.routineId });
   }
   const workouts = new Map<string, Workout>();
-  for (const set of [...sets.values()].sort((a, b) => a.at.localeCompare(b.at))) {
+  const ordered = [...sets.values()].sort((a, b) => a.at.localeCompare(b.at));
+  adoptOrphanSteps(ordered, sets);
+  for (const set of ordered) {
     const w = workouts.get(set.workoutId) ?? { workoutId: set.workoutId, name: null, routineId: null, startedAt: set.at, finished: false, sets: [] };
     w.sets.push(set);
     w.routineId = set.routineId ?? w.routineId;
@@ -100,7 +119,10 @@ export function currentRoutines(events: MizanEvent[]): Routine[] {
 export interface ExerciseSession {
   workoutId: string;
   date: string;
+  /** One per hard set: the lighter steps of a drop set are in `drops`. */
   sets: WorkoutSet[];
+  /** Lighter steps of drop sets: their kilos count, records and progression ignore them. */
+  drops?: WorkoutSet[];
   /** From sets of 12 reps or fewer when there are any, else a safe minimum; 0 at bodyweight. */
   bestE1rm: number;
 }
@@ -109,11 +131,12 @@ export interface ExerciseSession {
 export function exerciseHistory(workouts: Workout[], exerciseId: string): ExerciseSession[] {
   const out: ExerciseSession[] = [];
   for (const w of workouts) {
-    const sets = w.sets.filter((s) => s.exerciseId === exerciseId && !s.warmup && s.reps > 0);
+    const done = w.sets.filter((s) => s.exerciseId === exerciseId && !s.warmup && s.reps > 0);
+    const sets = done.filter((s) => !s.dropOf);
     if (sets.length === 0) continue;
     const reliable = sets.filter(reliableE1rm);
     const best = Math.max(...(reliable.length > 0 ? reliable : sets).map((s) => e1rm(s.weightKg, s.reps, s.rir)));
-    out.push({ workoutId: w.workoutId, date: localDate(new Date(w.startedAt)), sets, bestE1rm: best });
+    out.push({ workoutId: w.workoutId, date: localDate(new Date(w.startedAt)), sets, bestE1rm: best, drops: done.filter((s) => s.dropOf) });
   }
   return out;
 }
@@ -134,7 +157,7 @@ export function personalRecords(history: ExerciseSession[]): Records {
   let mostVolume: Records['mostVolumeSession'] = null;
   let mostReps: WorkoutSet | null = null;
   for (const session of history) {
-    const volume = session.sets.reduce((s, x) => s + x.weightKg * x.reps, 0);
+    const volume = [...session.sets, ...(session.drops ?? [])].reduce((s, x) => s + x.weightKg * x.reps, 0);
     if (volume > (mostVolume?.volume ?? 0)) mostVolume = { volume, date: session.date };
     for (const set of session.sets) {
       if (set.weightKg === 0) {
@@ -205,24 +228,32 @@ export function suggestNext(last: ExerciseSession | undefined, range: { repMin: 
 
 const NOT_HARD_SETS = new Set(['stretching', 'cardio']);
 
+/** Adds `sets` hard sets of an exercise: 1 per set for primary muscles, 0.5 for secondary ones. */
+export function addVolume(out: Record<string, number>, exerciseId: string, sets: number): void {
+  const ex = exerciseById(exerciseId);
+  if (!ex || sets <= 0 || NOT_HARD_SETS.has(ex.category)) return;
+  for (const m of ex.primary) out[m] = (out[m] ?? 0) + sets;
+  for (const m of ex.secondary) out[m] = (out[m] ?? 0) + sets / 2;
+}
+
 /**
- * Hard sets per muscle in a date range: each working set with RIR ≤ 4 (or not noted) counts 1
- * for primary muscles and 0.5 for secondary ones. Stretching and cardio don't count. Days are local.
+ * Hard sets per muscle in a date range: each working set with RIR ≤ 4 (or not noted). A drop set
+ * is one set. Stretching and cardio don't count. Days are local.
  */
 export function weeklyVolume(workouts: Workout[], from: string, to: string): Record<string, number> {
   const out: Record<string, number> = {};
   for (const w of workouts) {
     for (const s of w.sets) {
       const day = localDate(new Date(s.at));
-      if (day < from || day > to || s.warmup || s.reps === 0 || (s.rir !== null && s.rir > 4)) continue;
-      const ex = exerciseById(s.exerciseId);
-      if (!ex || NOT_HARD_SETS.has(ex.category)) continue;
-      for (const m of ex.primary) out[m] = (out[m] ?? 0) + 1;
-      for (const m of ex.secondary) out[m] = (out[m] ?? 0) + 0.5;
+      if (day < from || day > to || s.warmup || s.dropOf || s.reps === 0 || (s.rir !== null && s.rir > 4)) continue;
+      addVolume(out, s.exerciseId, 1);
     }
   }
   return out;
 }
+
+/** Kilos lifted in the working sets of a workout, drop set steps included. */
+export const totalVolume = (w: Workout): number => w.sets.reduce((n, s) => (s.warmup ? n : n + s.weightKg * s.reps), 0);
 
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 

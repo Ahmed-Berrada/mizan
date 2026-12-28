@@ -1,5 +1,8 @@
+import frenchNames from './data/exercise-names.fr.json';
 import exerciseLibrary from './data/exercises.json';
 import type { MizanEvent, Routine } from './events';
+import { WORDS } from './fr';
+import { language, num, t } from './i18n';
 import { localDate } from './nutrition';
 
 /** Training maths: workouts, PRs, progression, weekly volume, plates. Pure. */
@@ -18,13 +21,26 @@ export const EXERCISES = exerciseLibrary as Exercise[];
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exerciseById = (id: string): Exercise | null => BY_ID.get(id) ?? null;
 
+const FRENCH_NAMES = new Map(Object.entries(frenchNames));
+/** The French name when the language is French and there is one, else the library's. */
+export const exerciseName = (e: Pick<Exercise, 'id' | 'name'>): string => (language() === 'fr' ? (FRENCH_NAMES.get(e.id) ?? e.name) : e.name);
+
+/** Lower case, without accents or typographic apostrophes: how names are typed. */
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
+const french = (word: string) => WORDS[word] ?? word;
+const SEARCHED = EXERCISES.map((e) => ({
+  exercise: e,
+  en: plain(`${e.name} ${e.equipment} ${e.primary.join(' ')}`),
+  fr: plain(`${FRENCH_NAMES.get(e.id) ?? e.name} ${french(e.equipment)} ${e.primary.map(french).join(' ')}`),
+}));
+
+/** Matches in the language of the app first, then those found by the other language. */
 export function searchExercises(query: string, limit = 30): Exercise[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = plain(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return EXERCISES.filter((e) => e.category === 'strength').slice(0, limit);
-  return EXERCISES.filter((e) => {
-    const hay = `${e.name} ${e.equipment} ${e.primary.join(' ')}`.toLowerCase();
-    return words.every((w) => hay.includes(w));
-  }).slice(0, limit);
+  const matches = (lang: 'en' | 'fr') => SEARCHED.filter((s) => words.every((w) => s[lang].includes(w))).map((s) => s.exercise);
+  const [first, then] = language() === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const);
+  return [...new Set([...matches(first), ...matches(then)])].slice(0, limit);
 }
 
 export interface WorkoutSet {
@@ -204,25 +220,25 @@ export function suggestNext(last: ExerciseSession | undefined, range: { repMin: 
   const minReps = Math.min(...atWeight.map((s) => s.reps));
 
   if (allTop && !allDone) {
-    return { weightKg, reps: range.repMax, reason: `Only ${atWeight.length} of ${planned} planned sets last time: do them all before moving up.` };
+    return { weightKg, reps: range.repMax, reason: t('Only {done} of {planned} planned sets last time: do them all before moving up.', { done: atWeight.length, planned }) };
   }
   if (weightKg === 0) {
-    if (shortAtFailure) return { weightKg, reps: minReps + 1, reason: 'Most sets fell short at failure: rest longer or pick an easier variation, and rebuild the reps.' };
-    if (allTop) return { weightKg, reps: minReps + 1, reason: `All sets hit ${range.repMax} reps last time: add a rep, or try a harder variation.` };
-    return { weightKg, reps: Math.max(minReps + 1, range.repMin), reason: 'Aim for one more rep.' };
+    if (shortAtFailure) return { weightKg, reps: minReps + 1, reason: t('Most sets fell short at failure: rest longer or pick an easier variation, and rebuild the reps.') };
+    if (allTop) return { weightKg, reps: minReps + 1, reason: t('All sets hit {reps} reps last time: add a rep, or try a harder variation.', { reps: range.repMax }) };
+    return { weightKg, reps: Math.max(minReps + 1, range.repMin), reason: t('Aim for one more rep.') };
   }
 
   const step = increment ?? weightStep(exerciseById(top.exerciseId)?.equipment ?? null, weightKg);
   const round = (kg: number) => Math.round(kg * 100) / 100;
   if (allTop) {
-    return { weightKg: round(weightKg + step), reps: range.repMin, reason: `All sets hit ${range.repMax} reps last time: add ${step} kg.` };
+    return { weightKg: round(weightKg + step), reps: range.repMin, reason: t('All sets hit {reps} reps last time: add {kg} kg.', { reps: range.repMax, kg: num(step) }) };
   }
   if (shortAtFailure) {
     const lower = round(weightKg - Math.max(1, Math.round((weightKg * 0.05) / step)) * step);
-    if (lower > 0) return { weightKg: lower, reps: range.repMin, reason: `Most sets fell short at failure: lighten to ${lower} kg and rebuild.` };
-    return { weightKg, reps: minReps + 1, reason: 'Most sets fell short at failure: keep this weight and rebuild the reps.' };
+    if (lower > 0) return { weightKg: lower, reps: range.repMin, reason: t('Most sets fell short at failure: lighten to {kg} kg and rebuild.', { kg: num(lower) }) };
+    return { weightKg, reps: minReps + 1, reason: t('Most sets fell short at failure: keep this weight and rebuild the reps.') };
   }
-  return { weightKg, reps: Math.min(Math.max(minReps + 1, range.repMin), range.repMax), reason: 'Same weight, aim for one more rep.' };
+  return { weightKg, reps: Math.min(Math.max(minReps + 1, range.repMin), range.repMax), reason: t('Same weight, aim for one more rep.') };
 }
 
 const NOT_HARD_SETS = new Set(['stretching', 'cardio']);

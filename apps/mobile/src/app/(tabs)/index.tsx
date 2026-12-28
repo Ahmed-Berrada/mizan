@@ -1,10 +1,11 @@
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Notices } from '@/components/Notices';
+import { Scanner } from '@/components/Scanner';
 import { Body, Button, Screen, Title } from '@/components/ui';
 import { notify } from '@/lib/notify';
 import { record } from '@/lib/record';
@@ -28,7 +29,7 @@ export default function Scan() {
     }, []),
   );
 
-  const onScanned = useCallback(async ({ data }: BarcodeScanningResult) => {
+  const onScanned = useCallback(async (data: string) => {
     if (!BARCODE.test(data)) return;
     const now = Date.now();
     if (lastCode.current && lastCode.current.code === data && now - lastCode.current.at < 3000) return;
@@ -43,17 +44,17 @@ export default function Scan() {
     router.push({ pathname: '/product/[code]', params: { code: data } });
   }, []);
 
-  if (!permission) return <Screen>{null}</Screen>;
+  // On the web the scanner asks for the camera itself and explains a refusal.
+  const web = Platform.OS === 'web';
+  if (!web && !permission) return <Screen>{null}</Screen>;
 
-  if (!permission.granted) {
+  if (!web && !permission?.granted) {
     return (
       <Screen>
         <Title>Scan</Title>
         <Body muted>Mizan needs the camera to read barcodes. Nothing is recorded except the barcode.</Body>
-        {permission.canAskAgain ? (
+        {permission?.canAskAgain ? (
           <Button label="Allow camera" onPress={requestPermission} />
-        ) : Platform.OS === 'web' ? (
-          <Body>The camera is blocked. Allow it for this site in your browser settings, then reload the page.</Body>
         ) : (
           <>
             <Body>Camera access was refused. Allow it for Mizan in the system settings.</Body>
@@ -69,18 +70,13 @@ export default function Scan() {
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       {active ? (
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
-          onBarcodeScanned={onScanned}
-        />
+        <Scanner onCode={(code) => void onScanned(code)} />
       ) : null}
       <View style={styles.overlay} pointerEvents="box-none">
         <View style={styles.frame} />
         <Text style={styles.hint}>Point at a barcode</Text>
         <View style={[styles.bottom, { backgroundColor: p.card }]}>
-          <Button label="Search by name" kind="secondary" onPress={() => router.push('/search')} />
+          <Button label="Search or type a code" kind="secondary" onPress={() => router.push('/search')} />
           <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
         </View>
       </View>

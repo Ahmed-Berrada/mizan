@@ -1,7 +1,7 @@
 import { Algorithm, hashRaw } from '@node-rs/argon2';
 import Database from 'better-sqlite3-multiple-ciphers';
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 
@@ -186,6 +186,8 @@ export class Vault {
   private async verify(passphrase: string): Promise<void> {
     const key = await deriveKey(passphrase, readVaultFile(this.vaultPath));
     if (!hasContent(this.dbPath)) throw new VaultError('vault_damaged', 'mizan.db is missing or empty: restore a snapshot');
+    // SQLite opens a read-only file without a word and would only fail at the first meal logged.
+    accessSync(this.dbPath, constants.R_OK | constants.W_OK);
     if (this.db) {
       openEncrypted(this.dbPath, key).close();
       return;

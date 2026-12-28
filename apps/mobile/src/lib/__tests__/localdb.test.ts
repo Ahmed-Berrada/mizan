@@ -2,7 +2,7 @@ import type { MizanEvent } from '@mizan/core';
 
 import type { StoredEvent } from '../api';
 import { addEvent, eventsOfType, localDb, localEvents, onLocalChange, setSetting, syncCounts, wipeLocal } from '../localdb';
-import { syncOnce } from '../sync';
+import { syncOnce, SyncRunner } from '../sync';
 
 interface MockStatement {
   run: (...args: unknown[]) => { changes: number };
@@ -156,5 +156,29 @@ describe('concurrent writes', () => {
     const mine = weight(99);
     await Promise.all([expect(failing).rejects.toThrow(), addEvent(mine), setSetting('x', '1')]);
     expect((await eventsOfType(['weight'])).map((e) => e.id)).toEqual([mine.id]);
+  });
+});
+
+describe('unpairing during a sync', () => {
+  it('leaves nothing behind once the runner has stopped', async () => {
+    const api = server();
+    api.state.events = Array.from({ length: 50 }, (_, i) => stored(weight(), i + 1));
+    let firstPage!: () => void;
+    const reached = new Promise<void>((r) => (firstPage = r));
+    const slow = {
+      ...api,
+      pullEvents: async (since: number) => {
+        const page = await api.pullEvents(since);
+        if (since > 0) firstPage();
+        return page;
+      },
+    };
+    const runner = new SyncRunner((signal) => syncOnce(slow, localEvents, signal));
+    void runner.now();
+    await reached;
+    await runner.stop();
+    await wipeLocal();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await eventsOfType(['weight'])).toEqual([]);
   });
 });

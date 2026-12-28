@@ -34,3 +34,19 @@ jobs:
       - run: uv sync --dev
       - run: uv run ruff check .
       - run: uv run pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f apps/server/Dockerfile -t mizan-server:ci .
+      # The native modules (SQLCipher, Argon2) must load in the final image: create a vault and reopen it.
+      - run: |
+          docker run --rm --read-only --tmpfs /tmp --cap-drop ALL mizan-server:ci node --import tsx --input-type=module -e "
+            const { Vault } = await import('/app/apps/server/src/vault.ts');
+            const { SERVER_VERSION } = await import('/app/apps/server/src/version.ts');
+            const vault = new Vault({ dataDir: '/tmp/data', memoryKib: 1024 });
+            await vault.init('a passphrase for ci only');
+            vault.lock();
+            if (!(await vault.unlock('a passphrase for ci only')).ok) process.exit(1);
+            console.log('vault ok, version', SERVER_VERSION);"

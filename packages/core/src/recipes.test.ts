@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LoggedFood, MizanEvent, Recipe } from './events';
 import { entryTotals } from './nutrition';
-import { currentRecipes, recipeAsFood, recipeWeight, servingGrams } from './recipes';
+import { currentRecipes, recipeAsFood, recipeProblem, recipeWeight, servingGrams } from './recipes';
 
 const food = (name: string, kcal: number, protein: number, nova: number | null): LoggedFood => ({
   code: null,
@@ -40,6 +40,25 @@ describe('recipes', () => {
     expect(f.nova).toBe(1);
     // A serving logs exactly a quarter of the pot.
     expect(entryTotals({ grams: 250, food: f }).kcal).toBe(285);
+  });
+
+  it('accepts realistic recipes', () => {
+    const rice = [{ food: food('Rice, raw', 350, 7, 1), grams: 100 }];
+    expect(recipeProblem(recipe)).toBeNull();
+    expect(recipeProblem({ ...recipe, cookedWeightG: null })).toBeNull();
+    expect(recipeProblem({ ...recipe, ingredients: rice, cookedWeightG: 300, servings: 1 })).toBeNull();
+    // Broth: mostly water that isn't listed as an ingredient.
+    expect(recipeProblem({ ...recipe, ingredients: rice, cookedWeightG: 900, servings: 2 })).toBeNull();
+  });
+
+  it('explains what is wrong before saving', () => {
+    expect(recipeProblem({ ...recipe, cookedWeightG: 10 })).toContain('cooked weight');
+    expect(recipeProblem({ ...recipe, cookedWeightG: 100 })).toContain('kcal per 100 g');
+    expect(recipeProblem({ ...recipe, cookedWeightG: 20_000 })).toContain('cooked weight');
+    expect(recipeProblem({ ...recipe, cookedWeightG: 0 })).toContain('cooked weight');
+    expect(recipeProblem({ ...recipe, cookedWeightG: Number.NaN })).toContain('cooked weight');
+    expect(recipeProblem({ ...recipe, ingredients: [{ food: food('Rice', 350, 7, 1), grams: 5000 }, { food: food('Oil', 900, 0, 1), grams: 1000 }], cookedWeightG: null, servings: 1 })).toContain('5,000 g');
+    expect(recipeProblem({ ...recipe, ingredients: [] })).toContain('ingredient');
   });
 
   it('replays edits and deletes', () => {

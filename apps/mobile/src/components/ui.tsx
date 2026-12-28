@@ -13,7 +13,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Notices } from './Notices';
 import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
+import { useAction } from '@/lib/useAction';
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const p = usePalette();
@@ -26,7 +28,10 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top', 'left', 'right']}>
-      {body}
+      <View style={{ flex: 1 }}>
+        {body}
+        <Notices />
+      </View>
     </SafeAreaView>
   );
 }
@@ -62,20 +67,25 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 
 interface ButtonProps {
   label: string;
-  onPress: () => void;
+  /** May be async: the button stays busy until it settles, and failures are shown. */
+  onPress: () => unknown;
   kind?: 'primary' | 'secondary' | 'danger';
   busy?: boolean;
   disabled?: boolean;
 }
 
-export function Button({ label, onPress, kind = 'primary', busy, disabled }: ButtonProps) {
+export function Button({ label, onPress, kind = 'primary', busy: externalBusy, disabled }: ButtonProps) {
   const p = usePalette();
+  const action = useAction();
+  const busy = externalBusy || action.busy;
   const bg = kind === 'primary' ? p.accent : 'transparent';
   const fg = kind === 'primary' ? p.accentText : kind === 'danger' ? p.danger : p.accent;
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled || busy), busy }}
+      onPress={() => void action.run(onPress)}
       disabled={disabled || busy}
       style={({ pressed }) => [
         styles.button,
@@ -87,19 +97,22 @@ export function Button({ label, onPress, kind = 'primary', busy, disabled }: But
   );
 }
 
-export function Field(props: TextInputProps & { label: string }) {
+export function Field(props: TextInputProps & { label: string; error?: string | null }) {
   const p = usePalette();
-  const { label, style, ...rest } = props;
+  const { label, error, style, ...rest } = props;
   return (
     <View style={{ gap: space.xs }}>
       <Text style={[styles.fieldLabel, { color: p.muted }]}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
+        aria-invalid={Boolean(error)}
         placeholderTextColor={p.muted}
         autoCapitalize="none"
         autoCorrect={false}
-        style={[styles.input, { color: p.text, borderColor: p.border, backgroundColor: p.card }, style]}
+        style={[styles.input, { color: p.text, borderColor: error ? p.danger : p.border, backgroundColor: p.card }, style]}
         {...rest}
       />
+      {error ? <Text style={{ color: p.danger, fontSize: 13 }}>{error}</Text> : null}
     </View>
   );
 }

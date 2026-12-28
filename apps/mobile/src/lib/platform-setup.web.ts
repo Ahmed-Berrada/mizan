@@ -8,5 +8,6 @@ prepareZXingModule({
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
-  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => undefined));
+  // This code loads after the page's own load event: register right away.
+  void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
 }

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Tap } from './Tap';
 import { space, usePalette } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -23,12 +24,12 @@ export function RestBar({ endsAt, seconds, onShift, onDone }: Props) {
   const { bottom } = useSafeAreaInsets();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
   }, []);
   const left = Math.max(0, Math.ceil((endsAt - now) / 1000));
   useEffect(() => {
-    const t = setTimeout(
+    const timer = setTimeout(
       () => {
         // A rest that ran out while the app was away ends without a buzz.
         if (Date.now() - endsAt < 2000) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -36,7 +37,7 @@ export function RestBar({ endsAt, seconds, onShift, onDone }: Props) {
       },
       Math.max(0, endsAt - Date.now()),
     );
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [endsAt, onDone]);
 
   const action = (label: string, text: string, onPress: () => void) => (
@@ -48,10 +49,10 @@ export function RestBar({ endsAt, seconds, onShift, onDone }: Props) {
     <View style={{ backgroundColor: p.card, paddingBottom: bottom }}>
       <View style={{ height: 2, backgroundColor: p.accent, width: `${Math.min(100, (left / Math.max(seconds, 1)) * 100)}%` }} />
       <View style={styles.bar}>
-        <Text accessibilityRole="timer" numberOfLines={1} style={[styles.time, { color: p.text }]}>Rest {clock(left)}</Text>
-        {action('15 seconds less rest', '−15', () => onShift(-15))}
-        {action('15 seconds more rest', '+15', () => onShift(15))}
-        {action('Skip rest', 'Skip', onDone)}
+        <Text accessibilityRole="timer" numberOfLines={1} style={[styles.time, { color: p.text }]}>{t('Rest {time}', { time: clock(left) })}</Text>
+        {action(t('15 seconds less rest'), '−15', () => onShift(-15))}
+        {action(t('15 seconds more rest'), '+15', () => onShift(15))}
+        {action(t('Skip rest'), t('Skip'), onDone)}
       </View>
     </View>
   );

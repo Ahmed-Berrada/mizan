@@ -5,10 +5,11 @@ import Svg, { Circle, Line, Polygon, Polyline, Text as SvgText } from 'react-nat
 
 import { useTween } from '@/lib/motion';
 import { chartFont, usePalette } from '@/lib/theme';
+import { locale, num, t } from '@/lib/i18n';
 
 const DAY_MS = 86_400_000;
 const dayOf = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
-export const shortDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+export const shortDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 
 interface Props {
   points: TrendPoint[];
@@ -44,7 +45,7 @@ export function WeightChart({ points, band, today }: Props) {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Weight trend from ${first.trend} to ${last.trend} kg`}
+      accessibilityLabel={t('Weight trend from {from} to {to} kg', { from: num(first.trend), to: num(last.trend) })}
       style={{ height }}
     >
       {width > 0 ? (
@@ -80,7 +81,7 @@ export function WeightChart({ points, band, today }: Props) {
             </SvgText>
           ) : null}
           <SvgText x={x(today)} y={height - 6} fontSize={12} fontFamily={chartFont} fill={p.muted} textAnchor="middle">
-            Today
+            {t('Today')}
           </SvgText>
         </Svg>
       ) : null}

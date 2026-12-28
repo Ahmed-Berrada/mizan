@@ -6,13 +6,23 @@ import { buildDays } from './nutrition';
  * health ranking (see docs/DATA-QUALITY.md, bias from my own history).
  */
 
-const key = (food: LoggedFood) => food.code ?? `custom:${food.name}`;
+/** Typed by numbers only: no barcode, no brand (recipes have the brand "Recipe"). */
+const isQuickAdd = (food: LoggedFood) => food.code === null && food.brand === null;
 
-/** Median amount I log for each food, once I've logged it at least twice. */
+/** Identity of a food. Quick adds often share a name ("Quick add"), so their energy counts too. */
+const key = (food: LoggedFood) => food.code ?? (isQuickAdd(food) ? `custom:${food.name}:${food.per100g.kcal}` : `custom:${food.name}`);
+
+/** Quick adds are stored as pseudo-portions, so only the calories of the whole portion identify them. */
+const portionKey = ({ food, grams }: { food: LoggedFood; grams: number }) =>
+  isQuickAdd(food) ? `custom:${food.name}:${Math.round((food.per100g.kcal * grams) / 100)}kcal` : key(food);
+
+/** Median amount I log for each food (by `foodKey`), once I've logged it at least twice. */
 export function learnedPortions(events: MizanEvent[]): Map<string, number> {
   const amounts = new Map<string, number[]>();
+  const quick = new Set<string>();
   for (const day of buildDays(events).values()) {
     for (const e of day.entries) {
+      if (isQuickAdd(e.food)) quick.add(key(e.food));
       const list = amounts.get(key(e.food)) ?? [];
       list.push(e.grams);
       amounts.set(key(e.food), list);
@@ -23,7 +33,8 @@ export function learnedPortions(events: MizanEvent[]): Map<string, number> {
     if (list.length < 2) continue;
     const s = [...list].sort((a, b) => a - b);
     const m = Math.floor(s.length / 2);
-    out.set(k, s.length % 2 ? (s[m] as number) : Math.round(((s[m - 1] as number) + (s[m] as number)) / 2));
+    // Averaging two quick adds would invent a meal: keep a real one.
+    out.set(k, s.length % 2 || quick.has(k) ? (s[m] as number) : Math.round(((s[m - 1] as number) + (s[m] as number)) / 2));
   }
   return out;
 }
@@ -47,12 +58,12 @@ export function usualFoods(events: MizanEvent[], meal: Meal, today: string, days
     const decay = 0.5 ** ((new Date(`${today}T12:00:00`).getTime() - t) / (14 * 86_400_000));
     for (const e of day.entries) {
       if (e.meal !== meal) continue;
-      const s = scores.get(key(e.food)) ?? { food: e.food, weight: 0, count: 0, grams: [] };
+      const s = scores.get(portionKey(e)) ?? { food: e.food, weight: 0, count: 0, grams: [] };
       s.weight += decay;
       s.count += 1;
       s.grams.push(e.grams);
       s.food = e.food;
-      scores.set(key(e.food), s);
+      scores.set(portionKey(e), s);
     }
   }
   return [...scores.values()]

@@ -167,6 +167,14 @@ export function eventsSince(db: Database.Database, since: number, limit: number)
   }));
 }
 
+/** Every event of some types, for what the server works out itself. */
+export function eventsOfTypes(db: Database.Database, types: MizanEvent['type'][]): Pick<MizanEvent, 'type' | 'occurredAt' | 'payload'>[] {
+  const rows = db
+    .prepare(`SELECT type, occurred_at, payload FROM events WHERE type IN (${types.map(() => '?').join(',')}) ORDER BY seq`)
+    .all(...types) as { type: MizanEvent['type']; occurred_at: string; payload: string }[];
+  return rows.map((r) => ({ type: r.type, occurredAt: r.occurred_at, payload: JSON.parse(r.payload) as MizanEvent['payload'] }));
+}
+
 export type CorrectionValues = Partial<Record<'kcal' | 'protein' | 'carbs' | 'sugars' | 'fat' | 'satFat' | 'fiber' | 'salt', number>>;
 
 /** My label corrections by product code, merged oldest to newest (latest value per field wins). */

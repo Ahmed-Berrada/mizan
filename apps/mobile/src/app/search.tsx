@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { CareRow } from '@/components/CareSheet';
+import { Chips } from '@/components/Chips';
 import { ProductRow } from '@/components/ProductRow';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Paired } from '@/components/Paired';
@@ -35,16 +37,45 @@ function Search() {
     enabled: query.length >= 2,
   });
 
+  // Cosmetics are a second answer: a server without them just finds none.
+  const care = useQuery({
+    queryKey: ['care-search', query],
+    queryFn: async () => (await api.careSearch(query)).products,
+    enabled: query.length >= 2,
+  });
+  const [wanted, setWanted] = useState<'food' | 'care'>('food');
+  const food = data?.products ?? [];
+  const cosmetics = care.data ?? [];
+  const both = food.length > 0 && cosmetics.length > 0;
+  const kind = both ? wanted : cosmetics.length > 0 ? 'care' : 'food';
+
   return (
     <Screen>
       <Field label="Product, brand or barcode" value={q} onChangeText={setQ} placeholder="skyr, Milbona, pain complet…" autoFocus />
-      <SearchStatus query={query} isFetching={isFetching} error={error} count={data?.products.length} onRetry={refetch} />
+      <SearchStatus query={query} isFetching={isFetching || care.isFetching} error={error} count={data ? food.length + cosmetics.length : undefined} onRetry={refetch} />
       {/^\d{8,14}$/.test(query) ? (
         <Button label={`Open barcode ${query}`} onPress={() => router.push({ pathname: '/product/[code]', params: { code: query } })} />
       ) : null}
-      {data?.products.length === 0 ? <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} /> : null}
-      {data?.products.map((hit) => (
+      {data && !care.isFetching && food.length + cosmetics.length === 0 ? (
+        <>
+          <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} />
+          <Button label="Add a cosmetic" kind="secondary" onPress={() => router.push('/care/edit')} />
+        </>
+      ) : null}
+      {both ? (
+        <Chips
+          options={[
+            { value: 'food', label: 'Food' },
+            { value: 'care', label: 'Cosmetics' },
+          ]}
+          value={wanted}
+          onChange={setWanted}
+        />
+      ) : null}
+      {kind === 'food' ? food.map((hit) => (
         <ProductRow key={hit.product.code} product={hit.product} health={hit.health} detail={hit.product.quantity ?? undefined} />
+      )) : cosmetics.map((c) => (
+        <CareRow key={c.code} id={c.code} name={c.name} brand={c.brand} detail={c.quantity ?? undefined} />
       ))}
     </Screen>
   );

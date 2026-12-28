@@ -22,7 +22,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.openfoodfacts.org",
+  "img-src 'self' data: blob: https://images.openfoodfacts.org https://images.openbeautyfacts.org",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "connect-src 'self'",

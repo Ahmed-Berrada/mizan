@@ -6,8 +6,9 @@ import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Notices } from '@/components/Notices';
 import { Scanner } from '@/components/Scanner';
-import { Body, Button, Screen, Title } from '@/components/ui';
+import { Body, Button, Row, Screen, Title } from '@/components/ui';
 import { notify } from '@/lib/notify';
+import { useWatch } from '@/lib/useCare';
 import { record } from '@/lib/record';
 import { radius, space, usePalette } from '@/lib/theme';
 
@@ -17,6 +18,8 @@ export default function Scan() {
   const p = usePalette();
   const [permission, requestPermission] = useCameraPermissions();
   const [active, setActive] = useState(true);
+  const { unread } = useWatch();
+  const myProducts = unread.length > 0 ? `My products (${unread.length})` : 'My products';
   const lastCode = useRef<{ code: string; at: number } | null>(null);
 
   // The camera only runs while this tab is visible.
@@ -62,6 +65,7 @@ export default function Scan() {
           </>
         )}
         <Button label="Search instead" kind="secondary" onPress={() => router.push('/search')} />
+        <Button label={myProducts} kind="secondary" onPress={() => router.push('/care')} />
         <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
       </Screen>
     );
@@ -77,7 +81,14 @@ export default function Scan() {
         <Text style={styles.hint}>Point at a barcode</Text>
         <View style={[styles.bottom, { backgroundColor: p.card }]}>
           <Button label="Search or type a code" kind="secondary" onPress={() => router.push('/search')} />
-          <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
+          <Row style={{ gap: space.sm, marginTop: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button label={myProducts} kind="secondary" onPress={() => router.push('/care')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
+            </View>
+          </Row>
         </View>
       </View>
       <Notices />

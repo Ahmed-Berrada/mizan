@@ -1,4 +1,4 @@
-import type { Confidence, HealthScore, MizanEvent, Product, ScoreLabel } from '@mizan/core';
+import type { BeautyProduct, CareSheet, Confidence, HealthScore, MizanEvent, Product, ScoreLabel, WatchReport } from '@mizan/core';
 
 /** Typed client for the Mizan server (apps/server). Pure: `fetch` is injectable for tests. */
 
@@ -47,6 +47,12 @@ export interface Status {
 export interface ProductResponse {
   product: Product;
   health: HealthScore;
+}
+
+/** A cosmetic from the server's database, with what the official lists say of its ingredients. */
+export interface CareResponse {
+  product: BeautyProduct;
+  sheet: CareSheet;
 }
 
 export interface SearchHit {
@@ -134,6 +140,13 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
       ),
     search: (q: string, limit = 20) =>
       request<{ products: SearchHit[] }>(`/api/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+    careProduct: (code: string) => request<CareResponse>(`/api/care/products/${encodeURIComponent(code)}`),
+    careSearch: (q: string) => request<{ products: BeautyProduct[] }>(`/api/care/search?q=${encodeURIComponent(q)}&limit=20`),
+    careCheck: (ingredients: string) => post<{ sheet: CareSheet }>('/api/care/check', { ingredients }),
+    /** The text of a photographed ingredient list, read on my server. */
+    carePhoto: (jpeg: Blob) =>
+      request<{ text: string }>('/api/care/photo', { method: 'POST', body: jpeg, headers: { 'content-type': 'image/jpeg' } }, 60_000),
+    careWatch: () => request<WatchReport>('/api/care/watch'),
     pushEvents: (events: MizanEvent[]) =>
       post<{ received: number; added: number; rejected?: string[] } & Partial<ServerOrigin>>('/api/events', { events }),
     pullEvents: (since: number, limit = 500) =>

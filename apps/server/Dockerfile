@@ -18,7 +18,9 @@ COPY apps/mobile apps/mobile
 RUN cd apps/mobile && CI=1 pnpm build:web
 
 FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
-ENV NODE_ENV=production MIZAN_HOST=0.0.0.0 MIZAN_DATA_DIR=/data MIZAN_FOODS_DB=/foods/foods.sqlite MIZAN_RELEASES_DIR=/releases MIZAN_WEB_DIR=/web
+ENV NODE_ENV=production MIZAN_HOST=0.0.0.0 MIZAN_DATA_DIR=/data MIZAN_FOODS_DB=/foods/foods.sqlite MIZAN_RELEASES_DIR=/releases MIZAN_WEB_DIR=/web MIZAN_WATCH=on
+# Reads the ingredient list on a photo, on this machine (src/ocr.ts).
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=deps /app ./
 COPY packages/core/src packages/core/src

@@ -21,6 +21,50 @@ Built by `pipeline/` from the dump. One row per product with a name (obsolete pr
 ### Stores
 Open Food Facts store tags are free text ("Carrefour", "carrefour.fr", "Magasins U"…), and most products have none. `pipeline/mizan_pipeline/normalize.py` maps them to canonical stores and also detects **house brands** (Milbona → Lidl, Marque Repère → Leclerc, Pouce → Auchan…). Extend `STORES` there to add a store or brand.
 
+## Cosmetics
+
+### Sources
+| Source | What | Licence |
+|---|---|---|
+| [Open Beauty Facts](https://world.openbeautyfacts.org) (parquet export on Hugging Face) | Names, brands, ingredient lists, photos | ODbL 1.0 · contents: DbCL 1.0 · images: CC BY-SA |
+| [CosIng](https://ec.europa.eu/growth/tools-databases/cosing/) annexes II to VI of Regulation (EC) 1223/2009, official CSV export | Banned, restricted, allowed colours, preservatives, UV filters | European Commission reuse policy (CC BY 4.0) |
+| [edlists.org](https://edlists.org) lists I, II, III | Recognised endocrine disruptors, under EU evaluation, national evaluations | Published by six national authorities; facts reused with a link to each page |
+| Glossary of common ingredient names, [Decision (EU) 2022/677](https://eur-lex.europa.eu/eli/dec_impl/2022/677/oj) | The official (INCI) names | European Commission reuse policy (CC BY 4.0) |
+| Open Beauty Facts ingredient taxonomy | CAS numbers for 10,907 of those names | ODbL 1.0 |
+| [SCCS opinions](https://health.ec.europa.eu/scientific-committees/scientific-committee-consumer-safety-sccs/sccs-opinions_en), [PubMed](https://pubmed.ncbi.nlm.nih.gov) | Opinions, and reviews or meta-analyses. For information only: they never change a status | Titles and links only |
+
+### The database (`beauty.sqlite`)
+Built by `pipeline/mizan_pipeline/beauty.py`, checked, then renamed into place next to `foods.sqlite`; the server picks it up without a restart and works without it. Build of 2026-12-28: 70,773 products, 27,643 with an ingredient list, 30 MB (for France: 17,887 and 7,254). So most scans find a name and no list: the app then asks for it.
+
+About 11,900 of these products are also filed in Open Food Facts. A barcode opens the food page only if that entry has an energy value.
+
+```bash
+curl -L -o ~/.cache/mizan/raw/beauty.parquet \
+  https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/beauty.parquet
+cd pipeline && uv run python -m mizan_pipeline.beauty --parquet ~/.cache/mizan/raw/beauty.parquet
+```
+
+### The lists
+`apps/server/src/data/` holds a dated copy (`lists.json`, `glossary.tsv`), so the app works on day one. `apps/server/src/substances.ts` reads the official files, for this copy and for the weekly refresh alike. To rebuild the copy, save the glossary page of EUR-Lex as HTML from a browser (the site does not answer scripts reliably), then:
+
+```bash
+pnpm --filter @mizan/server care-data <saved-glossary.html>
+```
+
+### Statuses
+| Status | From |
+|---|---|
+| Banned | Annex II, without conditions |
+| Endocrine disruptor | edlists.org list I |
+| Under evaluation | edlists.org lists II and III |
+| Limited by law | Annexes III, V, VI; annex IV with conditions; annex II lines that only ban some uses, forms or grades |
+| Not listed | On none of them. Not a proof of safety |
+| Not recognised | Not an official name. Never counted as fine |
+
+A list that is missing, cut short, or with more than a third of unknown names gets no verdict. There is no score. Names are matched by official name first, then by CAS number.
+
+Known limits: the quantity in the product is never printed, so "limited" does not mean "over the limit"; the glossary dates from 2022, so a newer name can be "not recognised"; IARC classes are not shown (no open file to read them from).
+
 ## Rebuilding
 ```bash
 curl -L -o ~/.cache/mizan/raw/food.parquet \

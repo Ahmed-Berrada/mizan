@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
+import { CareRow } from '@/components/CareSheet';
 import { ProductRow } from '@/components/ProductRow';
 import { Body, Button, Screen } from '@/components/ui';
-import { cachedProducts, eventsOfType } from '@/lib/localdb';
+import type { CareResponse } from '@/lib/api';
+import { cachedCare, cachedProducts, eventsOfType } from '@/lib/localdb';
 
 interface ScanPayload {
   code: string;
@@ -18,8 +20,13 @@ export default function History() {
     queryKey: ['history'],
     queryFn: async () => {
       const scans = await eventsOfType(['scan'], undefined, 200);
-      const products = await cachedProducts([...new Set(scans.map((s) => (s.payload as ScanPayload).code))]);
-      return scans.map((s) => ({ scan: s, product: products.get((s.payload as ScanPayload).code) ?? null }));
+      const codes = [...new Set(scans.map((s) => (s.payload as ScanPayload).code))];
+      const products = await cachedProducts(codes);
+      const care = await cachedCare<CareResponse>(codes.map((code) => `code:${code}`));
+      return scans.map((s) => {
+        const { code } = s.payload as ScanPayload;
+        return { scan: s, code, product: products.get(code) ?? null, cosmetic: care.get(`code:${code}`)?.product ?? null };
+      });
     },
   });
 
@@ -39,14 +46,15 @@ export default function History() {
       ) : null}
       {isPending ? <Body muted>Loading…</Body> : null}
       {data && data.length === 0 ? <Body muted>Nothing scanned yet.</Body> : null}
-      {data?.map(({ scan, product }) => {
-        const code = (scan.payload as ScanPayload).code;
+      {data?.map(({ scan, code, product, cosmetic }) => {
+        const detail = `${time(scan.occurredAt)}${scan.synced ? '' : ' · not synced'}`;
+        if (!product && cosmetic) return <CareRow key={scan.id} id={code} name={cosmetic.name} brand={cosmetic.brand} detail={detail} />;
         return (
           <ProductRow
             key={scan.id}
             product={product?.product ?? { code, name: `Barcode ${code}`, brand: null }}
             health={product?.health ?? null}
-            detail={`${time(scan.occurredAt)}${scan.synced ? '' : ' · not synced'}`}
+            detail={detail}
           />
         );
       })}

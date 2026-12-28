@@ -9,9 +9,12 @@ import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 
 import { downloadPage, listReleases, releasePath } from './downloads';
+import { careRoutes, PHOTO_PATH } from './care';
+import type { BeautyDb } from './beauty';
 import type { FoodDb } from './foods';
 import { createHealthToken, healthLink, healthTokenRow, importHealth, importMessage, MAX_HEALTH_BYTES, revokeHealthToken } from './health';
-import { cleanJpeg, erasePhotos, MAX_PHOTO_BYTES, readPhoto, savePhoto } from './photos';
+import { cleanJpeg, erasePhotos, MAX_PHOTO_BYTES, readPhoto as readStoredPhoto, savePhoto } from './photos';
+import type { PhotoReader } from './ocr';
 import { RateLimiter } from './ratelimit';
 import {
   allCorrections,
@@ -26,6 +29,7 @@ import {
 } from './userdb';
 import { SERVER_VERSION } from './version';
 import { MIN_PASSPHRASE, VaultError, type UnlockResult, type Vault } from './vault';
+import type { CareWatch } from './watch';
 import { webApp } from './webapp';
 
 /** Header set by `tailscale serve` for requests from a tailnet user. */
@@ -34,6 +38,10 @@ export const TAILSCALE_LOGIN_HEADER = 'tailscale-user-login';
 export interface AppDeps {
   vault: Vault;
   foods: FoodDb;
+  beauty: BeautyDb;
+  /** Official lists for cosmetics, and their weekly refresh. */
+  watch: CareWatch;
+  readPhoto: PhotoReader;
   /** Lower-cased Tailscale logins allowed in. Empty = no identity check (local dev only). */
   allowedLogins: string[];
   /** Folder with release APKs offered on /download. */
@@ -95,7 +103,7 @@ function corrector(vault: Vault): (product: Product) => Product {
   };
 }
 
-export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
+export function createApp({ vault, foods, beauty, watch, readPhoto, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
   const app = new Hono<Env>();
   /** Lets a phone notice a restored database (resend everything) or an updated server (retry rejects). */
   const origin = () => ({ dbId: dbId(vault.database), version: SERVER_VERSION });
@@ -106,8 +114,9 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
   const limitBody = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => error(c, 413, 'body_too_large') });
   const [bodyMax, photoMax] = [limitBody(256 * 1024), limitBody(MAX_PHOTO_BYTES)];
   app.use('*', (c, next) => {
-    // The health import has its own, smaller limit, with an answer the Shortcut can show.
-    if (c.req.method === 'POST' && c.req.path === '/api/health-import') return next();
+    // Two routes have their own limit: the health import answers what the Shortcut can show, and the
+    // photo of an ingredient list is checked after the device token.
+    if ((c.req.method === 'POST' && c.req.path === '/api/health-import') || c.req.path === PHOTO_PATH) return next();
     return c.req.method === 'PUT' && c.req.path.startsWith('/api/photos/') ? photoMax(c, next) : bodyMax(c, next);
   });
 
@@ -254,6 +263,9 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
     });
   });
 
+  app.use('/api/care/*', requireDevice);
+  app.route('/api/care', careRoutes({ vault, beauty, watch, readPhoto }));
+
   app.post('/api/events', requireDevice, async (c) => {
     const body = await readJson(c, looseEventBatchSchema);
     if (!body) return error(c, 400, 'invalid_body');
@@ -295,7 +307,7 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
 
   app.get('/api/photos/:id', requireDevice, (c) => {
     const id = photoIdSchema.safeParse(c.req.param('id'));
-    const jpeg = id.success ? readPhoto(vault.database, id.data) : null;
+    const jpeg = id.success ? readStoredPhoto(vault.database, id.data) : null;
     if (!jpeg) return error(c, 404, 'not_found');
     return c.body(new Uint8Array(jpeg), 200, { 'content-type': 'image/jpeg' });
   });

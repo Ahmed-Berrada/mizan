@@ -12,6 +12,7 @@ import { notify } from '@/lib/notify';
 import { space, usePalette } from '@/lib/theme';
 import { useCareItem, useSaveCare } from '@/lib/useCare';
 import { useRecord } from '@/lib/useEvents';
+import { t } from '@/lib/i18n';
 
 export default function GuardedCare() {
   return (
@@ -39,11 +40,11 @@ function Care() {
   if (!product) {
     return (
       <Screen>
-        <Title>Unknown product</Title>
-        <Body muted>{error ? describeError(error) : 'This cosmetic isn’t in the database or in your products.'}</Body>
-        {error?.locked ? <Button label="Unlock" onPress={() => router.push('/unlock')} /> : null}
-        {error ? <Button label="Retry" kind="secondary" onPress={refetch} /> : null}
-        <Button label="Add a cosmetic" kind="secondary" onPress={() => router.push({ pathname: '/care/edit', params: code ? { code } : {} })} />
+        <Title>{t('Unknown product')}</Title>
+        <Body muted>{error ? describeError(error) : t('This cosmetic isn’t in the database or in your products.')}</Body>
+        {error?.locked ? <Button label={t('Unlock')} onPress={() => router.push('/unlock')} /> : null}
+        {error ? <Button label={t('Retry')} kind="secondary" onPress={refetch} /> : null}
+        <Button label={t('Add a cosmetic')} kind="secondary" onPress={() => router.push({ pathname: '/care/edit', params: code ? { code } : {} })} />
       </Screen>
     );
   }
@@ -69,19 +70,19 @@ function Care() {
         </View>
       </Row>
 
-      {sheet ? <CareSheet sheet={sheet} /> : missing ? <Title>No ingredient list yet, so no verdict.</Title> : null}
+      {sheet ? <CareSheet sheet={sheet} /> : missing ? <Title>{t('No ingredient list yet, so no verdict.')}</Title> : null}
       {!sheet && error ? (
         <View style={{ gap: space.md }}>
           <Body muted>{describeError(error)}</Body>
-          <Button label="Retry" kind="secondary" onPress={refetch} />
+          <Button label={t('Retry')} kind="secondary" onPress={refetch} />
         </View>
       ) : null}
 
       <View style={{ gap: space.sm }}>
-        {missing ? <Button label="Add the ingredient list" onPress={edit} /> : null}
+        {missing ? <Button label={t('Add the ingredient list')} onPress={edit} /> : null}
         {mine?.onShelf ? null : (
           <Button
-            label={mine ? 'Back in my products' : 'Add to my products'}
+            label={mine ? t('Back in my products') : t('Add to my products')}
             kind={missing ? 'secondary' : 'primary'}
             onPress={async () => {
               if (mine) await save({ ...mine, onShelf: true });
@@ -89,27 +90,27 @@ function Care() {
                 const { name, brand, ingredients } = found;
                 await save({ code: code ?? found.code, name, brand, ingredients, ingredientsFrom: ingredients ? 'database' : null, onShelf: true });
               }
-              notify('In your products.');
+              notify(t('In your products.'));
             }}
           />
         )}
-        {missing ? null : <Button label="Correct the list" kind="secondary" onPress={edit} />}
+        {missing ? null : <Button label={t('Correct the list')} kind="secondary" onPress={edit} />}
         {mine?.onShelf ? (
           <Button
-            label="I finished it"
+            label={t('I finished it')}
             kind="secondary"
             onPress={async () => {
               await save({ ...mine, onShelf: false });
-              notify('Moved to finished products.');
+              notify(t('Moved to finished products.'));
             }}
           />
         ) : null}
         {mine && !mine.onShelf ? (
           <Button
-            label="Delete"
+            label={t('Delete')}
             kind="danger"
             onPress={async () => {
-              if (!(await confirm('Delete this product?', 'Its ingredient list goes too.', 'Delete'))) return;
+              if (!(await confirm(t('Delete this product?'), t('Its ingredient list goes too.'), t('Delete')))) return;
               await record({ type: 'care_product_delete', payload: { productId: mine.productId } });
               router.back();
             }}
@@ -118,8 +119,8 @@ function Care() {
       </View>
 
       <Body muted>
-        {!mine || mine.ingredientsFrom === 'database' ? 'List: Open Beauty Facts contributors (ODbL). It can be old: the pack is right. ' : ''}
-        Being on a list says nothing of the dose here. Information, not medical advice.
+        {!mine || mine.ingredientsFrom === 'database' ? `${t('List: Open Beauty Facts contributors (ODbL). It can be old: the pack is right.')} ` : ''}
+        {t('Being on a list says nothing of the dose here. Information, not medical advice.')}
       </Body>
     </Screen>
   );

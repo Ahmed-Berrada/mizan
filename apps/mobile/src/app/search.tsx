@@ -9,12 +9,13 @@ import { SearchStatus } from '@/components/SearchStatus';
 import { Paired } from '@/components/Paired';
 import { Button, Field, Screen } from '@/components/ui';
 import { useApi } from '@/lib/connection';
+import { t } from '@/lib/i18n';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(timer);
   }, [value, ms]);
   return v;
 }
@@ -51,22 +52,22 @@ function Search() {
 
   return (
     <Screen>
-      <Field label="Product, brand or barcode" value={q} onChangeText={setQ} placeholder="skyr, Milbona, pain complet…" autoFocus />
+      <Field label={t('Product, brand or barcode')} value={q} onChangeText={setQ} placeholder={t('skyr, Milbona, pain complet…')} autoFocus />
       <SearchStatus query={query} isFetching={isFetching || care.isFetching} error={error} count={data ? food.length + cosmetics.length : undefined} onRetry={refetch} />
       {/^\d{8,14}$/.test(query) ? (
-        <Button label={`Open barcode ${query}`} onPress={() => router.push({ pathname: '/product/[code]', params: { code: query } })} />
+        <Button label={t('Open barcode {code}', { code: query })} onPress={() => router.push({ pathname: '/product/[code]', params: { code: query } })} />
       ) : null}
       {data && !care.isFetching && food.length + cosmetics.length === 0 ? (
         <>
-          <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} />
-          <Button label="Add a cosmetic" kind="secondary" onPress={() => router.push('/care/edit')} />
+          <Button label={t('Quick add')} kind="secondary" onPress={() => router.push('/add')} />
+          <Button label={t('Add a cosmetic')} kind="secondary" onPress={() => router.push('/care/edit')} />
         </>
       ) : null}
       {both ? (
         <Chips
           options={[
-            { value: 'food', label: 'Food' },
-            { value: 'care', label: 'Cosmetics' },
+            { value: 'food', label: t('Food') },
+            { value: 'care', label: t('Cosmetics') },
           ]}
           value={wanted}
           onChange={setWanted}

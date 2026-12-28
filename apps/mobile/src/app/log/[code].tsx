@@ -14,9 +14,10 @@ import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
+import { num, t } from '@/lib/i18n';
 
 export function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
-  return <Chips options={MEALS.map((m) => ({ value: m, label: MEAL_NAME[m] }))} value={value} onChange={onChange} />;
+  return <Chips options={MEALS.map((m) => ({ value: m, label: t(MEAL_NAME[m]) }))} value={value} onChange={onChange} />;
 }
 
 /** Log a product: amount + meal. Reached from the product page, search or recent foods. */
@@ -45,8 +46,8 @@ function LogProduct() {
 
   const elsewhere = (
     <>
-      <Button label="Search" kind="secondary" onPress={() => router.push('/search')} />
-      <Button label="Quick add" kind="secondary" onPress={() => router.push({ pathname: '/add', params: { meal, date: params.date ?? localDate(new Date()) } })} />
+      <Button label={t('Search')} kind="secondary" onPress={() => router.push('/search')} />
+      <Button label={t('Quick add')} kind="secondary" onPress={() => router.push({ pathname: '/add', params: { meal, date: params.date ?? localDate(new Date()) } })} />
     </>
   );
 
@@ -55,25 +56,25 @@ function LogProduct() {
       <Screen>
         <Body>
           {error.locked
-            ? 'The server is locked after a restart.'
+            ? t('The server is locked after a restart.')
             : error.offline
-              ? 'Can’t reach the server, and this product isn’t saved on the phone.'
-              : 'The server couldn’t load this product.'}
+              ? t('Can’t reach the server, and this product isn’t saved on the phone.')
+              : t('The server couldn’t load this product.')}
         </Body>
-        {error.locked ? <Button label="Unlock" onPress={() => router.push('/unlock')} /> : null}
-        <Button label="Retry" onPress={() => refetch()} />
+        {error.locked ? <Button label={t('Unlock')} onPress={() => router.push('/unlock')} /> : null}
+        <Button label={t('Retry')} onPress={() => refetch()} />
         {elsewhere}
       </Screen>
     );
   }
-  if (!data) return <Screen><ActivityIndicator accessibilityLabel="Loading" /></Screen>;
+  if (!data) return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
   if (!food) {
     return (
       <Screen>
         <Body>
           {data.data
-            ? 'This product has no usable energy value, so it can’t be logged. Use quick add instead.'
-            : `Barcode ${params.code} isn’t in the database yet.`}
+            ? t('This product has no usable energy value, so it can’t be logged. Use quick add instead.')
+            : t('Barcode {code} isn’t in the database yet.', { code: params.code })}
         </Body>
         {elsewhere}
       </Screen>
@@ -91,7 +92,7 @@ function LogProduct() {
       type: 'food_entry',
       payload: { entryId: randomUUID(), date: params.date ?? localDate(new Date()), meal, grams: amount, food },
     });
-    notify('Saved');
+    notify(t('Saved'));
     router.dismissTo('/');
   };
 
@@ -100,17 +101,17 @@ function LogProduct() {
       <Title>{food.name}</Title>
       {food.brand ? <Body muted>{food.brand}</Body> : null}
       <Card>
-        <NumberField label="Amount (g or ml)" rules={LIMITS.grams} value={grams} onChangeText={setGrams} autoFocus />
+        <NumberField label={t('Amount (g or ml)')} rules={LIMITS.grams} value={grams} onChangeText={setGrams} autoFocus />
         <MealPicker value={meal} onChange={setMeal} />
         {totals ? (
           <Body muted>
-            {totals.kcal} kcal · P {totals.protein} g · C {totals.carbs} g · F {totals.fat} g
+            {t('{kcal} kcal · P {protein} g · C {carbs} g · F {fat} g', { kcal: totals.kcal, protein: num(totals.protein), carbs: num(totals.carbs), fat: num(totals.fat) })}
           </Body>
         ) : null}
-        <Button label="Add to journal" onPress={log} disabled={amount === null} />
+        <Button label={t('Add to journal')} onPress={log} disabled={amount === null} />
         <Button
           kind="secondary"
-          label={starred ? '★ In favourites (remove)' : '☆ Add to favourites'}
+          label={starred ? t('★ In favourites (remove)') : t('☆ Add to favourites')}
           disabled={amount === null}
           onPress={async () => {
             if (amount !== null) await save({ type: 'favourite', payload: { food, grams: amount, on: !starred } });

@@ -47,6 +47,7 @@ import { notify } from '@/lib/notify';
 import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
+import { t, tn } from '@/lib/i18n';
 
 const nameOf = (exerciseId: string) => exerciseById(exerciseId)?.name ?? exerciseId;
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/train'));
@@ -55,7 +56,7 @@ const restOf = (seconds: number) => (seconds > 0 ? { endsAt: Date.now() + second
 export default function WorkoutScreen() {
   const { id, routineId } = useLocalSearchParams<{ id: string; routineId?: string }>();
   const { data: events, isPending } = useEvents(TRAINING_TYPES);
-  if (isPending || !events) return <Screen><ActivityIndicator accessibilityLabel="Loading" /></Screen>;
+  if (isPending || !events) return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
   return <LiveWorkout key={id} id={id} routineId={routineId ?? null} events={events} />;
 }
 
@@ -169,7 +170,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
 
   const remove = async (x: PlannedExercise) => {
     const sets = workout?.sets.filter((s) => s.exerciseId === x.exerciseId) ?? [];
-    if (sets.length > 0 && !(await confirm(`Remove ${nameOf(x.exerciseId)}?`, `Its ${sets.length} logged ${sets.length === 1 ? 'set' : 'sets'} will be deleted.`, 'Remove'))) return;
+    if (sets.length > 0 && !(await confirm(t('Remove {name}?', { name: nameOf(x.exerciseId) }), tn(sets.length, 'Its {n} logged set will be deleted.', 'Its {n} logged sets will be deleted.'), t('Remove')))) return;
     // Sets first: an exercise with sets would come back into the list.
     for (const s of sets) await save({ type: 'set_delete', payload: { setId: s.setId } });
     await savePlan(removeExercise(plan, plan.findIndex((y) => y.exerciseId === x.exerciseId)));
@@ -180,15 +181,15 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
 
   const finish = async () => {
     if (!workout) return;
-    if (!workout.sets.some((s) => !s.warmup) && !(await confirm('Finish with no working sets?', 'Only warm-up sets are logged in this workout.', 'Finish'))) return;
+    if (!workout.sets.some((s) => !s.warmup) && !(await confirm(t('Finish with no working sets?'), t('Only warm-up sets are logged in this workout.'), t('Finish')))) return;
     const exercises = sessionExercises(plan, workout, !routine);
     const ask = workout.sets.some((s) => !s.warmup) && exercises.length > 0 && (!routine || differsFromRoutine(exercises, routine));
     // Both before the finish is saved: closing the app then loses neither the question nor the state.
     if (ask) saveAsk({ workoutId: id, exercises });
     patch({ rest: null, drop: null });
-    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId } });
+    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? t('Workout'), routineId: derived.routineId } });
     if (ask) return setQuestion(exercises);
-    notify('Saved');
+    notify(t('Saved'));
     leave();
   };
 
@@ -199,7 +200,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
 
   const discard = async () => {
     const count = workout?.sets.length ?? 0;
-    if (count > 0 && !(await confirm('Discard workout?', `Its ${count} logged ${count === 1 ? 'set' : 'sets'} will be deleted.`, 'Discard'))) return;
+    if (count > 0 && !(await confirm(t('Discard workout?'), tn(count, 'Its {n} logged set will be deleted.', 'Its {n} logged sets will be deleted.'), t('Discard')))) return;
     for (const s of workout?.sets ?? []) await save({ type: 'set_delete', payload: { setId: s.setId } });
     await savePlan([]);
     patch({ rest: null, drop: null });
@@ -212,7 +213,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     const counts = sessionRoutineId(derived.routineId, routines.some((r) => r.routineId === routineRef) ? routineRef : null);
     if (counts !== derived.routineId) await save({ type: 'workout_finish', payload: { workoutId: id, name, routineId: counts } });
     answer();
-    notify('Saved');
+    notify(t('Saved'));
     leave();
   };
 
@@ -239,7 +240,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         <ExercisePicker
           onCancel={() => setPicking(null)}
           onPick={async (e) => {
-            if (plan.some((x) => x.exerciseId === e.id)) notify('Already in this workout.', 'info');
+            if (plan.some((x) => x.exerciseId === e.id)) notify(t('Already in this workout.'), 'info');
             else if (picking.replace) {
               const old = picking.replace;
               const logged = workout?.sets.some((s) => s.exerciseId === old) ? done(old) : null;
@@ -263,14 +264,14 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     return (
       <Row style={{ gap: space.sm }}>
         {mark ? <Text style={{ color: x.exerciseId === active ? p.accent : p.muted, fontSize: 18, fontWeight: '700' }}>{mark}</Text> : null}
-        <Tap accessibilityLabel={`History of ${name}`} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: x.exerciseId } })}>
+        <Tap accessibilityLabel={t('History of {name}', { name })} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: x.exerciseId } })}>
           <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.text, fontSize: 18, fontWeight: '600' }}>{name}</Text>
           <Body muted style={{ fontSize: 13 }}>
-            {x.sets} × {x.repMin}–{x.repMax} · rest {clock(x.restSeconds ?? REST_SECONDS)}
+            {t('{sets} × {min}–{max} · rest {time}', { sets: x.sets, min: x.repMin, max: x.repMax, time: clock(x.restSeconds ?? REST_SECONDS) })}
           </Body>
         </Tap>
         {past ? null : (
-          <Tap accessibilityLabel={`Options for ${name}`} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Tap accessibilityLabel={t('Options for {name}', { name })} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: p.accent, fontSize: 22, fontWeight: '700' }}>⋯</Text>
           </Tap>
         )}
@@ -285,25 +286,25 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     return (
       <View style={{ borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md }}>
         {side ? (
-          <TextAction label={`Superset with ${side}`} onPress={async () => { await savePlan(pairExercise(plan, i)); setMenu(null); }} />
+          <TextAction label={side === 'next' ? t('Superset with next') : t('Superset with above')} onPress={async () => { await savePlan(pairExercise(plan, i)); setMenu(null); }} />
         ) : null}
-        <TextAction label={x.dropSet ? 'No drop set on the last set' : 'Drop set on the last set'} onPress={() => change(x.exerciseId, { dropSet: !x.dropSet })} />
+        <TextAction label={x.dropSet ? t('No drop set on the last set') : t('Drop set on the last set')} onPress={() => change(x.exerciseId, { dropSet: !x.dropSet })} />
         <Row style={{ justifyContent: 'space-between' }}>
-          <Body>Rest {clock(rest)}</Body>
+          <Body>{t('Rest {time}', { time: clock(rest) })}</Body>
           <Row>
-            <TextAction label="Shorter rest" text="−15 s" disabled={rest <= 0} onPress={() => change(x.exerciseId, { restSeconds: Math.max(0, rest - 15) })} />
-            <TextAction label="Longer rest" text="+15 s" disabled={rest >= 900} onPress={() => change(x.exerciseId, { restSeconds: Math.min(900, rest + 15) })} />
+            <TextAction label={t('Shorter rest')} text="−15 s" disabled={rest <= 0} onPress={() => change(x.exerciseId, { restSeconds: Math.max(0, rest - 15) })} />
+            <TextAction label={t('Longer rest')} text="+15 s" disabled={rest >= 900} onPress={() => change(x.exerciseId, { restSeconds: Math.min(900, rest + 15) })} />
           </Row>
         </Row>
-        <TextAction label="Next set is a warm-up" onPress={() => { setWarmup(x.exerciseId); setChosen(x.exerciseId); setMenu(null); }} />
-        <TextAction label="Remove a set" disabled={x.sets <= Math.max(1, done(x.exerciseId))} onPress={() => change(x.exerciseId, { sets: x.sets - 1 })} />
+        <TextAction label={t('Next set is a warm-up')} onPress={() => { setWarmup(x.exerciseId); setChosen(x.exerciseId); setMenu(null); }} />
+        <TextAction label={t('Remove a set')} disabled={x.sets <= Math.max(1, done(x.exerciseId))} onPress={() => change(x.exerciseId, { sets: x.sets - 1 })} />
         <Row style={{ gap: space.lg }}>
-          <TextAction label="Move up" disabled={moveExercise(plan, i, -1) === plan} onPress={() => savePlan(moveExercise(plan, i, -1))} />
-          <TextAction label="Move down" disabled={moveExercise(plan, i, 1) === plan} onPress={() => savePlan(moveExercise(plan, i, 1))} />
+          <TextAction label={t('Move up')} disabled={moveExercise(plan, i, -1) === plan} onPress={() => savePlan(moveExercise(plan, i, -1))} />
+          <TextAction label={t('Move down')} disabled={moveExercise(plan, i, 1) === plan} onPress={() => savePlan(moveExercise(plan, i, 1))} />
         </Row>
         <Row style={{ justifyContent: 'space-between' }}>
-          <TextAction label="Replace" onPress={() => setPicking({ replace: x.exerciseId })} />
-          <TextAction label="Remove exercise" danger onPress={() => remove(x)} />
+          <TextAction label={t('Replace')} onPress={() => setPicking({ replace: x.exerciseId })} />
+          <TextAction label={t('Remove exercise')} danger onPress={() => remove(x)} />
         </Row>
       </View>
     );
@@ -313,8 +314,8 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
 
   return (
     <Screen footer={live.rest && !finished ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
-      <Stack.Screen options={{ title: routine?.name ?? workout?.name ?? 'Workout' }} />
-      {plan.length === 0 ? <Body muted>Add your first exercise.</Body> : null}
+      <Stack.Screen options={{ title: routine?.name ?? workout?.name ?? t('Workout') }} />
+      {plan.length === 0 ? <Body muted>{t('Add your first exercise.')}</Body> : null}
       {units.map((group) => {
         const members = group.flatMap((i) => plan[i] ?? []);
         const first = members[0];
@@ -322,15 +323,15 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         const paired = members.length === 2;
         const split = paired && !finished ? (
           <Row style={{ justifyContent: 'space-between' }}>
-            <Body muted>Superset: A then B</Body>
-            <TextAction label={`Split superset ${nameOf(first.exerciseId)}`} text="Split" onPress={() => savePlan(splitSuperset(plan, group[0] ?? 0))} />
+            <Body muted>{t('Superset: A then B')}</Body>
+            <TextAction label={t('Split superset {name}', { name: nameOf(first.exerciseId) })} text={t('Split')} onPress={() => savePlan(splitSuperset(plan, group[0] ?? 0))} />
           </Row>
         ) : null;
         if (unit?.[0] !== group[0]) {
           return (
             <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.border }}>
               {members.map((x, j) => (
-                <Tap key={x.exerciseId} accessibilityLabel={`Show ${nameOf(x.exerciseId)}`} onPress={() => { setChosen(x.exerciseId); setMenu(null); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                <Tap key={x.exerciseId} accessibilityLabel={t('Show {name}', { name: nameOf(x.exerciseId) })} onPress={() => { setChosen(x.exerciseId); setMenu(null); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
                   {paired ? <Body muted>{j === 0 ? 'A' : 'B'}</Body> : null}
                   <Body style={{ flex: 1 }} numberOfLines={1}>{nameOf(x.exerciseId)}</Body>
                   <Body muted style={done(x.exerciseId) >= x.sets ? { color: p.done } : undefined}>
@@ -346,7 +347,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         const figure = figureId ? figureOf(figureId) : null;
         return (
           <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.accent, paddingTop: space.sm, gap: space.md }}>
-            {figure ? <Figure name={figure} label={`${nameOf(figureId ?? first.exerciseId)}, animated`} style={{ height: 120, alignSelf: 'center' }} /> : null}
+            {figure ? <Figure name={figure} label={t('{name}, animated', { name: nameOf(figureId ?? first.exerciseId) })} style={{ height: 120, alignSelf: 'center' }} /> : null}
             {split}
             {members.map((x, j) => (
               <View key={x.exerciseId} style={{ gap: space.xs }}>
@@ -377,9 +378,9 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
           </View>
         );
       })}
-      {plan.length >= MAX_LIVE_EXERCISES ? null : <Button label="Add exercise" kind="secondary" onPress={() => setPicking({ replace: null })} />}
-      {workout && !finished ? <Button label="Finish workout" onPress={finish} /> : null}
-      {!finished && (workout || plan.length > 0) ? <TextAction label="Discard workout" danger onPress={discard} /> : null}
+      {plan.length >= MAX_LIVE_EXERCISES ? null : <Button label={t('Add exercise')} kind="secondary" onPress={() => setPicking({ replace: null })} />}
+      {workout && !finished ? <Button label={t('Finish workout')} onPress={finish} /> : null}
+      {!finished && (workout || plan.length > 0) ? <TextAction label={t('Discard workout')} danger onPress={discard} /> : null}
     </Screen>
   );
 }

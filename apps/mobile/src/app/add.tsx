@@ -19,6 +19,9 @@ import { useAction } from '@/lib/useAction';
 import { useApi } from '@/lib/connection';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { space, usePalette } from '@/lib/theme';
+import { msg, num, t } from '@/lib/i18n';
+
+const USUAL_FOR: Record<Meal, string> = { breakfast: msg('Usual for breakfast'), lunch: msg('Usual for lunch'), dinner: msg('Usual for dinner'), snack: msg('Usual for snack') };
 
 const PLUS = { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' } as const;
 
@@ -39,10 +42,10 @@ function FoodRow({ food, grams, starred, onOpen, onAdd }: { food: LoggedFood; gr
       <Tap style={{ flex: 1 }} onPress={onOpen}>
         <Body numberOfLines={1}>{starred ? '★ ' : ''}{food.name}</Body>
         <Body muted>
-          {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
+          {num(grams)} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
         </Body>
       </Tap>
-      <Tap accessibilityLabel={`Add ${food.name}`} onPress={onAdd} style={PLUS}>
+      <Tap accessibilityLabel={t('Add {name}', { name: food.name })} onPress={onAdd} style={PLUS}>
         <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
       </Tap>
     </Row>
@@ -59,8 +62,8 @@ function AddFood() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(q.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(q.trim()), 300);
+    return () => clearTimeout(timer);
   }, [q]);
 
   const search = useQuery({ queryKey: ['search', debounced], queryFn: () => api.search(debounced), enabled: debounced.length >= 2 });
@@ -79,14 +82,14 @@ function AddFood() {
   const relog = (food: LoggedFood, grams: number) =>
     run(async () => {
       await save({ type: 'food_entry', payload: { entryId: randomUUID(), date, meal, grams, food } });
-      notify('Saved');
+      notify(t('Saved'));
       router.back();
     });
 
   // Quick add: just numbers, for restaurant meals or anything without data.
   const [qa, setQa] = useState({ name: '', kcal: '', protein: '', carbs: '', fat: '' });
   const qaKcal = checkNumber(qa.kcal, LIMITS.quickKcal).value;
-  const macros = [qa.protein, qa.carbs, qa.fat].map((t) => checkNumber(t, LIMITS.quickMacro));
+  const macros = [qa.protein, qa.carbs, qa.fat].map((typed) => checkNumber(typed, LIMITS.quickMacro));
   const qaValid = qaKcal !== null && macros.every((m) => m.error === null);
   const quickAdd = async () => {
     if (qaKcal === null || !qaValid) return;
@@ -97,7 +100,7 @@ function AddFood() {
     await relog(
       {
         code: null,
-        name: qa.name.trim() || 'Quick add',
+        name: qa.name.trim() || t('Quick add'),
         brand: null,
         per100g: { kcal: per100(qaKcal) ?? 0, protein: per100(protein), carbs: per100(carbs), fat: per100(fat), fiber: null, sugars: null, satFat: null, salt: null },
         nova: null,
@@ -111,7 +114,7 @@ function AddFood() {
 
   return (
     <Screen>
-      <Field label="Search foods" value={q} onChangeText={setQ} placeholder="skyr, banana, chicken breast…" />
+      <Field label={t('Search foods')} value={q} onChangeText={setQ} placeholder={t('skyr, banana, chicken breast…')} />
       {search.data?.products.map((hit) => (
         <ProductRow
           key={hit.product.code}
@@ -122,11 +125,11 @@ function AddFood() {
         />
       ))}
       <SearchStatus query={debounced} isFetching={search.isFetching} error={search.error} count={search.data?.products.length} onRetry={search.refetch} />
-      {search.error ? <Body muted>Recent foods and quick add work offline.</Body> : null}
-      {search.data?.products.length === 0 ? <Body muted>Use Quick add below to log it by its numbers.</Body> : null}
+      {search.error ? <Body muted>{t('Recent foods and quick add work offline.')}</Body> : null}
+      {search.data?.products.length === 0 ? <Body muted>{t('Use Quick add below to log it by its numbers.')}</Body> : null}
 
       {debounced.length < 2 && favourites.length > 0 ? (
-        <Section title="Favourites">
+        <Section title={t('Favourites')}>
           <Card>
             {favourites.map(({ food, grams }) => (
               <FoodRow key={foodKey(food)} food={food} grams={grams} starred onOpen={() => (food.code ? openProduct(food.code) : relog(food, grams))} onAdd={() => relog(food, grams)} />
@@ -136,7 +139,7 @@ function AddFood() {
       ) : null}
 
       {debounced.length < 2 && usualShown.length > 0 ? (
-        <Section title={`Usual for ${meal}`}>
+        <Section title={t(USUAL_FOR[meal])}>
           <Card>
             {usualShown.map(({ food, grams }) => (
               <FoodRow key={foodKey(food)} food={food} grams={grams} onOpen={() => (food.code ? openProduct(food.code) : relog(food, grams))} onAdd={() => relog(food, grams)} />
@@ -146,7 +149,7 @@ function AddFood() {
       ) : null}
 
       {debounced.length < 2 && recent.length > 0 ? (
-        <Section title="Recent">
+        <Section title={t('Recent')}>
           <Card>
             {recent.map(({ food, grams }) => (
               <FoodRow key={foodKey(food)} food={food} grams={grams} onOpen={() => (food.code ? openProduct(food.code) : relog(food, grams))} onAdd={() => relog(food, grams)} />
@@ -156,7 +159,7 @@ function AddFood() {
       ) : null}
 
       {debounced.length < 2 ? (
-        <Section title="Recipes">
+        <Section title={t('Recipes')}>
           <Card>
             {recipes.map((r) => {
               const food = recipeAsFood(r);
@@ -166,43 +169,43 @@ function AddFood() {
                   <Tap style={{ flex: 1 }} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.recipeId } })}>
                     <Body numberOfLines={1}>{r.name}</Body>
                     <Body muted>
-                      1 serving · {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
+                      {t('1 serving · {g} g · {kcal} kcal', { g: num(grams), kcal: Math.round((food.per100g.kcal * grams) / 100) })}
                     </Body>
                   </Tap>
-                  <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} style={PLUS}>
+                  <Tap accessibilityLabel={t('Add {name}', { name: food.name })} onPress={() => relog(food, grams)} style={PLUS}>
                     <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
                   </Tap>
                 </Row>
               );
             })}
             <Tap onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: 'new' } })} style={{ paddingVertical: space.xs }}>
-              <Body style={{ color: p.accent, fontWeight: '600' }}>+ New recipe</Body>
+              <Body style={{ color: p.accent, fontWeight: '600' }}>{t('+ New recipe')}</Body>
             </Tap>
           </Card>
         </Section>
       ) : null}
 
-      <Section title="Quick add">
+      <Section title={t('Quick add')}>
         <Card>
-          <Field label="Name (optional)" value={qa.name} onChangeText={(name) => setQa({ ...qa, name })} maxLength={200} />
+          <Field label={t('Name (optional)')} value={qa.name} onChangeText={(name) => setQa({ ...qa, name })} maxLength={200} />
           <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
               <NumberField label="kcal" rules={LIMITS.quickKcal} value={qa.kcal} onChangeText={(kcal) => setQa({ ...qa, kcal })} />
             </View>
             <View style={{ flex: 1 }}>
-              <NumberField label="Protein g" rules={LIMITS.quickMacro} value={qa.protein} onChangeText={(protein) => setQa({ ...qa, protein })} />
+              <NumberField label={t('Protein g')} rules={LIMITS.quickMacro} value={qa.protein} onChangeText={(protein) => setQa({ ...qa, protein })} />
             </View>
           </Row>
           <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
-              <NumberField label="Carbs g" rules={LIMITS.quickMacro} value={qa.carbs} onChangeText={(carbs) => setQa({ ...qa, carbs })} />
+              <NumberField label={t('Carbs g')} rules={LIMITS.quickMacro} value={qa.carbs} onChangeText={(carbs) => setQa({ ...qa, carbs })} />
             </View>
             <View style={{ flex: 1 }}>
-              <NumberField label="Fat g" rules={LIMITS.quickMacro} value={qa.fat} onChangeText={(fat) => setQa({ ...qa, fat })} />
+              <NumberField label={t('Fat g')} rules={LIMITS.quickMacro} value={qa.fat} onChangeText={(fat) => setQa({ ...qa, fat })} />
             </View>
           </Row>
-          {qaKcal === null ? <Body muted>Enter the kcal to add.</Body> : null}
-          <Button label="Add" onPress={quickAdd} disabled={!qaValid} />
+          {qaKcal === null ? <Body muted>{t('Enter the kcal to add.')}</Body> : null}
+          <Button label={t('Add')} onPress={quickAdd} disabled={!qaValid} />
         </Card>
       </Section>
     </Screen>

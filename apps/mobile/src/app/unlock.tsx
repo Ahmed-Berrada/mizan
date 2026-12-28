@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api';
 import { useApi, useConnection } from '@/lib/connection';
 import { describeError } from '@/lib/errors';
 import { usePalette } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 /** The server locks itself after every restart until the passphrase is sent again. */
 export default function GuardedUnlock() {
@@ -36,8 +37,8 @@ function Unlock() {
       void sync();
       router.back();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 429) setError('Too many wrong attempts. Wait and retry.');
-      else if (e instanceof ApiError && e.status === 401) setError('Wrong passphrase.');
+      if (e instanceof ApiError && e.status === 429) setError(t('Too many wrong attempts. Wait and retry.'));
+      else if (e instanceof ApiError && e.status === 401) setError(t('Wrong passphrase.'));
       else setError(describeError(e));
     } finally {
       setBusy(false);
@@ -46,10 +47,10 @@ function Unlock() {
 
   return (
     <Screen>
-      <Body muted>The server restarted and is locked. Your data stays encrypted until you unlock it.</Body>
+      <Body muted>{t('The server restarted and is locked. Your data stays encrypted until you unlock it.')}</Body>
       <Card>
-        <Field label="Passphrase" value={passphrase} onChangeText={setPassphrase} secureTextEntry autoFocus />
-        <Button label="Unlock" onPress={unlock} busy={busy} disabled={passphrase.length < 12} />
+        <Field label={t('Passphrase')} value={passphrase} onChangeText={setPassphrase} secureTextEntry autoFocus />
+        <Button label={t('Unlock')} onPress={unlock} busy={busy} disabled={passphrase.length < 12} />
       </Card>
       {error ? <Body style={{ color: p.danger }}>{error}</Body> : null}
     </Screen>

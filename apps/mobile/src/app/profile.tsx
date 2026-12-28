@@ -12,22 +12,23 @@ import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
+import { locale, msg, num, t, tn } from '@/lib/i18n';
 
 const ACTIVITY = [
-  { value: 1.2, label: 'Sedentary' },
-  { value: 1.375, label: 'Light' },
-  { value: 1.55, label: 'Moderate' },
-  { value: 1.725, label: 'Very active' },
+  { value: 1.2, label: msg('Sedentary') },
+  { value: 1.375, label: msg('Light{activity}') },
+  { value: 1.55, label: msg('Moderate') },
+  { value: 1.725, label: msg('Very active') },
 ];
 
 /** A gain is a share of body weight, so it stays lean at any weight; a loss is in kg a week. */
 const RATES = [
-  { value: 'gain-0.5', label: 'Gain' },
-  { value: 'gain-0.25', label: 'Gain slowly' },
-  { value: 'hold', label: 'Maintain' },
-  { value: 'lose-0.25', label: 'Lose slowly' },
-  { value: 'lose-0.5', label: 'Lose' },
-  { value: 'lose-0.75', label: 'Lose fast' },
+  { value: 'gain-0.5', label: msg('Gain') },
+  { value: 'gain-0.25', label: msg('Gain slowly') },
+  { value: 'hold', label: msg('Maintain') },
+  { value: 'lose-0.25', label: msg('Lose slowly') },
+  { value: 'lose-0.5', label: msg('Lose') },
+  { value: 'lose-0.75', label: msg('Lose fast') },
 ] as const;
 type Rate = (typeof RATES)[number]['value'];
 
@@ -110,46 +111,46 @@ function ProfileForm({ plan, hasTargets, today, onSaving }: FormProps) {
     await save({ type: 'profile', payload: next.profile });
     if (goalChanged) await save({ type: 'goal', payload: next.goal });
     if (withTargets) await save({ type: 'targets', payload: { ...targets, reason: 'new goal' } });
-    notify('Saved');
+    notify(t('Saved'));
     router.back();
   };
 
   return (
     <Screen>
-      <Section title="Goal">
+      <Section title={t('Goal')}>
         <Card>
-          <Chips options={[...RATES]} value={rate} onChange={setRate} />
+          <Chips options={RATES.map((o) => ({ ...o, label: t(o.label) }))} value={rate} onChange={setRate} />
           <Row style={{ alignItems: 'flex-start' }}>
             {trendKg === null ? (
               <View style={{ flex: 1 }}>
-                <NumberField label="Weight now (kg)" rules={LIMITS.weighIn} value={weight} onChangeText={setWeight} />
+                <NumberField label={t('Weight now (kg)')} rules={LIMITS.weighIn} value={weight} onChangeText={setWeight} />
               </View>
             ) : null}
             {holding ? null : (
               <View style={{ flex: 1 }}>
-                <NumberField label="Target weight (kg, optional)" rules={targetRules} value={target} onChangeText={setTarget} />
+                <NumberField label={t('Target weight (kg, optional)')} rules={targetRules} value={target} onChangeText={setTarget} />
               </View>
             )}
           </Row>
-          {gaining ? <Body muted>{rate === 'gain-0.5' ? '0.5' : '0.25'} % of your weight a week: enough to build muscle, slow enough to stay lean.</Body> : null}
-          {rate.startsWith('lose') ? <Body muted>Losing 0.25–0.5 kg a week is easier to sustain and protects muscle.</Body> : null}
-          {wrongWay ? <Body>You’re already there: you’d eat to maintain your weight.</Body> : null}
+          {gaining ? <Body muted>{t('{percent} % of your weight a week: enough to build muscle, slow enough to stay lean.', { percent: num(rate === 'gain-0.5' ? '0.5' : '0.25') })}</Body> : null}
+          {rate.startsWith('lose') ? <Body muted>{t('Losing 0.25–0.5 kg a week is easier to sustain and protects muscle.')}</Body> : null}
+          {wrongWay ? <Body>{t('You’re already there: you’d eat to maintain your weight.')}</Body> : null}
         </Card>
       </Section>
 
-      <Section title="Profile">
+      <Section title={t('Profile')}>
         <Card>
-          <Chips options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} value={sex} onChange={setSex} />
+          <Chips options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]} value={sex} onChange={setSex} />
           <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
-              <NumberField label="Birth year" rules={yearRules} value={birthYear} onChangeText={setBirthYear} />
+              <NumberField label={t('Birth year')} rules={yearRules} value={birthYear} onChangeText={setBirthYear} />
             </View>
             <View style={{ flex: 1 }}>
-              <NumberField label="Height (cm)" rules={LIMITS.heightCm} value={height} onChangeText={setHeight} />
+              <NumberField label={t('Height (cm)')} rules={LIMITS.heightCm} value={height} onChangeText={setHeight} />
             </View>
           </Row>
-          <Body muted>Activity (only for the first estimate)</Body>
-          <Chips options={ACTIVITY} value={activity} onChange={setActivity} />
+          <Body muted>{t('Activity (only for the first estimate)')}</Body>
+          <Chips options={ACTIVITY.map((o) => ({ ...o, label: t(o.label, { activity: '' }) }))} value={activity} onChange={setActivity} />
         </Card>
       </Section>
 
@@ -157,23 +158,25 @@ function ProfileForm({ plan, hasTargets, today, onSaving }: FormProps) {
         <Card>
           <Digits text={String(targets.kcal)} height={64} />
           <Body>
-            kcal a day · {targets.protein} g protein · {targets.carbs} g carbs · {targets.fat} g fat
+            {t('kcal a day · {protein} g protein · {carbs} g carbs · {fat} g fat', { protein: targets.protein, carbs: targets.carbs, fat: targets.fat })}
           </Body>
           {weeks ? (
             <Body muted>
-              {targetKg} kg in about {weeks} weeks, around{' '}
-              {new Date(`${addDays(today, weeks * 7)}T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}. The weekly check-in adjusts it to what the scale says.
+              {tn(weeks, '{kg} kg in about {n} week, around {month}. The weekly check-in adjusts it to what the scale says.', '{kg} kg in about {n} weeks, around {month}. The weekly check-in adjusts it to what the scale says.', {
+                kg: num(targetKg ?? ''),
+                month: new Date(`${addDays(today, weeks * 7)}T12:00:00`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }),
+              })}
             </Body>
           ) : null}
         </Card>
       ) : null}
-      {!next ? <Body muted>Fill in your weight, birth year and height to see your calories.</Body> : null}
+      {!next ? <Body muted>{t('Fill in your weight, birth year and height to see your calories.')}</Body> : null}
       <Button
-        label={setsTargets ? 'Use these targets' : 'Save'}
+        label={setsTargets ? t('Use these targets') : t('Save')}
         disabled={!next}
         onPress={() => submit(setsTargets)}
       />
-      {hasTargets && goalChanged ? <Button label="Save, keep my targets" kind="secondary" disabled={!next} onPress={() => submit(false)} /> : null}
+      {hasTargets && goalChanged ? <Button label={t('Save, keep my targets')} kind="secondary" disabled={!next} onPress={() => submit(false)} /> : null}
     </Screen>
   );
 }

@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { useConnection } from '@/lib/connection';
 import { usePalette } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 export default function TabsLayout() {
   const { ready, conn } = useConnection();
@@ -28,10 +29,10 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 14, fontWeight: '600', marginBottom: 10 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today' }} />
-      <Tabs.Screen name="scan" options={{ title: 'Scan' }} />
-      <Tabs.Screen name="train" options={{ title: 'Train' }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
+      <Tabs.Screen name="index" options={{ title: t('Today') }} />
+      <Tabs.Screen name="scan" options={{ title: t('Scan') }} />
+      <Tabs.Screen name="train" options={{ title: t('Train') }} />
+      <Tabs.Screen name="progress" options={{ title: t('Progress') }} />
     </Tabs>
   );
 }

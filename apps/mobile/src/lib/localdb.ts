@@ -34,6 +34,10 @@ export function localDb(): Promise<SQLite.SQLiteDatabase> {
     await db.execAsync(SCHEMA);
     return db;
   });
+  // A failed opening (another tab holds the file) must not stick: the next call tries again.
+  dbPromise.catch(() => {
+    dbPromise = null;
+  });
   return dbPromise;
 }
 

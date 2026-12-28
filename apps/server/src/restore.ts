@@ -98,7 +98,7 @@ async function main(): Promise<void> {
   const { events, keptIn } = await restoreSnapshot(dataDir, name, await askPassphrase());
   console.info(`restored ${name}: ${events} events, integrity ok`);
   if (keptIn) console.info(`previous database kept in ${keptIn}`);
-  console.info('Start the server and unlock it. Phones will resend what the snapshot is missing.');
+  console.info('Start the server and unlock it, then pair each phone again (Me → Pair again): it keeps its data and resends what the snapshot is missing.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {

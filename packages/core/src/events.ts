@@ -148,6 +148,8 @@ const workoutSet = z.object({
     warmup: z.boolean(),
     /** The routine being followed, so an unfinished workout can be resumed with its plan. */
     routineId: z.uuid().nullable().optional(),
+    /** Lighter step of a drop set: the setId of its first step. The whole drop set is one hard set. */
+    dropOf: z.uuid().optional(),
   }),
 });
 
@@ -158,22 +160,31 @@ const workoutFinish = z.object({
   payload: z.object({ workoutId: z.uuid(), name: z.string().trim().min(1).max(100), routineId: z.uuid().nullable() }),
 });
 
+export const plannedExerciseSchema = z.object({
+  exerciseId,
+  sets: z.number().int().min(1).max(10),
+  repMin: z.number().int().min(1).max(100),
+  repMax: z.number().int().min(1).max(100),
+  /** Done back to back with the next exercise of the list. */
+  superset: z.boolean().optional(),
+  /** The last set is a drop set. */
+  dropSet: z.boolean().optional(),
+  restSeconds: z.number().int().min(0).max(900).optional(),
+});
+export type PlannedExercise = z.infer<typeof plannedExerciseSchema>;
+
 export const routineSchema = z.object({
   routineId: z.uuid(),
   name: z.string().trim().min(1).max(100),
-  exercises: z
-    .array(
-      z.object({
-        exerciseId,
-        sets: z.number().int().min(1).max(10),
-        repMin: z.number().int().min(1).max(100),
-        repMax: z.number().int().min(1).max(100),
-      }),
-    )
-    .min(1)
-    .max(20),
+  exercises: z.array(plannedExerciseSchema).min(1).max(20),
 });
 export type Routine = z.infer<typeof routineSchema>;
+
+/** The exercises of one live workout, in order, so nothing is lost when the app closes. Latest wins. */
+const workoutPlan = z.object({
+  type: z.literal('workout_plan'),
+  payload: z.object({ workoutId: z.uuid(), routineId: z.uuid().nullable(), exercises: z.array(plannedExerciseSchema).max(30) }),
+});
 
 const routine = z.object({ type: z.literal('routine'), payload: routineSchema });
 const routineDelete = z.object({ type: z.literal('routine_delete'), payload: z.object({ routineId: z.uuid() }) });
@@ -193,8 +204,37 @@ const healthDay = z.object({
     steps: z.number().int().min(0).max(200_000).nullable(),
     activeKcal: z.number().min(0).max(20_000).nullable(),
     sleepMinutes: z.number().min(0).max(1440).nullable(),
+    restingHr: z.number().min(20).max(220).nullable().optional(),
+    /** Falling asleep and waking up, for regularity. */
+    sleepStart: z.iso.datetime({ offset: true }).nullable().optional(),
+    sleepEnd: z.iso.datetime({ offset: true }).nullable().optional(),
   }),
 });
+
+const waist = z.object({ type: z.literal('waist'), payload: z.object({ cm: z.number().min(40).max(200) }) });
+
+/** A progress photo: the image itself stays in the server's encrypted vault, under this id. */
+const bodyPhoto = z.object({ type: z.literal('body_photo'), payload: z.object({ photoId: z.uuid(), date: localDate }) });
+const bodyPhotoDelete = z.object({ type: z.literal('body_photo_delete'), payload: z.object({ photoId: z.uuid() }) });
+
+/** A cosmetic I use. Same productId again = an edit; latest wins. */
+export const careProductSchema = z.object({
+  productId: z.uuid(),
+  code: barcode.nullable(),
+  name: z.string().trim().min(1).max(200),
+  brand: z.string().max(100).nullable(),
+  /** The list as printed on the pack; null = not entered yet, so no verdict. */
+  ingredients: z.string().max(10_000).nullable(),
+  ingredientsFrom: z.enum(['database', 'pasted', 'photo']).nullable(),
+  /** false = scanned or corrected only, not on my shelf. */
+  onShelf: z.boolean(),
+});
+export type CareProduct = z.infer<typeof careProductSchema>;
+const careProduct = z.object({ type: z.literal('care_product'), payload: careProductSchema });
+const careProductDelete = z.object({ type: z.literal('care_product_delete'), payload: z.object({ productId: z.uuid() }) });
+
+/** I read this alert. */
+const watchRead = z.object({ type: z.literal('watch_read'), payload: z.object({ alertId: z.string().min(1).max(100) }) });
 
 /** A home recipe: ingredients are food snapshots, like journal entries. */
 export const recipeSchema = z.object({
@@ -241,6 +281,13 @@ export const eventSchema = z
       recipe,
       recipeDelete,
       favourite,
+      workoutPlan,
+      waist,
+      bodyPhoto,
+      bodyPhotoDelete,
+      careProduct,
+      careProductDelete,
+      watchRead,
     ]));
 
 export type MizanEvent = z.infer<typeof eventSchema>;

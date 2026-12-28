@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Toji",
+    "name": "Milon",
     "slug": "mizan",
     "scheme": "mizan",
     "version": "1.0.2",
@@ -46,7 +46,7 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/favicon.png",
-      "name": "Toji",
+      "name": "Milon",
       "lang": "en"
     },
     "plugins": [
@@ -60,7 +60,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Toji uses the camera to scan product barcodes.",
+          "cameraPermission": "Milon uses the camera to scan product barcodes.",
           "recordAudioAndroid": false
         }
       ],
@@ -70,8 +70,8 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Toji reads your weight, steps, active energy and sleep to adjust your calorie targets and show your habits.",
-          "NSHealthUpdateUsageDescription": "Toji can save your weigh-ins and logged meals to Apple Health.",
+          "NSHealthShareUsageDescription": "Milon reads your weight, steps, active energy and sleep to adjust your calorie targets and show your habits.",
+          "NSHealthUpdateUsageDescription": "Milon can save your weigh-ins and logged meals to Apple Health.",
           "background": false
         }
       ],
@@ -86,7 +86,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Toji uses Face ID to lock your health data."
+          "faceIDPermission": "Milon uses Face ID to lock your health data."
         }
       ],
       "./plugins/withReleaseSigning"

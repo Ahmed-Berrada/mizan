@@ -22,7 +22,8 @@ const EXPECTED: Record<string, { label: ScoreLabel; score: number }> = {
   'HARRYS Pain de mie': { label: 'excellent', score: 100 },
   'Special K Classic': { label: 'good', score: 63 },
   Chocapic: { label: 'good', score: 69 },
-  Prince: { label: 'bad', score: 24 },
+  // No NOVA and no additive listed: ingredients unknown, so only the Nutri-Score E counts.
+  Prince: { label: 'bad', score: 0 },
   Oreo: { label: 'bad', score: 20 },
   Pringles: { label: 'poor', score: 38 },
   'Thon au naturel': { label: 'excellent', score: 93 },
@@ -48,7 +49,7 @@ describe('gold set', () => {
 
   it('marks partial data honestly', () => {
     const bread = items.find((i) => i.product.name === 'HARRYS Pain de mie');
-    expect(bread && healthScore(bread.product, bread.stats)).toMatchObject({ missing: ['processing'], confidence: 'medium' });
+    expect(bread && healthScore(bread.product, bread.stats)).toMatchObject({ missing: ['additives', 'processing'], confidence: 'medium' });
   });
 
   it('covers most of the set', () => {

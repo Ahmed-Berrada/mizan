@@ -1,6 +1,6 @@
 import type { ScoreLabel } from '@mizan/core';
 import { useSyncExternalStore } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { loadAppearance, saveAppearance } from './settings';
 
@@ -82,3 +82,6 @@ export const LABEL_TEXT: Record<ScoreLabel, string> = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 20, xl: 28 } as const;
 export const radius = { sm: 8, md: 10, lg: 22 } as const;
+
+/** Text inside a drawing: on the web it doesn't take the page's font by itself. */
+export const chartFont = Platform.OS === 'web' ? 'system-ui, sans-serif' : undefined;

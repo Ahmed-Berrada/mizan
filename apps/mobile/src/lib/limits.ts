@@ -3,6 +3,7 @@ import type { NumberRules } from './number';
 /** Field bounds, mirroring the event schemas in packages/core/src/events.ts. */
 export const LIMITS = {
   weighIn: { min: 20, max: 400 },
+  waist: { min: 40, max: 200 },
   grams: { positive: true, max: 5000 },
   targetKcal: { integer: true, min: 800, max: 6000 },
   targetProtein: { integer: true, min: 0, max: 500 },

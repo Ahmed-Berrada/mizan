@@ -32,8 +32,23 @@ The phone writes events (scan, food entry, weight, set…) with client-generated
 - **Unpairing:** the phone syncs one last time and refuses to erase events the server doesn't have, unless forced. A revoked phone can be paired again without erasing anything.
 - **Food pack:** `pipeline/` builds and checks the new file aside, then renames it; the server swaps it in within seconds, without a restart.
 
+## Health data from the watch
+A web app can't read Apple Health, so an iPhone Shortcut posts the last 7 days to `POST /api/health-import` ([ADR 0006](adr/0006-health-data-by-iphone-shortcut.md)). The Shortcut only lists raw samples; `packages/core/src/health-import.ts` makes days out of them:
+- **Format:** JSON with `sleep`, `steps`, `heart` and optionally `weight`, each a text (or list) with one `start;end;value;source` per line. Plain text works too, with the kind first on each line. Dates in ISO 8601, or as the iPhone writes them in English or French; those without a time zone use the one of the phone that made the token. Decimal commas, units and French sleep stages are understood. What isn't is sent back in `ignored` and shown in the app.
+- **Sleep:** overlapping samples are merged. When the watch gives stages, only they count; "in bed" and "awake" never do. A night belongs to the day of waking, naps are left out.
+- **Steps:** the phone and the watch count the same walk, so for each hour the device that counted the most is kept (for daily totals, the highest one).
+- **Same data twice:** a day is written only when it differs from what is stored. Its event id comes from its content and from the event it replaces, so a corrected value replaces the old one, even going back to an earlier value. A list that wasn't sent changes nothing. The oldest day of a list may be cut by "the last 7 days", so it can't lower a stored value.
+- The phone gets the resulting `health_day` and `weight` events with its normal sync.
+
+## Weekly check-in
+`weeklyReview` in `packages/core/src/weight.ts` holds the "Bulk" rules of the [spec](superpowers/specs/2026-12-28-bulk-body-care.md): it returns what is missing, when the next check-in is, or a proposal. Only a tap writes the `targets` and `goal` events. The band on the chart runs from half to 1.5 × the goal's rate, and starts again from the real weight every 4 weeks at most, so a slow month is never to be caught up.
+
+## Progress photos
+The phone shrinks a photo to 1440 px and draws it again, saves the `body_photo` event, then sends the picture to `PUT /api/photos/:id`. In that order, a lost answer never leaves a picture that no list shows. The picture lives only in the vault; the event holds its id and date. The `body_photo_delete` event erases it, so deleting works offline too.
+
 ## Key decisions
 - [0001 Local-first with an offline food pack](adr/0001-local-first-offline-food-pack.md) (superseded)
 - [0002 Home server over Tailscale, thin phone client](adr/0002-home-server-over-tailscale.md)
+- [0006 Health data sent by an iPhone Shortcut](adr/0006-health-data-by-iphone-shortcut.md)
 
 See also [SECURITY.md](SECURITY.md), [DATA-QUALITY.md](DATA-QUALITY.md), [DATA.md](DATA.md), [SCORING.md](SCORING.md).

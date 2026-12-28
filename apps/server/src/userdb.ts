@@ -26,6 +26,23 @@ const MIGRATIONS: string[] = [
   // db_id identifies this history. It changes on every restore, so phones know to resend.
   `CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
    INSERT INTO meta VALUES ('db_id', lower(hex(randomblob(16))));`,
+  // health_tokens: for the iPhone Shortcut, which can only write health data (see health.ts).
+  // photos: progress photos live here and nowhere else (see photos.ts).
+  `CREATE TABLE health_tokens (
+     id TEXT PRIMARY KEY,
+     device_id TEXT NOT NULL REFERENCES devices(id),
+     token_hash TEXT NOT NULL UNIQUE,
+     zone TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     revoked_at TEXT,
+     last_result TEXT
+   );
+   CREATE TABLE photos (
+     id TEXT PRIMARY KEY,
+     device_id TEXT NOT NULL REFERENCES devices(id),
+     created_at TEXT NOT NULL,
+     jpeg BLOB NOT NULL
+   );`,
 ];
 
 export function migrate(db: Database.Database): void {
@@ -48,7 +65,7 @@ export function renewDbId(db: Database.Database): void {
   db.exec("INSERT OR REPLACE INTO meta VALUES ('db_id', lower(hex(randomblob(16))))");
 }
 
-const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
+export const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
 
 export interface Device {
   id: string;

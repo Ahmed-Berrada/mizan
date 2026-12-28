@@ -32,9 +32,9 @@ it('offers each food once: what is shown above is left out below', () => {
   expect(left.map((f) => f.food.per100g.kcal)).toEqual([300]);
 });
 
-test('a favourite shows the amount and label last logged', () => {
+test('a favourite keeps its amount and follows the label last logged', () => {
   const old = { food: { code: '12345678', name: 'Skyr', brand: null, per100g: { kcal: 60 } }, grams: 150 } as never;
   const now = { food: { code: '12345678', name: 'Skyr', brand: null, per100g: { kcal: 90 } }, grams: 200 } as never;
   const manual = { food: { code: null, name: 'Rice', brand: null, per100g: { kcal: 130 } }, grams: 80 } as never;
-  expect(asLastLogged([old, manual], [now])).toEqual([now, manual]);
+  expect(asLastLogged([old, manual], [now])).toEqual([{ ...(now as object), grams: 150 }, manual]);
 });

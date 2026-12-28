@@ -1,4 +1,8 @@
 import type { CareProduct, MizanEvent } from './events';
+import { FR_COSMETICS } from './fr.cosmetics';
+import { addFrench, num, t, tn } from './i18n';
+
+addFrench(FR_COSMETICS);
 
 /**
  * Cosmetics: read an ingredient list as printed on a pack and look each name up in the official
@@ -70,7 +74,8 @@ export function inciKey(name: string): string {
     .slice(0, 400)
     .normalize('NFKD')
     .toUpperCase()
-    .replace(/(\d)\s*['’′]*\s*[,/-]\s*(?=\d)/g, '$1X')
+    .replace(/\s+/g, ' ')
+    .replace(/(\d) ?['’′]{0,3} ?[,/-] ?(?=\d)/g, '$1X')
     .replace(/[^A-Z0-9]/g, '')
     .replace(/SULPH/g, 'SULF')
     .replace(/ALUMINIUM/g, 'ALUMINUM')
@@ -97,6 +102,8 @@ export interface LabelItem {
   label: string;
   /** Names to try, best first. */
   candidates: string[];
+  /** What is printed in brackets after it: a translation, or another ingredient. */
+  inside: LabelItem[];
   nano: boolean;
   /** Printed after "may contain" or "+/-": not in every shade or batch. */
   mayContain: boolean;
@@ -104,18 +111,31 @@ export interface LabelItem {
 
 export interface ParsedLabel {
   items: LabelItem[];
+  /**
+   * What surrounds the list: a heading, footnotes, codes, an address. Sometimes the list goes on
+   * there (second list of a kit), which only shows once the names are looked up.
+   */
+  around: LabelItem[][];
   /** The text stops in the middle ("…") or was too long. */
   cut: boolean;
 }
 
-const HEADER = /\b(?:ingr[eé]dien[a-zé]*|inci|composition)\b(?:[^:,\n]{0,40}:|\s*;)/i;
-const HEADER_WORD = /^[^\p{L}\d]*(?:ingr[eé]dient[a-zé]*|inci)\b[\s/:.-]*/iu;
-const MAY_CONTAIN = /\+\s*\/\s*-|±|\b(?:may|can) contain\b|\bpeut contenir\b|\bkann enthalten\b|\bpuede contener\b/i;
+/** Text is made of single spaces before any of these runs, and every repeat is bounded: a hostile text can't slow them down. */
+const HEADER = /\b(?:ingr[eé]dien[a-zé]{0,10}|inci|composition)\b(?:[^:,\n]{0,40}:| ?;)/i;
+const HEADER_WORD = /^[^\p{L}\d]{0,20}(?:ingr[eé]dient[a-zé]{0,10}|inci)\b[\s/:.-]{0,10}/iu;
+const NEXT_HEADER = /\b(?:ingr[eé]dien[a-zé]{0,10}|inci) ?[:;]/gi;
+const MAY_CONTAIN = /\+ ?\/ ?-|±|\b(?:may|can) contain\b|\bpeut contenir\b|\bkann enthalten\b|\bpuede contener\b/i;
+/** Factory code of a pack. */
+const PACK_CODE = /\(? ?\bF\.? ?[I1L]\.? ?L\.?[ :.]{0,4}[A-Z]{0,2}\d{1,12}(?:[/ ]\d{1,6}){0,2} ?\)?/gi;
+const NOTE = "(?:ingr[eé]d|issu|from\\b|certifi|organic|origin|d.origine|produit|natur|composant|component|constitu|conten|agricul|provenant|obtain|made\\b|bio\\b)";
+/** A note on where an ingredient comes from, alone in its brackets or between two separators. */
+const NOTE_IN_BRACKETS = new RegExp(`\\( ?\\* ?${NOTE}[^(),;:]{0,120}\\)`, 'gi');
+const NOTE_ONLY = new RegExp(`^${NOTE}[^,;:]{0,100}\\b(?:biologi|organi|natur|agricult|farming|bio\\b|essential oils?|huiles? essentielles?)[a-zé]{0,10}$`, 'i');
 /** What follows the list on a pack: factory codes, addresses, footnotes, warnings. */
 const TAIL = [
-  /\(?\s*\bF\.?\s?[I1L]\.?\s?L\.?(?=[\s:.]*[A-Z]?\d)/i,
-  /[*¹²³†°]+\s*:?\s*(?=(?:ingr[eé]d|issu|from\b|certifi|organic|origin|d.origine|produit|natur|composant|component|constitu|conten|agricul|provenant|obtain|made\b|bio\b))/i,
-  /\b\d{1,3}(?:[.,]\d+)?\s?%\s*(?:of|du|des|de|d.|total|natur|ingr)\b/i,
+  /\(? ?\bF\.? ?[I1L]\.? ?L\.?(?=[ :.]{0,4}[A-Z]?\d)/i,
+  new RegExp(`\\* ?:? ?(?=${NOTE})`, 'i'),
+  /\b\d{1,3}(?:[.,]\d{1,4})? ?% ?(?:of|du|des|de|d.|total|natur|ingr)\b/i,
   /\b(?:made in|fabriqu[ée]|distribu[ée]|manufactured|not for sale|keep out|tenir hors|pr[ée]cautions?|warnings?|avertissements?|mode d.emploi|directions|dermatologically|test[ée] sous)\b/i,
   /\b(?:www\.|https?:)/i,
 ];
@@ -175,19 +195,29 @@ function balance(text: string): string {
   return out.join('');
 }
 
-const tidy = (s: string) =>
-  s
-    .replace(/[*†°"“”«»<>_]+/g, ' ')
-    .replace(/\d+(?:[.,]\d+)?\s?%/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[\s.,:;/+-]+|[\s.,:;/+-]+$/g, '');
+const EDGE = ' .,:;/+-';
+/** Without marks, percentages and stray punctuation at both ends. */
+function tidy(text: string): string {
+  const s = text
+    .replace(/[*†°"“”«»<>_]/g, ' ')
+    .replace(/\d{1,6}(?:[.,]\d{1,6})? ?%/g, ' ')
+    .replace(/\s+/g, ' ');
+  let from = 0;
+  let to = s.length;
+  while (from < to && EDGE.includes(s.charAt(from))) from++;
+  while (to > from && EDGE.includes(s.charAt(to - 1))) to--;
+  return s.slice(from, to);
+}
+
+const MAX_DEPTH = 4;
 
 function itemsOf(chunk: string, mayContain: boolean, level = 0): LabelItem[] {
   const groups: string[] = [];
   let outer = '';
   let depth = 0;
   let group = '';
-  for (const c of chunk) {
+  // Brackets deeper than anything printed on a pack are read as one long name: not recognised.
+  for (const c of level < MAX_DEPTH ? chunk : chunk.replace(/[()]/g, ' ')) {
     if (c === '(') {
       if (depth++ > 0) group += c;
     } else if (c === ')') {
@@ -201,22 +231,38 @@ function itemsOf(chunk: string, mayContain: boolean, level = 0): LabelItem[] {
     } else if (depth > 0) group += c;
     else outer += c;
   }
-  const nested = level < 2 ? groups.filter((g) => splitNames(g).length > 1) : [];
-  const single = groups.filter((g) => !nested.includes(g));
-  const nano = /\bnano\b|^\W*colloidal\b/i.test(outer) || single.some((g) => /\bnano\b/i.test(g));
+  const read = groups.map((text) => ({ text, names: splitNames(text) }));
+  const single = read.filter((g) => g.names.length === 1).map((g) => g.text);
+  const nested = read.filter((g) => g.names.length > 1).flatMap((g) => g.names.flatMap((part) => itemsOf(part, mayContain, level + 1)));
+  const nano = /\bnano\b|^\W{0,20}colloidal\b/i.test(outer) || single.some((g) => /\bnano\b/i.test(g));
   const withoutNano = (s: string) => tidy(s.replace(/\bnano\b/gi, ' '));
 
   const main = withoutNano(outer);
   const candidates = [main, withoutNano(chunk.replace(/[()]/g, ' ')), ...single.map(withoutNano)].filter((s) => /[\p{L}]{2}|\d{5}/u.test(s));
   const label = tidy(nested.length ? outer : chunk).slice(0, 120);
-  const own: LabelItem[] = candidates.length && label ? [{ label, candidates: [...new Set(candidates)], nano, mayContain }] : [];
-  return [...own, ...nested.flatMap((g) => splitNames(g).flatMap((part) => itemsOf(part, mayContain, level + 1)))];
+  if (candidates.length === 0 || !label) return nested;
+  const inside = single.flatMap((g) => itemsOf(g, mayContain, level + 1));
+  return [{ label, candidates: [...new Set(candidates)], inside, nano, mayContain }, ...nested];
+}
+
+/** Items of a piece of text, always present first, then those it may contain. */
+function read(text: string): LabelItem[] {
+  const lines = (text.match(/[,;]/g)?.length ?? 0) < 3;
+  const flat = lines ? text.replace(/\n/g, ', ') : text.replace(/-\n/g, '-').replace(/\n/g, ' ');
+  const may = MAY_CONTAIN.exec(flat);
+  const always = may ? flat.slice(0, may.index) : flat;
+  const maybe = may ? flat.slice(may.index + may[0].length).replace(new RegExp(MAY_CONTAIN, 'gi'), ' ') : '';
+  const items = (part: string, mayContain: boolean) => splitNames(balance(part)).flatMap((chunk) => itemsOf(chunk, mayContain));
+  return [...items(always, false), ...items(maybe, true)];
 }
 
 export function parseIngredients(input: string): ParsedLabel {
   let cut = input.length > MAX_TEXT;
   let text = input
     .slice(0, MAX_TEXT)
+    // Footnote marks: read as digits they would turn PEG-4² into PEG-42.
+    .replace(/[¹²³⁰⁴-⁹†°*]/g, '*')
+    .replace(/[™®©]/g, ' ')
     .normalize('NFKC')
     .replace(/&(?:quot|gt|lt|nbsp|#\d{1,5});/g, ' ')
     .replace(/&amp;/g, '&')
@@ -225,29 +271,36 @@ export function parseIngredients(input: string): ParsedLabel {
     .replace(/[[{]/g, '(')
     .replace(/[\]}]/g, ')')
     .replace(/[•·●∙⋅‧▪|¤]/g, ',')
-    .replace(/\bC\s?\.\s?[I1l]\s?\.\s?(?=\d{5})/g, 'CI ');
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n[\n ]*/g, '\n')
+    .replace(/\*[* ]*/g, '* ')
+    .replace(/\bC ?\. ?[I1l] ?\. ?(?=\d{5})/g, 'CI ')
+    .replace(/\( ?(?:and|et|und|y|e) ?\)/gi, ',')
+    .replace(NOTE_IN_BRACKETS, ' ');
 
-  const header = HEADER.exec(text);
-  text = header ? text.slice(header.index + header[0].length) : text.replace(HEADER_WORD, '');
-  const first = text.search(/[,;\n]/);
-  if (first >= 0) {
-    for (const marker of TAIL) {
-      const at = text.slice(first).search(marker);
-      if (at >= 0) text = text.slice(0, first + at);
-    }
-  }
-  if (/(?:\.{3}|…)\s*$/.test(text.trimEnd())) cut = true;
+  if (/(?:\.{3}|…)$/.test(text.trimEnd())) cut = true;
   text = text.replace(/\.{3,}|…/g, ',');
 
-  const lines = (text.match(/[,;]/g)?.length ?? 0) < 3;
-  text = lines ? text.replace(/\n+/g, ', ') : text.replace(/-\n\s*/g, '-').replace(/\n+/g, ' ');
-
-  const may = MAY_CONTAIN.exec(text);
-  const always = may ? text.slice(0, may.index) : text;
-  const maybe = may ? text.slice(may.index + may[0].length).replace(new RegExp(MAY_CONTAIN, 'gi'), ' ') : '';
-  const read = (part: string, mayContain: boolean) => splitNames(balance(part)).flatMap((chunk) => itemsOf(chunk, mayContain));
-  const items = [...read(always, false), ...read(maybe, true)];
-  return { items: items.slice(0, MAX_ITEMS), cut: cut || items.length > MAX_ITEMS };
+  const around: string[] = [];
+  const header = HEADER.exec(text);
+  if (header) around.push(text.slice(0, header.index));
+  text = header ? text.slice(header.index + header[0].length) : text.replace(HEADER_WORD, '');
+  text = text.replace(NEXT_HEADER, ', ');
+  const first = text.search(/[,;\n]/);
+  if (first >= 0) {
+    const ends = TAIL.map((marker) => text.slice(first).search(marker)).filter((at) => at >= 0);
+    if (ends.length) {
+      const end = first + Math.min(...ends);
+      around.push(text.slice(end).replace(PACK_CODE, ', '));
+      text = text.slice(0, end);
+    }
+  }
+  const items = read(text);
+  return {
+    items: items.slice(0, MAX_ITEMS),
+    around: around.map((part) => read(part).filter((i) => !NOTE_ONLY.test(i.label)).slice(0, MAX_ITEMS)),
+    cut: cut || items.length > MAX_ITEMS,
+  };
 }
 
 /* ---------- looking names up ---------- */
@@ -269,6 +322,56 @@ const ALIASES: Record<string, string> = {
   EAUPURIFIEE: 'AQUA',
   SODIUMHYDROXYDE: 'SODIUMHYDROXIDE',
   GLYCERINE: 'GLYCERIN',
+  // Printed after the official name on American packs: "HELIANTHUS ANNUUS SEED OIL / SUNFLOWER SEED OIL".
+  FRAGANCE: 'PARFUM',
+  SHEABUTTER: 'BUTYROSPERMUMPARKIIBUTTER',
+  SUNFLOWERSEEDOIL: 'HELIANTHUSANNUUSSEEDOIL',
+  COCONUTOIL: 'COCOSNUCIFERAOIL',
+  SOYBEANOIL: 'GLYCINESOJAOIL',
+  AVOCADOOIL: 'PERSEAGRATISSIMAOIL',
+  SWEETALMONDOIL: 'PRUNUSAMYGDALUSDULCISOIL',
+  CASTORSEEDOIL: 'RICINUSCOMMUNISSEEDOIL',
+  APRICOTKERNELOIL: 'PRUNUSARMENIACAKERNELOIL',
+  PALMOIL: 'ELAEISGUINEENSISOIL',
+  GRAPESEEDOIL: 'VITISVINIFERASEEDOIL',
+  JOJOBASEEDOIL: 'SIMMONDSIACHINENSISSEEDOIL',
+  OLIVEFRUITOIL: 'OLEAEUROPAEAFRUITOIL',
+  SESAMESEEDOIL: 'SESAMUMINDICUMSEEDOIL',
+  MEADOWFOAMSEEDOIL: 'LIMNANTHESALBASEEDOIL',
+  ARGANIASPINOSAOIL: 'ARGANIASPINOSAKERNELOIL',
+  COCOASEEDBUTTER: 'THEOBROMACACAOSEEDBUTTER',
+  MANGOSEEDBUTTER: 'MANGIFERAINDICASEEDBUTTER',
+  RICEBRANOIL: 'ORYZASATIVABRANOIL',
+  RICEBRANWAX: 'ORYZASATIVABRANWAX',
+  RICESTARCH: 'ORYZASATIVASTARCH',
+  CORNSTARCH: 'ZEAMAYSSTARCH',
+  CARNAUBAWAX: 'COPERNICIACERIFERACERA',
+  CIREDECARNAUBA: 'COPERNICIACERIFERACERA',
+  CANDELILLAWAX: 'CANDELILLACERA',
+  CIREDECANDELILLA: 'CANDELILLACERA',
+  CIREDABEILLE: 'CERAALBA',
+  CIREMICROCRISTALLINE: 'CERAMICROCRISTALLINA',
+  HUILEMINERALE: 'PARAFFINUMLIQUIDUM',
+  MIEL: 'MEL',
+  SELMARIN: 'MARISSAL',
+  EAUDEMER: 'MARISAQUA',
+  SUGARCANEEXTRACT: 'SACCHARUMOFFICINARUMEXTRACT',
+  LEMONFRUITEXTRACT: 'CITRUSLIMONFRUITEXTRACT',
+  LEMONPEELEXTRACT: 'CITRUSLIMONPEELEXTRACT',
+  LEMONPEELOIL: 'CITRUSLIMONPEELOIL',
+  APPLEFRUITEXTRACT: 'PYRUSMALUSFRUITEXTRACT',
+  ROSEMARYLEAFEXTRACT: 'ROSMARINUSOFFICINALISLEAFEXTRACT',
+  PEPPERMINTEXTRACT: 'MENTHAPIPERITAEXTRACT',
+  PEPPERMINTOIL: 'MENTHAPIPERITAOIL',
+  GINGERROOTEXTRACT: 'ZINGIBEROFFICINALEROOTEXTRACT',
+  OATKERNELEXTRACT: 'AVENASATIVAKERNELEXTRACT',
+  CARMINE: 'CI75470',
+  CHROMIUMOXIDEGREENS: 'CI77288',
+  CHROMIUMHYDROXIDEGREEN: 'CI77289',
+  MANGANESEVIOLET: 'CI77742',
+  FERRICFERROCYANIDE: 'CI77510',
+  BISMUTHOXYCHLORIDE: 'CI77163',
+  ALUMINUMPOWDER: 'CI77000',
 };
 
 export interface Substance {
@@ -304,6 +407,13 @@ function titleNames({ list, name }: ListEntry): { main: string[]; aside: string[
   };
 }
 
+/** Several extracts of a plant, or a polymer and what it is made of, can share one CAS number. */
+const SHARES_CAS = /\b(?:OIL|EXTRACT|WATER|CERA|WAX|POWDER|JUICE|PEEL|LEAF|FLOWER|SEED|FRUIT|BARK|WOOD|ROOT|HERB|RESIN|BALSAM)\b|POLYMER/i;
+
+/** Words after a colour number that only repeat it: "CI 77891 TITANIUM DIOXIDE", "CI 19140 YELLOW 5 LAKE". */
+const COLOUR_WORDS =
+  /^(?:RED|YELLOW|BLUE|GREEN|BLACK|WHITE|ORANGE|BROWN|VIOLET|PINK|ROUGE|JAUNE|BLEU|NOIR|BLANC|VERT|LAKE|ALUMINUM|BARIUM|CALCIUM|IRON|OXIDES?|OXYDES?|DE|FER|TITANIUM|DIOXIDE|DIOXYDE|TITANE|MICA|FDC|DC|EXT|NO|\d)*$/;
+
 export function buildCareIndex(data: ListData, glossary: Glossary): CareIndex {
   const known = new Map<string, Substance>();
   const casUses = new Map<string, number>();
@@ -312,6 +422,13 @@ export function buildCareIndex(data: ListData, glossary: Glossary): CareIndex {
     if (!key || known.has(key)) continue;
     known.set(key, { key, name, cas });
     for (const c of cas) casUses.set(c, (casUses.get(c) ?? 0) + 1);
+  }
+  // Two names in three have no CAS number in the glossary: a line about that one name gives it.
+  for (const entry of data.entries) {
+    const keys = new Set(entry.names.map(inciKey));
+    const [key = ''] = keys;
+    const substance = keys.size === 1 && !entry.conditional && !entry.nano ? known.get(key) : undefined;
+    if (substance?.cas.length === 0 && entry.cas.length > 0) known.set(key, { ...substance, cas: entry.cas });
   }
   const byName = new Map<string, ListEntry[]>();
   const byCas = new Map<string, ListEntry[]>();
@@ -345,8 +462,8 @@ export function buildCareIndex(data: ListData, glossary: Glossary): CareIndex {
     const direct = known.get(ALIASES[key] ?? key) ?? (key.length >= 6 ? blurred.get(lookAlike(key)) : null);
     if (direct) return direct;
     // Colours: "Cl 77891", "77891", "CI 77891 TITANIUM DIOXIDE", "CI 15850:1".
-    const colour = /^(?:C[IL1])?([1-7]\d{4})(?!\d{2})/.exec(key)?.[1];
-    return colour ? (known.get(`CI${colour}`) ?? null) : null;
+    const colour = /^(?:C[IL1])?([1-7]\d{4})(?!\d{2})/.exec(key);
+    return colour && COLOUR_WORDS.test(key.slice(colour[0].length)) ? (known.get(`CI${colour[1]}`) ?? null) : null;
   };
 
   return {
@@ -357,8 +474,10 @@ export function buildCareIndex(data: ListData, glossary: Glossary): CareIndex {
       for (const cas of substance.cas) {
         for (const entry of byCas.get(cas) ?? []) {
           // Plants share one CAS number between many extracts. When the annex spells out which
-          // ingredients it means, a shared number alone proves nothing.
-          const vague = entry.list.startsWith('annex') && entry.names.length > 0 && (casUses.get(cas) ?? 0) > 1;
+          // ingredients it means, a shared number alone proves nothing. A single substance does
+          // have its own number: a ban on it always counts.
+          const shared = entry.list !== 'annex-II' || SHARES_CAS.test(substance.name);
+          const vague = shared && entry.list.startsWith('annex') && entry.names.length > 0 && (casUses.get(cas) ?? 0) > 1;
           if (!vague) found.add(entry);
         }
       }
@@ -405,67 +524,89 @@ export interface CareSheet {
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 const clip = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`);
 
+/** English on purpose: translated when the sentence is written. */
 const CMR_WORD = { carcinogenic: 'cancer', mutagenic: 'genetic damage', reprotoxic: 'harm to fertility or the unborn child' } as const;
 
 function cmrText(entry: ListEntry): string {
-  if (!entry.cmr?.length) return '';
-  const words = (suspected: boolean) => [...new Set(entry.cmr?.filter((c) => c.suspected === suspected).map((c) => CMR_WORD[c.kind]))].join(', ');
+  const words = (suspected: boolean) => [...new Set(entry.cmr?.filter((c) => c.suspected === suspected).map((c) => t(CMR_WORD[c.kind])))].join(', ');
   const sure = words(false);
   const maybe = words(true);
-  return `${sure ? ` Classified as a cause of ${sure}.` : ''}${maybe ? ` Suspected cause of ${maybe}.` : ''}`;
+  return [sure && t('Classified as a cause of {effects}.', { effects: sure }), maybe && t('Suspected cause of {effects}.', { effects: maybe })].filter(Boolean).join(' ');
+}
+
+type Limit = { kind: 'dose'; max: number } | { kind: 'product' | 'limit' | 'conditions' };
+
+function limitOf(entry: ListEntry): Limit {
+  const max = oneLine(entry.max ?? '');
+  const where = oneLine(entry.where ?? '');
+  const plain = /^(\d{1,3}(?:[.,]\d{1,6})?) ?%(?: \([a-z -]{1,30}\))?$/i.exec(max)?.[1];
+  if (plain && !where) return { kind: 'dose', max: Number(plain.replace(',', '.')) };
+  if (max.includes('%')) return { kind: where || /\b[ab]\)/.test(max) ? 'product' : 'limit' };
+  return { kind: 'conditions' };
 }
 
 /** Never reads as dangerous: it says what the rule is. The full text comes with the finding. */
 function limitText(entry: ListEntry): string {
-  const max = oneLine(entry.max ?? '');
-  const where = oneLine(entry.where ?? '');
-  const plain = /^(\d[\d.,]*)\s?%(?: \([a-z -]{1,30}\))?$/i.exec(max);
-  if (plain && !where) return `Allowed up to ${plain[1]?.replace(',', '.')}%.`;
-  if (max.includes('%') && (where || /\b[ab]\)/.test(max))) return 'Allowed up to a limit that depends on the product.';
-  if (max.includes('%')) return 'Allowed up to a limit.';
-  return 'Allowed under conditions.';
+  const limit = limitOf(entry);
+  switch (limit.kind) {
+    case 'dose':
+      return t('Allowed up to {max}%.', { max: num(limit.max) });
+    case 'product':
+      return t('Allowed up to a limit that depends on the product.');
+    case 'limit':
+      return t('Allowed up to a limit.');
+    case 'conditions':
+      return t('Allowed under conditions.');
+  }
 }
 
-/** Status and plain reason of one line of a list. */
-export function readEntry(entry: ListEntry, substance?: Substance): { status: CareStatus; reason: string } {
+/**
+ * CYCLOMETHICONE stands for four substances, and only one of them is banned. A name is only partly
+ * banned when no line of annex II is about it and some of its CAS numbers are on none of them.
+ */
+function partlyBanned(entry: ListEntry, substance: Substance, entries: readonly ListEntry[]): boolean {
+  if (!substance.cas.some((c) => entry.cas.includes(c))) return false;
+  const bans = entries.filter((e) => e.list === 'annex-II' && !e.conditional);
+  if (bans.some((e) => inciKey(e.name).includes(substance.key))) return false;
+  return substance.cas.some((c) => !bans.some((e) => e.cas.includes(c)));
+}
+
+/** Status and plain reason of one line of a list, among all those about the same substance. */
+function readEntry(entry: ListEntry, substance: Substance, entries: readonly ListEntry[]): { status: CareStatus; reason: string } {
+  const limited = (reason: string) => ({ status: 'limited' as const, reason });
   switch (entry.list) {
     case 'annex-II': {
-      // CYCLOMETHICONE stands for four substances, and only one of them is banned.
-      if (!entry.conditional && entry.cas.length > 0 && (substance?.cas ?? []).some((c) => !entry.cas.includes(c)) && substance?.cas.some((c) => entry.cas.includes(c))) {
-        return { status: 'limited', reason: 'One of the forms sold under this name is banned. The label does not say which form is used.' };
+      if (!entry.conditional) {
+        if (partlyBanned(entry, substance, entries)) return limited(t('One of the forms sold under this name is banned. The label does not say which form is used.'));
+        return { status: 'banned', reason: [t('Banned in cosmetics sold in the EU.'), cmrText(entry)].filter(Boolean).join(' ') };
       }
-      if (!entry.conditional) return { status: 'banned', reason: `Banned in cosmetics sold in the EU.${cmrText(entry)}` };
       const text = entry.name;
-      if (/hair dye/i.test(text)) return { status: 'limited', reason: 'Banned in hair dyes. Other uses follow their own rules.' };
-      if (/as a fragrance ingredient/i.test(text)) return { status: 'limited', reason: 'Banned as a fragrance. Other uses follow their own rules.' };
-      if (/normal content in/i.test(text)) return { status: 'limited', reason: 'Allowed at the level naturally present in the plant. The pure substance is banned.' };
-      if (/refining history/i.test(text)) return { status: 'limited', reason: 'Allowed only when fully refined. Poorly refined grades are banned.' };
-      if (/contain/i.test(text)) return { status: 'limited', reason: 'Allowed only when it is pure enough. Impure grades are banned.' };
-      return { status: 'limited', reason: 'Allowed only in the cases the law sets out, banned otherwise.' };
+      if (/hair dye/i.test(text)) return limited(t('Banned in hair dyes. Other uses follow their own rules.'));
+      if (/as a fragrance ingredient/i.test(text)) return limited(t('Banned as a fragrance. Other uses follow their own rules.'));
+      if (/normal content in/i.test(text)) return limited(t('Allowed at the level naturally present in the plant. The pure substance is banned.'));
+      if (/refining history/i.test(text)) return limited(t('Allowed only when fully refined. Poorly refined grades are banned.'));
+      if (/contain/i.test(text)) return limited(t('Allowed only when it is pure enough. Impure grades are banned.'));
+      return limited(t('Allowed only in the cases the law sets out, banned otherwise.'));
     }
     case 'annex-III':
-      if (entry.allergen) return { status: 'limited', reason: 'Fragrance allergen. The label must name it above a very small dose. It matters if you are allergic to it.' };
-      return { status: 'limited', reason: limitText(entry) };
+      return limited(entry.allergen ? t('Fragrance allergen. The label must name it above a very small dose. It matters if you are allergic to it.') : limitText(entry));
     case 'annex-IV': {
       const free = !oneLine(`${entry.where ?? ''}${entry.max ?? ''}${entry.other ?? ''}`);
-      return free ? { status: 'unlisted', reason: 'Colour allowed in cosmetics.' } : { status: 'limited', reason: 'Colour allowed under conditions, such as purity, dose or type of product.' };
+      return free ? { status: 'unlisted', reason: t('Colour allowed in cosmetics.') } : limited(t('Colour allowed under conditions, such as purity, dose or type of product.'));
     }
     case 'annex-V':
-      return { status: 'limited', reason: `Preservative. ${limitText(entry)}` };
+      return limited(`${t('Preservative.')} ${limitText(entry)}`);
     case 'annex-VI':
-      return { status: 'limited', reason: `UV filter. ${limitText(entry)}` };
+      return limited(`${t('UV filter.')} ${limitText(entry)}`);
     case 'ed-I':
       return {
         status: 'disruptor',
-        reason:
-          entry.effects === 'environment'
-            ? 'Recognised in the EU as an endocrine disruptor, for its effects on wildlife.'
-            : 'Recognised in the EU as an endocrine disruptor.',
+        reason: entry.effects === 'environment' ? t('Recognised in the EU as an endocrine disruptor, for its effects on wildlife.') : t('Recognised in the EU as an endocrine disruptor.'),
       };
     case 'ed-II':
-      return { status: 'evaluation', reason: 'Being evaluated in the EU as a possible endocrine disruptor. Not proven.' };
+      return { status: 'evaluation', reason: t('Being evaluated in the EU as a possible endocrine disruptor. Not proven.') };
     case 'ed-III':
-      return { status: 'evaluation', reason: 'One national authority considers it an endocrine disruptor. The EU has not concluded.' };
+      return { status: 'evaluation', reason: t('One national authority considers it an endocrine disruptor. The EU has not concluded.') };
   }
 }
 
@@ -479,7 +620,7 @@ function byLetter(text: string): Map<string, string> | null {
 }
 
 /** The condition as published, with each dose put next to its kind of product. */
-function ruleText(entry: ListEntry, reason: string): string | null {
+function ruleText(entry: ListEntry): string | null {
   if (entry.list === 'annex-II') return clip(oneLine(entry.name), 350);
   const where = oneLine(entry.where ?? '');
   const max = oneLine(entry.max ?? '');
@@ -487,19 +628,19 @@ function ruleText(entry: ListEntry, reason: string): string | null {
   const kinds = byLetter(where);
   const doses = byLetter(max);
   const paired = kinds && doses && kinds.size === doses.size && [...kinds.keys()].every((k) => (doses.get(k) ?? 'x'.repeat(99)).length <= 60);
-  const dose = paired ? [...kinds].map(([k, kind]) => `${kind}: ${doses.get(k)}`).join('. ') : reason.includes('Allowed up to a') || !max.includes('%') ? [where, max].filter(Boolean).join(': ') : where;
+  const dose = paired ? [...kinds].map(([k, kind]) => `${kind}: ${doses.get(k)}`).join('. ') : limitOf(entry).kind !== 'dose' ? [where, max].filter(Boolean).join(': ') : where;
   return clip([dose.replace(/\.$/, ''), other].filter(Boolean).join('. '), 350) || null;
 }
 
-function findingOf(entry: ListEntry, substance: Substance, index: CareIndex): Finding {
+function findingOf(entry: ListEntry, substance: Substance, entries: readonly ListEntry[], index: CareIndex): Finding {
   const source = index.sources.get(entry.list);
-  const { status, reason } = readEntry(entry, substance);
+  const { status, reason } = readEntry(entry, substance, entries);
   return {
     status,
     reason,
     list: entry.list,
     ref: entry.ref,
-    rule: status === 'limited' && !entry.allergen ? ruleText(entry, reason) : null,
+    rule: status === 'limited' && !entry.allergen ? ruleText(entry) : null,
     url: entry.page ?? source?.url ?? '',
     date: source?.updated ?? source?.readAt.slice(0, 10) ?? '',
   };
@@ -507,107 +648,181 @@ function findingOf(entry: ListEntry, substance: Substance, index: CareIndex): Fi
 
 const rank = (s: CareStatus) => CARE_STATUSES.indexOf(s);
 
+/** Words of the longest names. */
+const MAX_WORDS = 10;
+
+/** "STYRENE/ACRYLATE COPOLYMER" is one polymer, not free styrene. */
+const slashParts = (text: string) => (text.includes('/') && !/POLYMER|ACR[YI][LI]/i.test(text) ? text.split('/').filter((part) => part.trim()) : []);
+
+/** One name, or its translations around slashes. Every part has to be known: half a name isn't one. */
+function lookUp(text: string, index: CareIndex): Substance[] | null {
+  const whole = index.find(text);
+  if (whole) return [whole];
+  const found = slashParts(text).map((part) => index.find(part));
+  if (found.length === 0 || !found.every((s) => s !== null)) return null;
+  // "CI 77288 / CHROMIUM OXIDE GREENS": the number is the ingredient, the rest its name.
+  const colour = found.find((s) => /^CI\d{5}$/.test(s.key));
+  return colour ? [colour] : found;
+}
+
 /** Missing separators ("GLYCERIN DIMETHICONE"): cut only if every word belongs to a known name. */
 function segment(text: string, index: CareIndex): Substance[] | null {
-  const words = text.split(/\s+/).slice(0, 25);
+  const words = text.replace(/ ?\/ ?/g, '/').split(' ');
   if (words.length < 2) return null;
-  const best: (Substance[] | null)[] = [[], ...words.map(() => null)];
+  // Fewest names that cover the first words, and the last of them.
+  const best: ({ names: number; from: number; found: Substance[] } | null)[] = [{ names: 0, from: 0, found: [] }, ...words.map(() => null)];
   for (let end = 1; end <= words.length; end++) {
-    for (let start = Math.max(0, end - 8); start < end; start++) {
-      const before = best[start];
+    for (let from = Math.max(0, end - MAX_WORDS); from < end; from++) {
+      const before = best[from];
       const now = best[end];
-      if (!before || (now && now.length <= before.length + 1)) continue;
-      const found = index.find(words.slice(start, end).join(' '));
-      if (found && found.key.length >= 3) best[end] = [...before, found];
+      if (!before || (now && now.names <= before.names + 1)) continue;
+      const found = lookUp(words.slice(from, end).join(' '), index);
+      if (found?.every((s) => s.key.length >= 3)) best[end] = { names: before.names + 1, from, found };
     }
   }
-  return best[words.length] ?? null;
+  const all: Substance[] = [];
+  for (let at = words.length; at > 0; ) {
+    const step = best[at];
+    if (!step) return null;
+    all.unshift(...step.found);
+    at = step.from;
+  }
+  return all;
 }
 
-function resolve(item: LabelItem, index: CareIndex): Substance[] {
-  for (const name of item.candidates) {
-    const found = index.find(name);
-    if (found) return [found];
-  }
-  for (const name of item.candidates) {
-    const parts = name.includes('/') ? name.split('/').slice(0, 8) : [];
-    const found = parts.flatMap((part) => index.find(part) ?? []);
-    if (found.length) return found.filter((s, i) => found.findIndex((o) => o.key === s.key) === i);
-  }
-  return item.candidates.slice(0, 1).flatMap((name) => segment(name, index) ?? []);
+/** One name read on the label. `substance: null`: not recognised. */
+interface NameRead {
+  item: LabelItem;
+  substance: Substance | null;
 }
 
-const count = (n: number, one: string, many: string) => (n === 1 ? one : many.replace('#', String(n)));
+/** Names that stand for a mixture: what the brackets add is part of the list. */
+const MIXTURES = new Set(['PARFUM', 'AROMA']);
+
+/** "LILIAL/BUTYLPHENYL METHYLPROPIONAL": the known half counts, and the other shows as not recognised. */
+function halves(item: LabelItem, index: CareIndex): NameRead[] {
+  const parts = slashParts(item.candidates[0] ?? '').map((part) => ({ part: part.trim(), substance: index.find(part) }));
+  if (!parts.some((p) => p.substance)) return [{ item, substance: null }];
+  return parts.map(({ part, substance }) => ({ item: { ...item, label: part.slice(0, 120), candidates: [part] }, substance }));
+}
+
+function resolve(item: LabelItem, index: CareIndex): NameRead[] {
+  const first = <T>(look: (name: string) => T | null): T | null => item.candidates.reduce<T | null>((found, name) => found ?? look(name), null);
+  const whole = first((name) => index.find(name));
+  const found = whole ? [whole] : (first((name) => lookUp(name, index)) ?? segment(item.candidates[0] ?? '', index));
+
+  const reads: NameRead[] = found ? found.map((substance) => ({ item, substance })) : halves(item, index);
+  const main = reads[0]?.substance;
+  for (const { item: inner, substance } of item.inside.flatMap((i) => resolve(i, index))) {
+    if (!substance) {
+      if (main && MIXTURES.has(main.key)) reads.push({ item: inner, substance });
+      continue;
+    }
+    // A translation or a synonym, unless it is another substance.
+    if (reads.some((r) => r.substance?.key === substance.key || r.substance?.cas.some((c) => substance.cas.includes(c)))) continue;
+    // "CI 77891 (TITANIUM DIOXIDE)": the number says it all, except about a ban.
+    if (main && /^CI\d/.test(main.key) && !index.entriesFor(substance, true).some((e) => !e.conditional && (e.list === 'annex-II' || e.list.startsWith('ed-')))) continue;
+    reads.push({ item: inner, substance });
+  }
+  return reads;
+}
+
+/** Also words of ordinary sentences: alone, they don't prove that a text is a list. */
+const PLAIN_WORDS = new Set(['AQUA', 'PARFUM', 'AROMA', 'ALCOHOL']);
+
+/** Every name of a label, with what goes on after a footnote or a code when it is still the list. */
+function readLabel(text: string, index: CareIndex): { reads: NameRead[]; cut: boolean } {
+  const { items, around, cut } = parseIngredients(text);
+  const reads = items.flatMap((item) => resolve(item, index));
+  for (const part of around) {
+    const more = part.map((item) => resolve(item, index));
+    const isName = (r: NameRead[]) => r.some(({ substance }) => substance && substance.key.length >= 5 && !PLAIN_WORDS.has(substance.key));
+    // Sentences around the list are left out; from the first known name to the last, it is a list.
+    const from = more.findIndex(isName);
+    if (from >= 0) reads.push(...more.slice(from, more.findLastIndex(isName) + 1).flat());
+  }
+  return { reads, cut };
+}
 
 function headline(counts: Record<CareStatus, number>): { verdict: CareStatus; text: string } {
   const verdict = CARE_STATUSES.find((s) => s !== 'unknown' && counts[s] > 0) ?? 'unlisted';
+  const all = counts.unknown === 0;
   switch (verdict) {
     case 'banned':
-      return { verdict, text: count(counts.banned, 'Contains an ingredient banned in the EU.', 'Contains # ingredients banned in the EU.') };
+      return { verdict, text: tn(counts.banned, 'Contains an ingredient banned in the EU.', 'Contains {n} ingredients banned in the EU.') };
     case 'disruptor':
-      return { verdict, text: count(counts.disruptor, 'Contains a recognised endocrine disruptor.', 'Contains # recognised endocrine disruptors.') };
+      return { verdict, text: tn(counts.disruptor, 'Contains a recognised endocrine disruptor.', 'Contains {n} recognised endocrine disruptors.') };
     case 'evaluation':
-      return {
-        verdict,
-        text: count(counts.evaluation, 'Contains an ingredient under evaluation as an endocrine disruptor.', 'Contains # ingredients under evaluation as endocrine disruptors.'),
-      };
+      return { verdict, text: tn(counts.evaluation, 'Contains an ingredient under evaluation as an endocrine disruptor.', 'Contains {n} ingredients under evaluation as endocrine disruptors.') };
     case 'limited':
       return {
         verdict,
-        text: count(counts.limited, 'Nothing banned, no known disruptor. One ingredient has a legal limit.', 'Nothing banned, no known disruptor. # ingredients have a legal limit.'),
+        text: `${all ? t('Nothing banned, no known disruptor.') : t('Nothing banned and no known disruptor among the names read.')} ${tn(counts.limited, 'One ingredient has a legal limit.', '{n} ingredients have a legal limit.')}`,
       };
     default:
-      return { verdict: 'unlisted', text: 'None of its ingredients is on the lists we read. That is not a proof of safety.' };
+      return {
+        verdict: 'unlisted',
+        text: all
+          ? t('None of its ingredients is on the lists we read. That is not a proof of safety.')
+          : t('None of the names read is on the lists we read. That is not a proof of safety.'),
+      };
   }
 }
 
 /** Above this share of unreadable names, the list is too damaged for a verdict. */
 const MAX_UNKNOWN = 0.34;
+/** A long text that can't be split hides several names: one for every three words. */
+const namesIn = (item: LabelItem) => Math.ceil((item.candidates[0] ?? '').split(' ').length / 3);
 
 export function careSheet(text: string | null, index: CareIndex): CareSheet {
-  const none = (state: 'missing' | 'partial', message: string, ingredients: SheetIngredient[] = []): CareSheet => ({ state, headline: message, verdict: null, ingredients });
-  const { items, cut } = parseIngredients(text ?? '');
-  if (items.length === 0) return none('missing', 'No ingredient list yet, so no verdict.');
+  const { reads, cut } = readLabel(text ?? '', index);
+  if (reads.length === 0) return { state: 'missing', headline: t('No ingredient list yet, so no verdict.'), verdict: null, ingredients: [] };
 
   const ingredients: SheetIngredient[] = [];
   const seen = new Map<string, SheetIngredient>();
-  for (const item of items) {
-    const found = resolve(item, index);
-    if (found.length === 0) {
+  let hidden = 0;
+  for (const { item, substance } of reads) {
+    if (!substance) {
+      hidden += namesIn(item);
       ingredients.push({ label: item.label, name: null, status: 'unknown', findings: [], allergen: false, mayContain: item.mayContain });
       continue;
     }
-    for (const substance of found) {
-      const before = seen.get(substance.key);
-      if (before) {
-        before.mayContain &&= item.mayContain;
-        continue;
-      }
-      const entries = index.entriesFor(substance, item.nano);
-      // Named in annexes III to VI: it is allowed under those conditions, so not flatly banned.
-      const allowed = entries.some((e) => /^annex-(III|IV|V|VI)$/.test(e.list));
-      const findings = entries
-        .map((e) => findingOf(allowed && e.list === 'annex-II' ? { ...e, conditional: true } : e, substance, index))
-        .sort((a, b) => rank(a.status) - rank(b.status));
-      const ingredient: SheetIngredient = {
-        label: found.length > 1 ? substance.name : item.label,
-        name: substance.name,
-        status: findings[0]?.status ?? 'unlisted',
-        findings,
-        allergen: entries.some((e) => e.allergen),
-        mayContain: item.mayContain,
-      };
-      seen.set(substance.key, ingredient);
-      ingredients.push(ingredient);
+    const before = seen.get(substance.key);
+    if (before) {
+      before.mayContain &&= item.mayContain;
+      continue;
     }
+    // Named in annexes III to VI: it is allowed under those conditions, so not flatly banned.
+    const listed = index.entriesFor(substance, item.nano);
+    const allowed = listed.some((e) => /^annex-(III|IV|V|VI)$/.test(e.list));
+    const entries = listed.map((e) => (allowed && e.list === 'annex-II' ? { ...e, conditional: true as const } : e));
+    const findings = entries
+      .map((e) => findingOf(e, substance, entries, index))
+      // Lists have several lines for one ingredient (every length of NONOXYNOL): said once.
+      .filter((f, i, all) => all.findIndex((o) => o.list === f.list && o.reason === f.reason && o.rule === f.rule) === i)
+      .sort((a, b) => rank(a.status) - rank(b.status));
+    const ingredient: SheetIngredient = {
+      label: item.candidates.some((c) => index.find(c)?.key === substance.key) ? item.label : substance.name,
+      name: substance.name,
+      status: findings[0]?.status ?? 'unlisted',
+      findings,
+      allergen: entries.some((e) => e.allergen),
+      mayContain: item.mayContain,
+    };
+    seen.set(substance.key, ingredient);
+    ingredients.push(ingredient);
   }
 
   const counts = Object.fromEntries(CARE_STATUSES.map((s) => [s, ingredients.filter((i) => i.status === s).length])) as Record<CareStatus, number>;
-  if (cut) return none('partial', 'The list is cut short, so no verdict.', ingredients);
-  if (counts.unknown / ingredients.length > MAX_UNKNOWN) return none('partial', 'Too many names could not be read, so no verdict.', ingredients);
+  const damaged = hidden / (hidden + seen.size) > MAX_UNKNOWN;
+  if (cut || damaged) {
+    const why = cut ? t('The list is cut short, so no verdict.') : t('Too many names could not be read, so no verdict.');
+    const found = counts.banned ? t('The part read has an ingredient banned in the EU.') : counts.disruptor ? t('The part read has a recognised endocrine disruptor.') : '';
+    return { state: 'partial', verdict: null, headline: [why, found].filter(Boolean).join(' '), ingredients };
+  }
   const { verdict, text: sentence } = headline(counts);
-  const unread = counts.unknown === 0 ? '' : count(counts.unknown, ' One name was not recognised.', ' # names were not recognised.');
-  return { state: 'complete', verdict, headline: sentence + unread, ingredients };
+  const unread = counts.unknown === 0 ? '' : tn(counts.unknown, 'One name was not recognised.', '{n} names were not recognised.');
+  return { state: 'complete', verdict, headline: [sentence, unread].filter(Boolean).join(' '), ingredients };
 }
 
 /* ---------- my products ---------- */
@@ -703,18 +918,22 @@ export interface WatchAlert {
   products: { productId: string; name: string }[];
 }
 
-const LIST_NAME: Record<ListId, string> = {
-  'annex-II': 'the EU list of banned substances',
-  'annex-III': 'the EU list of restricted substances',
-  'annex-IV': 'the EU list of allowed colours',
-  'annex-V': 'the EU list of allowed preservatives',
-  'annex-VI': 'the EU list of allowed UV filters',
-  'ed-I': 'the list of recognised endocrine disruptors',
-  'ed-II': 'the list of substances under EU evaluation',
-  'ed-III': 'the list of national evaluations',
-};
-
-const CHANGE_TEXT: Record<ListChange['kind'], string> = { added: 'Added to {list}.', changed: 'Rules changed in {list}.', removed: 'Removed from {list}.' };
+/** The whole sentence for each list: French changes its words with the list. */
+function changeText(kind: ListChange['kind'], list: ListId): string {
+  const names: Record<ListId, string> = {
+    'annex-II': t('EU list of banned substances'),
+    'annex-III': t('EU list of restricted substances'),
+    'annex-IV': t('EU list of allowed colours'),
+    'annex-V': t('EU list of allowed preservatives'),
+    'annex-VI': t('EU list of allowed UV filters'),
+    'ed-I': t('list of recognised endocrine disruptors'),
+    'ed-II': t('list of substances under EU evaluation'),
+    'ed-III': t('list of national evaluations'),
+  };
+  const values = { list: names[list] };
+  if (kind === 'added') return t('Added to the {list}.', values);
+  return kind === 'removed' ? t('Removed from the {list}.', values) : t('Rules changed in the {list}.', values);
+}
 
 /**
  * Changes that touch an ingredient of a product on my shelf, newest first. `index` holds the
@@ -725,23 +944,23 @@ export function shelfAlerts(changes: readonly ListChange[], shelf: readonly Care
   const changeOf = new Map(changes.map((c) => [c.entry, c]));
   for (const product of shelf) {
     if (!product.onShelf || !product.ingredients) continue;
-    for (const item of parseIngredients(product.ingredients).items) {
-      for (const substance of resolve(item, index)) {
-        for (const entry of index.entriesFor(substance, item.nano)) {
-          const change = changeOf.get(entry);
-          if (!change) continue;
-          const alert = alerts.get(change.id) ?? {
-            id: change.id,
-            at: change.at,
-            ingredient: substance.name,
-            message: CHANGE_TEXT[change.kind].replace('{list}', LIST_NAME[entry.list]),
-            reason: change.kind === 'removed' ? 'This list no longer mentions it.' : readEntry(entry, substance).reason,
-            url: entry.page ?? index.sources.get(entry.list)?.url ?? '',
-            products: [],
-          };
-          if (!alert.products.some((p) => p.productId === product.productId)) alert.products.push({ productId: product.productId, name: product.name });
-          alerts.set(change.id, alert);
-        }
+    for (const { item, substance } of readLabel(product.ingredients, index).reads) {
+      if (!substance) continue;
+      const entries = index.entriesFor(substance, item.nano);
+      for (const entry of entries) {
+        const change = changeOf.get(entry);
+        if (!change) continue;
+        const alert = alerts.get(change.id) ?? {
+          id: change.id,
+          at: change.at,
+          ingredient: substance.name,
+          message: changeText(change.kind, entry.list),
+          reason: change.kind === 'removed' ? t('This list no longer mentions it.') : readEntry(entry, substance, entries).reason,
+          url: entry.page ?? index.sources.get(entry.list)?.url ?? '',
+          products: [],
+        };
+        if (!alert.products.some((p) => p.productId === product.productId)) alert.products.push({ productId: product.productId, name: product.name });
+        alerts.set(change.id, alert);
       }
     }
   }
@@ -753,7 +972,7 @@ export function shelfSubstances(shelf: readonly CareProduct[], index: CareIndex)
   const found = new Map<string, Substance>();
   for (const product of shelf) {
     if (!product.onShelf || !product.ingredients) continue;
-    for (const item of parseIngredients(product.ingredients).items) for (const s of resolve(item, index)) found.set(s.key, s);
+    for (const { substance } of readLabel(product.ingredients, index).reads) if (substance) found.set(substance.key, substance);
   }
   return [...found.values()];
 }

@@ -4,6 +4,7 @@ import { Switch } from 'react-native';
 
 import { Body, Button, Card, Row, Screen } from '@/components/ui';
 import { health } from '@/lib/health';
+import { notify } from '@/lib/notify';
 import { healthSettings, importFromHealth, setHealthSettings, type HealthSettings } from '@/lib/health/sync';
 
 /** Connect Apple Health (iOS) or Health Connect (Android). */
@@ -16,7 +17,7 @@ export default function HealthScreen() {
 
   useEffect(() => {
     void health.available().then(setAvailable, () => setAvailable(false));
-    void healthSettings().then(setSettings);
+    healthSettings().then(setSettings, () => setStatus('Could not read the health settings.'));
   }, []);
 
   const update = async (next: HealthSettings) => {
@@ -24,11 +25,17 @@ export default function HealthScreen() {
     await setHealthSettings(next);
   };
 
+  const change = (next: HealthSettings) =>
+    update(next).catch(() => {
+      setSettings(settings);
+      notify('Couldn’t save the setting.', 'error');
+    });
+
   const connect = async () => {
     setBusy(true);
     try {
       const granted = await health.requestAccess();
-      await update({ enabled: granted, write: settings?.write ?? true });
+      await update({ enabled: granted, write: settings?.enabled ? settings.write : true });
       setStatus(granted ? 'Connected.' : 'Access was not granted. You can allow it in the system settings.');
       if (granted) await runImport();
     } catch {
@@ -73,11 +80,11 @@ export default function HealthScreen() {
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body style={{ flex: 1 }}>Write weigh-ins and meals to {health.name}</Body>
-            <Switch value={settings.write} onValueChange={(write) => void update({ ...settings, write })} />
+            <Switch accessibilityLabel={`Write weigh-ins and meals to ${health.name}`} value={settings.write} onValueChange={(write) => void change({ ...settings, write })} />
           </Row>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body style={{ flex: 1 }}>Import from {health.name}</Body>
-            <Switch value={settings.enabled} onValueChange={(enabled) => void update({ ...settings, enabled })} />
+            <Switch accessibilityLabel={`Import from ${health.name}`} value={settings.enabled} onValueChange={(enabled) => void change({ ...settings, enabled })} />
           </Row>
           <Button label="Import now" kind="secondary" onPress={runImport} busy={busy} />
         </Card>

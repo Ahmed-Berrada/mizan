@@ -52,6 +52,8 @@ export default function Setup() {
       if (!status.initialized) {
         if (passphrase.length < MIN_PASSPHRASE) throw new Error('short');
         await api.init(passphrase);
+        // The vault exists now: a retry after a failed pairing must not create it again.
+        setStatus({ ...status, initialized: true });
       }
       const { token } = await api.pair(passphrase, name.trim() || 'phone');
       await connect({ serverUrl: normalizeServerUrl(url), token });
@@ -97,6 +99,8 @@ export default function Setup() {
           {creating ? (
             <Body muted>Keep it in your password manager. If it’s lost, your data can’t be recovered.</Body>
           ) : null}
+          {passphrase.length > 0 && passphrase.length < MIN_PASSPHRASE ? <Body muted>At least {MIN_PASSPHRASE} characters.</Body> : null}
+          {creating && confirm.length > 0 && confirm !== passphrase ? <Body muted>The two passphrases don’t match.</Body> : null}
           <Field label="This device" value={name} onChangeText={setName} />
           <Button label={creating ? 'Create vault and pair' : 'Pair this phone'} onPress={pair} busy={busy} disabled={!canPair} />
         </Card>

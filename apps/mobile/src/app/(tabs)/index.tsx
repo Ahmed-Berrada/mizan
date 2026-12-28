@@ -2,9 +2,11 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'ex
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { Notices } from '@/components/Notices';
 import { Body, Button, Screen, Title } from '@/components/ui';
+import { notify } from '@/lib/notify';
 import { record } from '@/lib/record';
 import { radius, space, usePalette } from '@/lib/theme';
 
@@ -31,7 +33,11 @@ export default function Scan() {
     lastCode.current = { code: data, at: now };
     setActive(false);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await record({ type: 'scan', payload: { code: data, source: 'camera' } });
+    try {
+      await record({ type: 'scan', payload: { code: data, source: 'camera' } });
+    } catch {
+      notify('Couldn’t save this scan in your history.', 'error');
+    }
     router.push({ pathname: '/product/[code]', params: { code: data } });
   }, []);
 
@@ -42,7 +48,16 @@ export default function Scan() {
       <Screen>
         <Title>Scan</Title>
         <Body muted>Mizan needs the camera to read barcodes. Nothing is recorded except the barcode.</Body>
-        <Button label="Allow camera" onPress={requestPermission} />
+        {permission.canAskAgain ? (
+          <Button label="Allow camera" onPress={requestPermission} />
+        ) : Platform.OS === 'web' ? (
+          <Body>The camera is blocked. Allow it for this site in your browser settings, then reload the page.</Body>
+        ) : (
+          <>
+            <Body>Camera access was refused. Allow it for Mizan in the system settings.</Body>
+            <Button label="Open settings" onPress={() => Linking.openSettings()} />
+          </>
+        )}
         <Button label="Search instead" kind="secondary" onPress={() => router.push('/search')} />
         <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
       </Screen>
@@ -67,6 +82,7 @@ export default function Scan() {
           <Button label="Scan history" kind="secondary" onPress={() => router.push('/history')} />
         </View>
       </View>
+      <Notices />
     </View>
   );
 }

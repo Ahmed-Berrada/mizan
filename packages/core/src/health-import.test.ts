@@ -158,7 +158,7 @@ describe('steps, heart and weight', () => {
 describe('mergeHealthDay', () => {
   const stored: HealthDay = { date: '2026-12-27', steps: 8000, activeKcal: 300, sleepMinutes: 420, restingHr: 55, sleepStart: 'a', sleepEnd: 'b' };
   const day = { date: '2026-12-27', steps: null, sleepMinutes: null, sleepStart: null, sleepEnd: null, restingHr: null };
-  const at = { today: '2026-12-28', oldest: { steps: null, sleep: null, weight: null } };
+  const at = { today: '2026-12-28', oldest: { steps: null, sleep: null } };
 
   it('stores nothing when nothing changed, and keeps what was not sent', () => {
     expect(mergeHealthDay(stored, { ...day, steps: 8000 }, at)).toBeNull();
@@ -168,7 +168,7 @@ describe('mergeHealthDay', () => {
 
   it('accepts a lower corrected value, except on the oldest day, which may be cut', () => {
     expect(mergeHealthDay(stored, { ...day, steps: 7000 }, at)?.steps).toBe(7000);
-    const cut = { ...at, oldest: { steps: '2026-12-27', sleep: '2026-12-27', weight: null } };
+    const cut = { ...at, oldest: { steps: '2026-12-27', sleep: '2026-12-27' } };
     expect(mergeHealthDay(stored, { ...day, steps: 7000, sleepMinutes: 30, sleepStart: 'x', sleepEnd: 'y' }, cut)).toBeNull();
     expect(mergeHealthDay(stored, { ...day, steps: 9000 }, cut)?.steps).toBe(9000);
   });

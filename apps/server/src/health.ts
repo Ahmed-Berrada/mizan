@@ -86,9 +86,9 @@ function dayEvents(db: Database.Database, data: HealthExport, now: Date): MizanE
 /** The first imported weigh-in of a day is the one that counts, so a corrected one goes just before it. */
 function weightEvents(db: Database.Database, data: HealthExport): MizanEvent[] {
   const known = eventsOf(db, 'weight').flatMap((e) => (e.type === 'weight' && e.payload.source === 'apple_health' ? [{ ms: Date.parse(e.occurredAt), kg: e.payload.kg }] : []));
-  return data.weights.flatMap(({ date, at, kg, dayStart }) => {
+  return data.weights.flatMap(({ at, kg, dayStart }) => {
     const first = known.filter((w) => w.ms >= dayStart && w.ms < dayStart + 86_400_000).sort((a, b) => a.ms - b.ms)[0];
-    if (first && (first.kg === kg || (data.oldest.weight === date && date !== data.today))) return [];
+    if (first?.kg === kg) return [];
     const ms = first ? Math.min(Date.parse(at), first.ms - 1) : Date.parse(at);
     if (ms < dayStart) return [];
     const occurredAt = new Date(ms).toISOString();

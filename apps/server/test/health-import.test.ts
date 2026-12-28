@@ -73,6 +73,13 @@ describe('health import', () => {
     expect(today()).toBe(72.1);
   });
 
+  it('corrects the only weigh-in sent', async () => {
+    const t = await linked();
+    const send = async (kg: string) => ((await (await t.send({ weight: `${at(1, '07:00:00')};;${kg};Scale` })).json()) as { changed: number }).changed;
+    expect([await send('85'), await send('58'), await send('58')]).toEqual([1, 1, 0]);
+    expect(weighIns(t.events()).at(-1)?.kg).toBe(58);
+  });
+
   it('reads localised dates in the time zone of the phone', () => {
     const t = setup();
     return t.pair().then(async (phone) => {

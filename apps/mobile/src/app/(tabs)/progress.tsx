@@ -7,7 +7,6 @@ import {
   initialExpenditure,
   latestGoal,
   latestProfile,
-  localDate,
   trendSeries,
   weeklyCheckIn,
   weighIns,
@@ -16,9 +15,14 @@ import {
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 
+import { NumberField } from '@/components/NumberField';
 import { WeightChart } from '@/components/WeightChart';
-import { Body, Button, Card, Field, Screen, Section, Title } from '@/components/ui';
+import { Body, Button, Card, Screen, Section, Title } from '@/components/ui';
+import { LIMITS } from '@/lib/limits';
+import { notify } from '@/lib/notify';
+import { checkNumber } from '@/lib/number';
 import { useEvents, useRecord } from '@/lib/useEvents';
+import { useToday } from '@/lib/useToday';
 
 const TYPES = ['weight', 'food_entry', 'food_entry_delete', 'day_status', 'targets', 'profile', 'goal', 'health_day'] as const;
 
@@ -26,7 +30,7 @@ export default function Progress() {
   const { data: events = [] } = useEvents([...TYPES]);
   const save = useRecord();
   const [kg, setKg] = useState('');
-  const today = localDate(new Date());
+  const today = useToday();
 
   const model = useMemo(() => {
     const list = weighIns(events);
@@ -42,10 +46,11 @@ export default function Progress() {
     const weekAgo = series.find((p) => p.date === addDays(today, -7))?.trend ?? null;
     const habits = computeHabits(events, today, 28, estimate.kcal);
     const healthStats = healthSummary(events, today, 14);
-    return { series: series.slice(-90), trendKg, weekAgo, profile, goal, targets, estimate, checkIn, habits, healthStats };
+    const todayKg = list.find((w) => w.date === today)?.kg ?? null;
+    return { todayKg, series: series.slice(-90), trendKg, weekAgo, profile, goal, targets, estimate, checkIn, habits, healthStats };
   }, [events, today]);
 
-  const value = Number(kg.replace(',', '.'));
+  const value = checkNumber(kg, LIMITS.weighIn).value;
   const lastCheckIn = model.targets?.setAt
     ? (new Date(`${today}T12:00:00`).getTime() - new Date(model.targets.setAt).getTime()) / 86_400_000
     : Infinity;
@@ -55,13 +60,16 @@ export default function Progress() {
       <Title>Progress</Title>
 
       <Card>
-        <Field label="Today’s weight (kg)" value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="Morning, after the bathroom" />
+        <NumberField label="Today’s weight (kg)" rules={LIMITS.weighIn} value={kg} onChangeText={setKg} placeholder="Morning, after the bathroom" />
+        {model.todayKg !== null ? <Body muted>Today’s weigh-in: {model.todayKg} kg</Body> : null}
         <Button
           label="Save weigh-in"
-          disabled={!(value >= 20 && value <= 400)}
+          disabled={value === null}
           onPress={async () => {
+            if (value === null) return;
             await save({ type: 'weight', payload: { kg: Math.round(value * 10) / 10 } });
             setKg('');
+            notify('Saved');
           }}
         />
       </Card>
@@ -96,6 +104,7 @@ export default function Progress() {
             <Body muted>Add your profile to get a first estimate.</Body>
           )}
           <Button label={model.profile ? 'Edit profile and goal' : 'Set profile and goal'} kind="secondary" onPress={() => router.push('/profile')} />
+          <Button label={model.targets ? 'Edit targets' : 'Set targets'} kind="secondary" onPress={() => router.push('/targets')} />
         </Card>
       </Section>
 
@@ -113,7 +122,11 @@ export default function Progress() {
             ))}
             <Button
               label={lastCheckIn < 6 ? 'Apply anyway (last change < 6 days ago)' : 'Apply new targets'}
-              onPress={() => model.checkIn && save({ type: 'targets', payload: { ...model.checkIn.targets, reason: 'weekly check-in' } })}
+              onPress={async () => {
+                if (!model.checkIn) return;
+                await save({ type: 'targets', payload: { ...model.checkIn.targets, reason: 'weekly check-in' } });
+                notify('Saved');
+              }}
             />
           </Card>
         </Section>

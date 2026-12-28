@@ -1,6 +1,8 @@
 import type { MizanEvent } from './events';
-import { addDays, buildDays, dayCompleteness, entryTotals, type Targets, type Totals } from './nutrition';
+import { addDays, buildDays, entryTotals, type Targets, type Totals } from './nutrition';
 import type { Product } from './product';
+import { checkProduct } from './quality';
+import { dayStatusFor } from './weight';
 
 /** Eating habits from my own log over a window, with how much of the data each figure rests on. */
 export interface Habits {
@@ -15,18 +17,28 @@ export interface Habits {
   averageProteinPerMeal: number | null;
   /** Share of meals with at least 25 g of protein. */
   proteinMealsShare: number | null;
-  /** Share of calories logged after 21:00. */
+  /** Share of calories eaten from 21:00 to 4:00, by the time each entry was first logged. */
   lateShare: number | null;
   /** Share of days logged completely, weekdays vs weekends: a gap means weekends skew estimates. */
   completeness: { weekdays: number | null; weekends: number | null };
 }
 
+const isLate = (at: string) => {
+  const hour = new Date(at).getHours();
+  return hour >= 21 || hour < 4;
+};
+
 const ratio = (num: number, den: number) => (den > 0 ? Math.round((num / den) * 100) / 100 : null);
 
-export function computeHabits(events: MizanEvent[], today: string, days = 28, expectedKcal: number | null = null): Habits {
+/**
+ * Habits over the last `days` days. `_expectedKcal` is no longer used: whether a day is fully
+ * logged comes from `dayStatusFor`, so this can't contradict the journal or the estimate.
+ */
+export function computeHabits(events: MizanEvent[], today: string, days = 28, _expectedKcal: number | null = null): Habits {
   const from = addDays(today, -days);
   const to = addDays(today, -1);
   const all = buildDays(events);
+  const status = dayStatusFor(events);
   let kcalNova = 0;
   let kcalNova4 = 0;
   let kcalScored = 0;
@@ -35,21 +47,22 @@ export function computeHabits(events: MizanEvent[], today: string, days = 28, ex
   let kcalLate = 0;
   let loggedDays = 0;
   const meals: number[] = [];
-  const complete = { weekdays: [0, 0], weekends: [0, 0] };
+  const completeDays = { weekdays: [0, 0], weekends: [0, 0] };
 
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const weekend = [0, 6].includes(new Date(`${d}T12:00:00`).getDay());
-    const bucket = weekend ? complete.weekends : complete.weekdays;
+    const bucket = weekend ? completeDays.weekends : completeDays.weekdays;
     bucket[1] = (bucket[1] ?? 0) + 1;
     const day = all.get(d);
-    if (!day || day.entries.length === 0) continue;
+    const complete = status(d) === 'complete';
+    if (!day || (day.entries.length === 0 && !complete)) continue;
     loggedDays += 1;
-    if (dayCompleteness(day, expectedKcal) === 'complete') bucket[0] = (bucket[0] ?? 0) + 1;
+    if (complete) bucket[0] = (bucket[0] ?? 0) + 1;
     const perMeal = new Map<string, number>();
     for (const e of day.entries) {
       const t = entryTotals(e);
       kcalTotal += t.kcal;
-      if (new Date(e.loggedAt).getHours() >= 21) kcalLate += t.kcal;
+      if (isLate(e.firstLoggedAt)) kcalLate += t.kcal;
       if (e.food.nova !== null) {
         kcalNova += t.kcal;
         if (e.food.nova === 4) kcalNova4 += t.kcal;
@@ -74,8 +87,8 @@ export function computeHabits(events: MizanEvent[], today: string, days = 28, ex
     proteinMealsShare: ratio(meals.filter((p) => p >= 25).length, meals.length),
     lateShare: ratio(kcalLate, kcalTotal),
     completeness: {
-      weekdays: ratio(complete.weekdays[0] ?? 0, complete.weekdays[1] ?? 0),
-      weekends: ratio(complete.weekends[0] ?? 0, complete.weekends[1] ?? 0),
+      weekdays: ratio(completeDays.weekdays[0] ?? 0, completeDays.weekdays[1] ?? 0),
+      weekends: ratio(completeDays.weekends[0] ?? 0, completeDays.weekends[1] ?? 0),
     },
   };
 }
@@ -88,17 +101,18 @@ export interface FitScore {
 /**
  * How well a portion fits what's left of today's targets (personal, unlike the health score).
  * Rewards protein density when protein is behind, and penalises a portion that would overshoot
- * the remaining calories.
+ * the remaining calories. Uses the quality-corrected energy, like the food log.
  */
-export function fitScore(product: Pick<Product, 'per100g'>, grams: number, eaten: Totals, targets: Targets): FitScore | null {
+export function fitScore(product: Pick<Product, 'per100g'> & Partial<Product>, grams: number, eaten: Totals, targets: Targets): FitScore | null {
   const n = product.per100g;
-  if (n.kcal === null || n.kcal <= 0) return null;
-  const portion = { kcal: (n.kcal * grams) / 100, protein: ((n.protein ?? 0) * grams) / 100 };
+  const kcal = checkProduct({ qualityErrors: [], ...product }).kcal;
+  if (kcal === null || kcal <= 0) return null;
+  const portion = { kcal: (kcal * grams) / 100, protein: ((n.protein ?? 0) * grams) / 100 };
   const left = { kcal: targets.kcal - eaten.kcal, protein: targets.protein - eaten.protein };
   const reasons: string[] = [];
   let score = 60;
 
-  const proteinPer100kcal = ((n.protein ?? 0) / n.kcal) * 100;
+  const proteinPer100kcal = ((n.protein ?? 0) / kcal) * 100;
   const neededPer100kcal = left.kcal > 0 ? (Math.max(left.protein, 0) / left.kcal) * 100 : 0;
   if (left.protein > 10) {
     if (proteinPer100kcal >= Math.max(neededPer100kcal, 5)) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LoggedFood, MizanEvent } from './events';
-import { currentFavourites, learnedPortions, usualFoods } from './personal';
+import { currentFavourites, foodKey, learnedPortions, usualFoods } from './personal';
 
 let n = 0;
 const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -21,7 +21,7 @@ const log = (date: string, meal: 'breakfast' | 'lunch', grams: number, f: Logged
 });
 
 const skyr = food('Skyr', '3033490004743');
-const oats = food('Oats');
+const oats: LoggedFood = { ...food('Oats'), brand: 'Recipe' };
 const events = [
   log('2026-11-20', 'breakfast', 150, skyr),
   log('2026-11-22', 'breakfast', 170, skyr),
@@ -48,6 +48,33 @@ describe('usualFoods', () => {
       ['Oats', 2, 60],
     ]);
     expect(usualFoods(events, 'lunch', '2026-11-30')).toEqual([]);
+  });
+});
+
+describe('quick adds', () => {
+  // As the app stores them: a pseudo-portion of 100 g per 500 kcal started.
+  const quick = (kcal: number, name = 'Quick add'): [number, LoggedFood] => {
+    const grams = Math.max(100, Math.ceil(kcal / 500) * 100);
+    const base = food(name);
+    return [grams, { ...base, per100g: { ...base.per100g, kcal: Math.round((kcal * 1000) / grams) / 10 } }];
+  };
+  const kcalOf = (u: { food: LoggedFood; grams: number }) => Math.round((u.food.per100g.kcal * u.grams) / 100);
+
+  it('never mixes quick adds of different sizes', () => {
+    const list = [log('2026-11-27', 'lunch', ...quick(300)), log('2026-11-28', 'lunch', ...quick(1200)), log('2026-11-29', 'lunch', ...quick(650))];
+    expect(usualFoods(list, 'lunch', '2026-11-30')).toEqual([]);
+    // 400 and 800 kcal have the same energy per 100 g of pseudo-portion.
+    expect(usualFoods([log('2026-11-27', 'lunch', ...quick(400)), log('2026-11-28', 'lunch', ...quick(800))], 'lunch', '2026-11-30')).toEqual([]);
+    const usual = usualFoods([...list, log('2026-11-26', 'lunch', ...quick(1200))], 'lunch', '2026-11-30');
+    expect(usual.map((u) => [u.count, kcalOf(u)])).toEqual([[2, 1200]]);
+  });
+
+  it('has a key per name and energy, and learns only real portions', () => {
+    expect(foodKey(quick(300)[1])).not.toBe(foodKey(quick(450)[1]));
+    expect(foodKey(quick(300)[1])).not.toBe(foodKey(quick(300, 'Pizza')[1]));
+    expect(foodKey(oats)).toBe('custom:Oats');
+    const portions = learnedPortions([log('2026-11-27', 'lunch', ...quick(400)), log('2026-11-28', 'lunch', ...quick(800))]);
+    expect([100, 200]).toContain(portions.get(foodKey(quick(400)[1])));
   });
 });
 

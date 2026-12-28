@@ -26,9 +26,27 @@ describe('healthScore', () => {
   });
 
   it('rescales and lowers confidence when NOVA is missing', () => {
-    const s = healthScore(makeProduct({ nutriscore: { grade: 'b', points: 1 }, nova: null }));
+    const s = healthScore(makeProduct({ nutriscore: { grade: 'b', points: 1 }, nova: null, additives: ['e122'] }));
     // (45 + 25) / 85 = 82.4 → 82
-    expect(s).toMatchObject({ score: 82, missing: ['processing'], confidence: 'medium' });
+    expect(s).toMatchObject({ score: 82, guaranteed: 70, missing: ['processing'], confidence: 'medium' });
+  });
+
+  it("doesn't read an unknown ingredient list as no additives", () => {
+    const s = healthScore(makeProduct({ nutriscore: { grade: 'b', points: 1 }, nova: null }));
+    expect(s.parts.find((p) => p.key === 'additives')?.points).toBeNull();
+    expect(s).toMatchObject({ score: 75, guaranteed: 45, missing: ['additives', 'processing'], confidence: 'medium' });
+    // NOVA known: the ingredients were read, so an empty list means none.
+    expect(healthScore(makeProduct({ additives: [], nova: 3 })).missing).toEqual([]);
+  });
+
+  it('flags the score as stale when I corrected a nutrient the Nutri-Score uses', () => {
+    const s = healthScore(makeProduct({ corrected: ['sugars', 'carbs'] }));
+    expect(s.confidence).toBe('low');
+    expect(s.stale?.nutrients).toEqual(['sugars']);
+    expect(s.stale?.reason).toContain('sugars');
+    expect(healthScore(makeProduct({ corrected: ['carbs'] }))).toMatchObject({ stale: null, confidence: 'high' });
+    expect(healthScore(makeProduct())).toMatchObject({ stale: null, guaranteed: 100 });
+    expect(healthScore(makeProduct({ nutriscore: null, corrected: ['sugars'] }))).toMatchObject({ stale: null, guaranteed: null });
   });
 
   it('refuses to score without nutrition data', () => {

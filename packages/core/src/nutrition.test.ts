@@ -69,6 +69,7 @@ describe('dates and meals', () => {
   it('picks the meal from the time of day', () => {
     const at = (h: number, m = 0) => new Date(2026, 10, 30, h, m);
     expect([at(8), at(12), at(16), at(20), at(10, 29)].map(mealForTime)).toEqual(['breakfast', 'lunch', 'snack', 'dinner', 'breakfast']);
+    expect([at(0, 30), at(3, 59), at(4)].map(mealForTime)).toEqual(['snack', 'snack', 'breakfast']);
   });
 
   it('adds days across month ends', () => {

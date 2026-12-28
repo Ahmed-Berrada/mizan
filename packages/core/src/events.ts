@@ -76,7 +76,12 @@ const targets = z.object({
 /** Explicit day status wins over the automatic incomplete-day detection. */
 const dayStatus = z.object({
   type: z.literal('day_status'),
-  payload: z.object({ date: localDate, status: z.enum(['complete', 'incomplete']) }),
+  payload: z.object({
+    date: localDate,
+    status: z.enum(['complete', 'incomplete']),
+    /** "I ate nothing": without it, an empty day stays incomplete instead of counting as 0 kcal. */
+    fasted: z.boolean().optional(),
+  }),
 });
 
 /** "This product's data is wrong": kept for my own corrections and for later reporting upstream. */
@@ -134,6 +139,8 @@ const workoutSet = z.object({
     /** Reps in reserve: how many more reps were possible. null = not noted. */
     rir: z.number().int().min(0).max(10).nullable(),
     warmup: z.boolean(),
+    /** The routine being followed, so an unfinished workout can be resumed with its plan. */
+    routineId: z.uuid().nullable().optional(),
   }),
 });
 

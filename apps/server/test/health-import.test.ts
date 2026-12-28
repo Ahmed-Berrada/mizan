@@ -114,7 +114,11 @@ describe('health import', () => {
 
   it('refuses big bodies and too many sends', async () => {
     const t = await linked();
-    expect((await t.send({ steps: 'x'.repeat(130 * 1024) })).status).toBe(413);
+    // Just over its own limit, and over the general one of 256 KB: the same helpful answer.
+    for (const kb of [130, 300]) {
+      const res = await t.send({ steps: 'x'.repeat(kb * 1024) });
+      expect([res.status, await res.json()]).toEqual([413, { error: 'body_too_large', message: 'Too much data at once. Group the steps by day.' }]);
+    }
     let last = 0;
     for (let i = 0; i < 10; i++) last = (await t.send({ sleep: [night(1)] })).status;
     expect(last).toBe(429);

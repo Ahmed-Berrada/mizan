@@ -179,3 +179,47 @@ describe('write-ahead log', () => {
     expect(dbId(v.database)).toBe(restored);
   });
 });
+
+describe('crash and restore', () => {
+  it('opens after a crash at any point of a checkpoint', async () => {
+    const t = await paired();
+    const at = (f: string) => join(t.dataDir, f);
+    t.vault.database.pragma('wal_checkpoint(TRUNCATE)');
+    const before = readFileSync(at('mizan.db'));
+    for (let i = 0; i < 10; i++) insertEvents(t.vault.database, t.device, Array.from({ length: 60 }, weight));
+    const log = readFileSync(at('mizan.db-wal'));
+    t.vault.database.pragma('wal_checkpoint(TRUNCATE)');
+    t.vault.lock();
+    const after = readFileSync(at('mizan.db'));
+    expect(after.length).toBeGreaterThan(before.length);
+
+    const PAGE = 4096;
+    const pages = after.length / PAGE;
+    for (const done of [0, 1, 2, Math.floor(pages / 3), Math.floor(pages / 2), pages - 1, pages]) {
+      // The first `done` pages reached the disk, the others are still the old ones.
+      const half = Buffer.concat([after.subarray(0, done * PAGE), before.subarray(done * PAGE)]);
+      for (const f of DB_FILES) rmSync(at(f), { force: true });
+      writeFileSync(at('mizan.db'), half);
+      writeFileSync(at('mizan.db-wal'), log);
+      const v = open(t.dataDir);
+      expect([done, await v.unlock(PASS)]).toEqual([done, { ok: true }]);
+      expect([done, eventCount(v), integrity(v)]).toEqual([done, 600, 'ok']);
+      v.lock();
+    }
+    expect(existsSync(at('set-aside'))).toBe(false);
+  });
+
+  it('asks every phone to pair again after a restore', async () => {
+    const t = await paired();
+    writeSnapshot(t.vault, t.dataDir);
+    const id = dbId(t.vault.database);
+    t.vault.lock();
+    const [snapshot] = readdirSync(join(t.dataDir, 'snapshots')).filter((f) => f.endsWith('.db'));
+    for (const f of DB_FILES) rmSync(join(t.dataDir, f), { force: true });
+    copyFileSync(join(t.dataDir, 'snapshots', snapshot as string), join(t.dataDir, 'mizan.db'));
+    const v = open(t.dataDir);
+    expect(await v.unlock(PASS)).toEqual({ ok: true });
+    expect(dbId(v.database)).not.toBe(id);
+    expect(v.database.prepare('SELECT count(*) AS n FROM devices WHERE revoked_at IS NULL').get()).toEqual({ n: 0 });
+  });
+});

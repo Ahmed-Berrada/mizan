@@ -201,6 +201,8 @@ describe('dayStatusFor', () => {
     expect(dayStatusFor([mark()])('2026-10-10')).toBe('incomplete');
     expect(dayStatusFor([mark(false)])('2026-10-10')).toBe('incomplete');
     expect(dayStatusFor([mark(true)])('2026-10-10')).toBe('complete');
+    // Eating after declaring a fast cancels it: 50 kcal must not count as a full day.
+    expect(dayStatusFor([mark(true), ...eat('2026-10-10', 50)])('2026-10-10')).toBe('incomplete');
     const day = buildDays([mark()]).get('2026-10-10');
     expect(day && dayCompleteness(day, null)).toBe('incomplete');
   });

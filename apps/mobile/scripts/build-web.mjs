@@ -17,7 +17,8 @@ const files = walk(out).filter((f) => !/(sw\.js|metadata\.json|\.map)$/.test(f))
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(f));
 const version = hash.digest('hex').slice(0, 12);
-const urls = files.map((f) => '/' + relative(out, f).split('/').map(encodeURIComponent).join('/')).map((u) => (u === '/index.html' ? '/' : u));
+// Spelled as the browser requests them: it leaves [ ] and @ as they are.
+const urls = files.map((f) => new URL(relative(out, f), 'http://x/').pathname).map((u) => (u === '/index.html' ? '/' : u));
 
 writeFileSync(
   join(out, 'sw.js'),
@@ -27,8 +28,9 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
+  // The version before this one stays: a page still open on it can load its remaining screens.
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('mizan-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('mizan-') && k !== CACHE).slice(0, -1).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 self.addEventListener('fetch', (e) => {
@@ -39,12 +41,16 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(e.request, { signal: AbortSignal.timeout(3000) })
         .then((r) => (r.ok ? r : Promise.reject(new Error(String(r.status)))))
-        .catch(async () => (await caches.match('/')) ?? Response.error()),
+        .catch(async () => (await stored('/')) ?? Response.error()),
     );
     return;
   }
-  e.respondWith(caches.match(e.request).then((hit) => hit ?? fetch(e.request)));
+  e.respondWith(stored(e.request).then((hit) => hit ?? fetch(e.request)));
 });
+/** This version first, then the one before. */
+async function stored(request) {
+  return (await (await caches.open(CACHE)).match(request)) ?? caches.match(request);
+}
 `,
 );
 console.log(`web app ${version}: ${files.length} files`);

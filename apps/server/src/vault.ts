@@ -256,29 +256,40 @@ function dropForeignWal(dataDir: string, dbPath: string, key: Buffer): void {
   const clean = () => {
     for (const suffix of ['', '-wal', '-shm', '-journal']) rmSync(`${probe}${suffix}`, { force: true });
   };
-  const check = (withWal: boolean): 'wal' | 'snapshot' => {
+  const probeDb = <T>(withWal: boolean, read: (db: Database.Database) => T): T => {
     clean();
     copyFileSync(dbPath, probe);
     if (withWal) copyFileSync(wal, `${probe}-wal`);
     const db = openEncrypted(probe, key);
     try {
-      const mode = db.pragma('journal_mode', { simple: true });
-      assertIntact(db);
-      return mode === 'wal' ? 'wal' : 'snapshot';
+      return read(db);
     } finally {
       db.close();
     }
   };
+  /** The error found, or null. A full disk says nothing about the files: it's always thrown. */
+  const problem = (task: () => void): unknown => {
+    try {
+      task();
+      return null;
+    } catch (error) {
+      if (asVaultError(error).reason === 'storage_error') throw error;
+      return error;
+    }
+  };
   try {
     // Snapshots are written outside WAL mode, so a log next to one is always a leftover.
-    let foreign = check(false) === 'snapshot';
-    if (!foreign) {
-      try {
-        check(true);
-      } catch (error) {
-        if (asVaultError(error).reason === 'storage_error') throw error;
-        foreign = true;
-      }
+    let snapshot = false;
+    const alone = problem(() => {
+      snapshot = probeDb(false, (db) => db.pragma('journal_mode', { simple: true })) !== 'wal';
+    });
+    let foreign = snapshot;
+    // After a crash during a checkpoint, mizan.db makes sense only together with its log: never
+    // judge it alone first. The log is foreign when mizan.db is intact without it but not with it.
+    if (!snapshot && problem(() => probeDb(true, assertIntact))) {
+      const damage = alone ?? problem(() => probeDb(false, assertIntact));
+      if (damage) throw damage;
+      foreign = true;
     }
     if (foreign) {
       const dir = setAside(dataDir, ['mizan.db-wal', 'mizan.db-shm']);
@@ -299,7 +310,11 @@ function openLive(path: string, key: Buffer): Database.Database {
     // The live database is always in WAL mode; only a restored snapshot isn't (or a new vault).
     const restored = db.pragma('journal_mode', { simple: true }) !== 'wal';
     migrate(db);
-    if (restored) renewDbId(db);
+    if (restored) {
+      renewDbId(db);
+      // An old copy would bring back phones I have revoked since: every phone pairs again.
+      db.prepare('UPDATE devices SET revoked_at = ? WHERE revoked_at IS NULL').run(new Date().toISOString());
+    }
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
     return db;

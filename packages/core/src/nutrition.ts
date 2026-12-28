@@ -133,7 +133,9 @@ export function targetsAsOf(events: MizanEvent[], date: string): Targets | null 
  */
 export function dayCompleteness(day: Day, expectedKcal: number | null): DayStatus {
   if (day.explicitStatus === 'complete' && day.entries.length === 0) return day.fasted ? 'complete' : 'incomplete';
-  if (day.explicitStatus) return day.explicitStatus;
+  // Food logged after declaring a fast: the declaration no longer holds, judge the entries.
+  const brokenFast = day.explicitStatus === 'complete' && day.fasted && day.entries.length > 0;
+  if (day.explicitStatus && !brokenFast) return day.explicitStatus;
   if (day.entries.length < 2) return 'incomplete';
   const floor = expectedKcal ? expectedKcal * 0.5 : 800;
   return day.totals.kcal < floor ? 'incomplete' : 'complete';

@@ -1,4 +1,4 @@
-import { buildWorkouts, e1rm, exerciseById, exerciseHistory, personalRecords } from '@mizan/core';
+import { buildWorkouts, exerciseById, exerciseHistory, personalRecords } from '@mizan/core';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
@@ -52,7 +52,7 @@ export default function ExerciseScreen() {
                 <Body style={{ flex: 1 }}>{s.sets.map((x) => `${x.weightKg}×${x.reps}`).join(', ')}</Body>
                 <Body muted>
                   {s.date.slice(5)}
-                  {s.sets.some((x) => x.weightKg > 0) ? ` · e1RM ${Math.max(...s.sets.map((x) => e1rm(x.weightKg, x.reps, x.rir)))}` : ''}
+                  {s.bestE1rm > 0 ? ` · e1RM ${s.bestE1rm}` : ''}
                 </Body>
               </Row>
             ))}

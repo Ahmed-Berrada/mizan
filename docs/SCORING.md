@@ -17,7 +17,11 @@ Implemented in `packages/core/src/score.ts` (tests: `score.test.ts`, gold set: `
 | 25–49 | poor |
 | 0–24 | bad |
 
-**Missing data.** Without a Nutri-Score there is **no score**: the page says there isn't enough data instead of guessing. If NOVA is missing, the score is rescaled over the parts that exist, marked partial, and confidence drops to medium.
+**Missing data.** Without a Nutri-Score there is **no score**: the page says there isn't enough data instead of guessing. If a part is missing, the score is rescaled over the parts that exist, marked partial, and confidence drops to medium at best. An empty additive list only means "no additives" when the ingredients were read, that is when a NOVA group exists (Open Food Facts derives both from the ingredients). Otherwise the additives part is unknown, not 25/25.
+
+**Ranking.** Alternatives are ordered by the *guaranteed* score, which counts every missing part as 0, so a poorly documented product never passes a better documented one thanks to its gaps. Similarity only decides between products within 5 points of each other.
+
+**Corrected products.** The Nutri-Score comes ready-made from the source. If I correct a nutrient it uses (energy, sugars, fat, saturated fat, salt, protein, fibre, fruit and vegetables), the score is marked stale, with the reason, and confidence drops to low. It isn't recomputed: the 2023 algorithm depends on the food type, sweeteners and fruit share, which aren't reliable enough in the data.
 
 **Highlights** (no points): high sugars, saturated fat, fat or salt per the UK FSA traffic-light thresholds (22.5 / 5 / 17.5 / 1.5 g per 100 g), and high fibre or protein. They explain *why* a grade is what it is.
 
@@ -26,7 +30,7 @@ Implemented in `packages/core/src/score.ts` (tests: `score.test.ts`, gold set: `
 |---|---|
 | high | consistent data, all parts present |
 | medium | a minor data issue (for example kJ entered as kcal, then corrected), an Open Food Facts warning, or a missing part |
-| low | a major data issue (energy doesn't match the macros, nutrients above 100 g, sugars above carbs…), or no nutrition data |
+| low | a major data issue (energy doesn't match the macros, nutrients above 100 g, sugars above carbs…), a stale score, or no nutrition data |
 
 The rules are in `packages/core/src/quality.ts` and described in [DATA-QUALITY.md](DATA-QUALITY.md). Low-confidence products are never suggested as alternatives.
 

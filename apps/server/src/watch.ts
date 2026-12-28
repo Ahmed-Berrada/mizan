@@ -80,19 +80,18 @@ interface State {
   studies: Study[];
 }
 
-/** Translated when shown. */
-const SOURCE_NAME: Record<SourceId, string> = {
-  'annex-II': 'EU banned substances (annex II)',
-  'annex-III': 'EU restricted substances (annex III)',
-  'annex-IV': 'EU allowed colours (annex IV)',
-  'annex-V': 'EU allowed preservatives (annex V)',
-  'annex-VI': 'EU allowed UV filters (annex VI)',
-  'ed-I': 'Endocrine disruptors, list I',
-  'ed-II': 'Endocrine disruptors, list II',
-  'ed-III': 'Endocrine disruptors, list III',
-  sccs: 'EU scientific committee (SCCS)',
-  pubmed: 'Reviews of studies (PubMed)',
-};
+const sourceNames = (): Record<SourceId, string> => ({
+  'annex-II': t('EU banned substances (annex II)'),
+  'annex-III': t('EU restricted substances (annex III)'),
+  'annex-IV': t('EU allowed colours (annex IV)'),
+  'annex-V': t('EU allowed preservatives (annex V)'),
+  'annex-VI': t('EU allowed UV filters (annex VI)'),
+  'ed-I': t('Endocrine disruptors, list I'),
+  'ed-II': t('Endocrine disruptors, list II'),
+  'ed-III': t('Endocrine disruptors, list III'),
+  sccs: t('EU scientific committee (SCCS)'),
+  pubmed: t('Reviews of studies (PubMed)'),
+});
 
 export const SCCS_URL = 'https://health.ec.europa.eu/scientific-committees/scientific-committee-consumer-safety-sccs/sccs-opinions_en';
 const PUBMED = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
@@ -141,6 +140,7 @@ const studySchema = z.object({
 });
 /** Best evidence first. */
 const REVIEW_TYPES = ['Meta-Analysis', 'Systematic Review', 'Review'];
+const reviewNames = (): Record<string, string> => ({ 'Meta-Analysis': t('Meta-Analysis'), 'Systematic Review': t('Systematic Review'), Review: t('Review') });
 
 async function readStudies(fetchText: FetchText, names: readonly string[], pause: () => Promise<void>): Promise<Study[]> {
   const read = async (url: string): Promise<unknown> => {
@@ -347,6 +347,8 @@ export class CareWatch {
     const { lists, changes, opinions, studies, sources } = this.state;
     const mine = shelfSubstances(shelf, this.index);
     const names = new Set(mine.map((s) => s.name));
+    const sourceName = sourceNames();
+    const types = reviewNames();
     const concerns = (o: Opinion): Substance[] => {
       const title = asWords(o.title);
       return mine.filter((s) => s.cas.some((c) => o.cas.includes(c)) || (inciKey(s.name).length >= 6 && title.includes(asWords(s.name))));
@@ -358,7 +360,7 @@ export class CareWatch {
       }),
       ...studies.flatMap((s): WatchReading[] => {
         const about = s.about.filter((name) => names.has(name));
-        return about.length ? [{ kind: 'study', title: s.title, url: `https://pubmed.ncbi.nlm.nih.gov/${s.id}/`, date: s.date, detail: `${t(s.type)}, ${s.journal}`, about }] : [];
+        return about.length ? [{ kind: 'study', title: s.title, url: `https://pubmed.ncbi.nlm.nih.gov/${s.id}/`, date: s.date, detail: `${types[s.type] ?? s.type}, ${s.journal}`, about }] : [];
       }),
     ];
     return {
@@ -367,7 +369,7 @@ export class CareWatch {
       readings: [...readings.filter((r) => r.kind === 'opinion').slice(0, 20), ...readings.filter((r) => r.kind === 'study').slice(0, 20)],
       sources: SOURCE_IDS.map((id) => {
         const list = lists.sources.find((s) => s.id === id);
-        return { id, name: t(SOURCE_NAME[id]), readAt: list?.readAt ?? sources[id].readAt, updated: list?.updated ?? null, problem: sources[id].problem };
+        return { id, name: sourceName[id], readAt: list?.readAt ?? sources[id].readAt, updated: list?.updated ?? null, problem: sources[id].problem };
       }),
     };
   }

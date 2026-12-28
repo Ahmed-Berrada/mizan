@@ -77,6 +77,4 @@ export const FR_COSMETICS: Readonly<Record<string, string>> = {
   'Meta-Analysis': 'Méta-analyse',
   'Systematic Review': 'Revue systématique',
   Review: 'Revue',
-  // Product screen
-  'This is a cosmetic': 'C’est un cosmétique',
 };

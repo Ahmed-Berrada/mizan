@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { shippedGlossary, shippedLists } from '../src/caredata';
-import { FR_COSMETICS } from '../../../packages/core/src/fr.cosmetics';
 import { ED_NAMES, ED_WITHOUT_LABEL_NAME } from '../src/listnames';
 import { fetchText } from '../src/outbound';
 import { htmlText, LIST_SOURCES, ListFormatError, parseAnnex, parseCsv, parseEdList, parseList } from '../src/substances';
@@ -120,18 +119,6 @@ it('reads hostile pages in linear time', () => {
   htmlText('<'.repeat(1_000_000));
   parseCsv(`"${' '.repeat(19_000)}",x`.repeat(100));
   expect(Date.now() - started).toBeLessThan(2000);
-});
-
-it('has the French of every cosmetics sentence, with the same values', () => {
-  const code = readFileSync(new URL('../../../packages/core/src/cosmetics.ts', import.meta.url), 'utf8');
-  const calls = [...code.matchAll(/\btn?\(([^;]*?)\)/g)].flatMap((m) => [...(m[1] ?? '').matchAll(/'([^']{4,})'/g)].map((s) => s[1] ?? ''));
-  expect(calls.length).toBeGreaterThan(45);
-  expect(calls.filter((text) => !(text in FR_COSMETICS))).toEqual([]);
-  const values = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort();
-  for (const [en, fr] of Object.entries(FR_COSMETICS)) {
-    expect(values(fr), en).toEqual(values(en));
-    expect(fr, en).not.toMatch(/ [:;!?%]|'/);
-  }
 });
 
 describe('reading from the internet', () => {

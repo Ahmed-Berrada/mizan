@@ -22,6 +22,8 @@ export default function Scan() {
   useFocusEffect(
     useCallback(() => {
       setActive(true);
+      // Coming back from a product with the pack still in view must not open it again at once.
+      if (lastCode.current) lastCode.current.at = Date.now();
       return () => setActive(false);
     }, []),
   );

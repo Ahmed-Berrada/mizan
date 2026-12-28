@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { Body, Button, Card, Field, Screen, Title } from '@/components/ui';
@@ -47,9 +47,14 @@ export default function Setup() {
 
   const check = () => run(async () => setStatus(await createApi({ serverUrl: url }).status()));
 
+  // A late answer about this server must not apply to another address typed meanwhile.
+  const edited = useRef(false);
   useEffect(() => {
     if (!OWN_SERVER) return;
-    createApi({ serverUrl: OWN_SERVER }).status().then(setStatus, (e: unknown) => setError(explain(e)));
+    createApi({ serverUrl: OWN_SERVER }).status().then(
+      (s) => edited.current || setStatus(s),
+      (e: unknown) => edited.current || setError(explain(e)),
+    );
   }, []);
 
   const pair = () =>
@@ -84,6 +89,8 @@ export default function Setup() {
           label="Server address"
           value={url}
           onChangeText={(v) => {
+            edited.current = true;
+            setError(null);
             setUrl(v);
             setStatus(null);
           }}

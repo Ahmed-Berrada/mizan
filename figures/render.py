@@ -29,6 +29,7 @@ def setm(mode):
 cam=bpy.data.objects.new('c',bpy.data.cameras.new('c'));sc.collection.objects.link(cam);sc.camera=cam;cam.data.lens=85;cam.data.sensor_width=36
 def sun(en,an):l=bpy.data.lights.new('s','SUN');l.energy=en;l.angle=an;o=bpy.data.objects.new('s',l);sc.collection.objects.link(o);return o
 s1,s2=sun(1.9,.08),sun(1.0,.3);aim=lambda o,v:setattr(o,'rotation_euler',(-Vector(v)).to_track_quat('-Z','Y').to_euler())
+WIDE={'push_up','plank','db_row','kickback','abductor','adductor','leg_curl','cable_row'}  # limbs close to the camera look larger
 def view(name):
     az,el,look,scale=CAM[name]
     if name!='body':  # frame the whole movement: body, plates and handles, but not posts and beams
@@ -37,7 +38,7 @@ def view(name):
             V,g=M[name](b,t).go();P.append(V[::97])
             for x in g:
                 if x[0]=='cyl' and .035<x[3]:c=np.array(x[1:3],float);P+=[c+np.array(o)*x[3] for o in([0,0,1],[0,0,-1],[0,1,0],[0,-1,0])]
-        P=np.concatenate(P);u,v=P@rt,P@up;c=[(u.min()+u.max())/2,(v.min()+v.max())/2];look=rt*c[0]+up*c[1];scale=max(np.ptp(u),np.ptp(v)*4/3)*1.10
+        P=np.concatenate(P);u,v=P@rt,P@up;c=[(u.min()+u.max())/2,(v.min()+v.max())/2];look=rt*c[0]+up*c[1];scale=max(np.ptp(u),np.ptp(v)*4/3)*(1.28 if name in WIDE else 1.10)
     az=az if AZ is None else AZ;a,e=math.radians(az),math.radians(el);d=Vector((math.cos(a)*math.cos(e),-math.sin(a)*math.cos(e),math.sin(e)));cam.location=Vector(look)+d*(scale*85/36);cam.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler()
     right=(-d).cross(Vector((0,0,1))).normalized();aim(s1,d*.35-right*.6+Vector((0,0,1)));aim(s2,-d*.6+right+Vector((0,0,.3)))
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=.22

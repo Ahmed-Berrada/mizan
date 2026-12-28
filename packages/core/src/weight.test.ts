@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LoggedFood, MizanEvent } from './events';
 import { addDays, buildDays, dayCompleteness, targetsAsOf } from './nutrition';
-import { dayStatusFor, estimateExpenditure, hampel, initialExpenditure, trendSeries, weeklyCheckIn, weighIns } from './weight';
+import { dayStatusFor, estimateExpenditure, goalRate, hampel, initialExpenditure, planFor, startingTargets, trendSeries, weeklyCheckIn, weeksToTarget, weighIns, type Profile } from './weight';
 
 let n = 0;
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -257,5 +257,61 @@ describe('weeklyCheckIn', () => {
     expect(notes(1900)).toContain('food log is probably incomplete');
     expect(notes(3400)).toContain('starting guess');
     expect(notes(2100)).toBe('');
+  });
+});
+
+describe('lean bulk', () => {
+  const profile: Profile = { sex: 'male', birthYear: 1997, heightCm: 180, activity: 1.55 };
+  const bulk = { ratePerWeekKg: 0.35, ratePercent: 0.5, targetKg: 80 };
+  const at = '2027-01-10T08:00:00';
+  const events = (goal: object, kg = 70): MizanEvent[] =>
+    [
+      { type: 'profile', payload: profile },
+      { type: 'goal', payload: goal },
+      { type: 'weight', payload: { kg } },
+    ].map((e) => ({ ...e, id: id(), occurredAt: at }) as MizanEvent);
+
+  it('eats expenditure + 0.5 % of body weight a week, with 1.8 g/kg protein and 1 g/kg fat', () => {
+    const t = startingTargets(profile, bulk, 70, 2027);
+    // 0.35 kg a week = 385 kcal a day above the expenditure.
+    expect(t.kcal).toBe(Math.round((initialExpenditure(profile, 70, 2027) + 385) / 10) * 10);
+    expect(t.protein).toBe(126);
+    expect(t.fat).toBe(70);
+    expect(Math.abs(t.protein * 4 + t.fat * 9 + t.carbs * 4 - t.kcal)).toBeLessThanOrEqual(2);
+  });
+
+  it('keeps fat between 20 and 35 % of calories', () => {
+    expect(startingTargets(profile, bulk, 70, 2027, 4000).fat).toBe(Math.round((4390 * 0.2) / 9));
+    expect(startingTargets(profile, { ...bulk, targetKg: 150 }, 120, 2027, 1500).fat).toBe(Math.round((2160 * 0.35) / 9));
+  });
+
+  it('follows my weight, then stops at the target', () => {
+    expect(goalRate(bulk, 60)).toBe(0.3);
+    expect(goalRate(bulk, 76)).toBe(0.38);
+    expect(goalRate(bulk, 80)).toBe(0);
+    expect(goalRate({ ratePerWeekKg: -0.5, targetKg: 65 }, 64.8)).toBe(0);
+    expect(goalRate({ ratePerWeekKg: -0.5 }, 64.8)).toBe(-0.5);
+  });
+
+  it('says how many weeks are left', () => {
+    expect(weeksToTarget(bulk, 70)).toBe(27);
+    expect(weeksToTarget(bulk, 81)).toBe(0);
+    expect(weeksToTarget({ ratePerWeekKg: -0.5, targetKg: 65 }, 70)).toBe(10);
+    expect(weeksToTarget({ ratePerWeekKg: 0.25 }, 70)).toBeNull();
+    expect(weeksToTarget({ ratePerWeekKg: 0, targetKg: 80 }, 70)).toBeNull();
+  });
+
+  it('gives the same first targets on every screen, and maintenance once there', () => {
+    expect(planFor(events(bulk), '2027-01-10').checkIn?.targets).toEqual(startingTargets(profile, bulk, 70, 2027));
+    const done = planFor(events(bulk, 80), '2027-01-10');
+    expect(done.checkIn?.targets.kcal).toBe(Math.round(initialExpenditure(profile, 80, 2027) / 10) * 10);
+  });
+
+  it('still reads a goal saved before the bulk mode', () => {
+    expect(planFor(events({ ratePerWeekKg: -0.25 }), '2027-01-10').goal).toEqual({ ratePerWeekKg: -0.25 });
+  });
+
+  it('needs a goal and a weigh-in before proposing anything', () => {
+    expect(planFor([], '2027-01-10')).toMatchObject({ trendKg: null, prior: null, checkIn: null });
   });
 });

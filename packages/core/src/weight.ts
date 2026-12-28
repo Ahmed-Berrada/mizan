@@ -1,5 +1,5 @@
 import type { MizanEvent } from './events';
-import { addDays, buildDays, dayCompleteness, localDate, targetsAsOf, type DayStatus, type Targets } from './nutrition';
+import { addDays, buildDays, currentTargets, dayCompleteness, localDate, targetsAsOf, type DayStatus, type Targets } from './nutrition';
 
 /**
  * Weight trend and adaptive expenditure (MacroFactor-style), with personal data quality:
@@ -246,8 +246,8 @@ const MIN_KCAL = { male: 1500, female: 1200 };
 /**
  * Weekly check-in: new targets = expenditure + goal rate × 7,700 / 7, at most 300 kcal from the
  * target of a week ago, never below 1,500 kcal (men) or 1,200 kcal (women, or sex unknown).
- * Protein 1.8 g/kg trend weight (at most 40 % of calories), fat 0.7 g/kg and at least 20 % of
- * calories (at most 35 %), carbs fill the rest, so the macros always add up to the calories.
+ * Protein 1.8 g/kg trend weight (at most 40 % of calories), fat 0.7 g/kg (1 g/kg when gaining)
+ * and at least 20 % of calories (at most 35 %), carbs fill the rest, so the macros always add up to the calories.
  */
 export function weeklyCheckIn(input: CheckInInput): CheckIn {
   const { expenditure, ratePerWeekKg, trendKg, current, startingGuess } = input;
@@ -271,7 +271,7 @@ export function weeklyCheckIn(input: CheckInInput): CheckIn {
     );
   }
   const protein = Math.round(Math.min(trendKg * 1.8, (kcal * 0.4) / 4));
-  const fat = Math.round(Math.min(Math.max(trendKg * 0.7, (kcal * 0.2) / 9), (kcal * 0.35) / 9));
+  const fat = Math.round(Math.min(Math.max(trendKg * (ratePerWeekKg > 0 ? 1 : 0.7), (kcal * 0.2) / 9), (kcal * 0.35) / 9));
   const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
   return { targets: { kcal, protein, carbs, fat }, expenditure, change: current ? kcal - current.kcal : 0, notes };
 }
@@ -287,7 +287,81 @@ export function latestProfile(events: MizanEvent[]): Profile | null {
   return e?.type === 'profile' ? e.payload : null;
 }
 
-export function latestGoal(events: MizanEvent[]): { ratePerWeekKg: number } | null {
+export interface Goal {
+  ratePerWeekKg: number;
+  /** Gain as a share of body weight per week (0.5 = 0.5 %); wins over `ratePerWeekKg`. */
+  ratePercent?: number | undefined;
+  targetKg?: number | undefined;
+}
+
+export function latestGoal(events: MizanEvent[]): Goal | null {
   const e = latest(events, 'goal');
   return e?.type === 'goal' ? e.payload : null;
+}
+
+/** The rate to aim for at this weight, in kg a week: 0 once the target weight is reached. */
+export function goalRate(goal: Goal, trendKg: number): number {
+  const rate = goal.ratePercent === undefined ? goal.ratePerWeekKg : Math.round(trendKg * goal.ratePercent) / 100;
+  const { targetKg } = goal;
+  if (targetKg !== undefined && (rate > 0 ? trendKg >= targetKg : trendKg <= targetKg)) return 0;
+  return rate;
+}
+
+/** Whole weeks until the target weight, or null when the goal has no target or never gets there. */
+export function weeksToTarget(goal: Goal, trendKg: number): number | null {
+  const { targetKg, ratePercent } = goal;
+  if (targetKg === undefined) return null;
+  const rate = goalRate(goal, trendKg);
+  if (rate === 0) return goal.ratePercent || goal.ratePerWeekKg ? 0 : null;
+  if ((targetKg - trendKg) / rate < 0) return null;
+  // A share of body weight compounds: each week adds a little more than the one before.
+  if (ratePercent) return Math.ceil(Math.log(targetKg / trendKg) / Math.log(1 + ratePercent / 100));
+  return Math.ceil((targetKg - trendKg) / rate);
+}
+
+export interface Plan {
+  profile: Profile | null;
+  goal: Goal | null;
+  trendKg: number | null;
+  /** Expenditure guessed from the profile, or the current target without a profile. */
+  prior: number | null;
+  estimate: ExpenditureEstimate;
+  checkIn: CheckIn | null;
+}
+
+/**
+ * Everything the screens need to say "eat this much": pass events of types weight, food_entry,
+ * food_entry_delete, day_status, targets, profile and goal.
+ */
+export function planFor(events: MizanEvent[], today: string): Plan {
+  const profile = latestProfile(events);
+  const goal = latestGoal(events);
+  const targets = currentTargets(events);
+  const trendKg = trendSeries(weighIns(events)).at(-1)?.trend ?? null;
+  const prior = profile && trendKg ? initialExpenditure(profile, trendKg, Number(today.slice(0, 4))) : (targets?.kcal ?? null);
+  const estimate = estimateExpenditure(events, today, { prior });
+  const checkIn =
+    estimate.kcal && goal && trendKg
+      ? weeklyCheckIn({
+          expenditure: estimate.kcal,
+          ratePerWeekKg: goalRate(goal, trendKg),
+          trendKg,
+          current: targets,
+          weekAgo: targetsAsOf(events, addDays(today, -7)),
+          sex: profile?.sex ?? null,
+          startingGuess: prior,
+        })
+      : null;
+  return { profile, goal, trendKg, prior, estimate, checkIn };
+}
+
+/** Targets for a new profile or goal: the weekly limit protects a running plan, not a new one. */
+export function startingTargets(profile: Profile, goal: Goal, kg: number, year: number, expenditure?: number | null): Targets {
+  return weeklyCheckIn({
+    expenditure: expenditure ?? initialExpenditure(profile, kg, year),
+    ratePerWeekKg: goalRate(goal, kg),
+    trendKg: kg,
+    current: null,
+    sex: profile.sex,
+  }).targets;
 }

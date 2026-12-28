@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { cleanJpeg, readPhoto } from '../src/photos';
 import { writeSnapshot } from '../src/snapshots';
@@ -123,6 +123,29 @@ describe('photos', () => {
     expect((await t.remove(gone)).status).toBe(404);
     expect((await t.remove(kept)).status).toBe(200);
     expect(holds(t, withPhoto, kept)).toBe(false);
+  });
+
+  it('a damaged snapshot does not keep the photo in the others', async () => {
+    const t = await paired();
+    const id = randomUUID();
+    await t.put(id);
+    // Oldest, so it comes first; every other snapshot holds the photo.
+    writeSnapshot(t.vault, t.dataDir, new Date(Date.now() - 3000));
+    const [damaged = ''] = snapshots(t);
+    await t.put(randomUUID());
+    writeSnapshot(t.vault, t.dataDir, new Date(Date.now() - 2000));
+    writeFileSync(join(t.dataDir, 'snapshots', damaged), 'not a database at all'.repeat(400));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const res = await t.remove(id);
+      expect([res.status, await res.json()]).toEqual([200, { ok: true, unreadableSnapshots: 1 }]);
+      expect(String(log.mock.calls[0]?.[0])).toContain(damaged);
+    } finally {
+      log.mockRestore();
+    }
+    expect(snapshots(t)).toHaveLength(2);
+    expect(holds(t, snapshots(t)[1] as string, id)).toBe(false);
+    expect(readdirSync(join(t.dataDir, 'snapshots')).filter((f) => f.includes('.tmp'))).toEqual([]);
   });
 
   it('a snapshot put back does not bring deleted photos back for long', async () => {

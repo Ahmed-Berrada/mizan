@@ -95,30 +95,43 @@ function erase(db: Database.Database, ids: string[]): number {
 
 /**
  * Delete photos for good: from the database, then from every snapshot that holds them. A snapshot
- * is changed on a copy that then takes its place, so a crash never leaves a damaged one.
- * Returns true when a photo was found somewhere.
+ * is changed on a copy that then takes its place, so a crash never leaves a damaged one. A snapshot
+ * that can't be opened is named in `failed` and never stops the others.
  */
-export function erasePhotos(vault: Vault, ids: string[]): boolean {
+export function erasePhotos(vault: Vault, ids: string[]): { found: boolean; failed: string[] } {
   let found = erase(vault.database, ids) > 0;
   // Pages still in the log hold the old bytes.
   if (found) vault.database.pragma('wal_checkpoint(TRUNCATE)');
   const dir = join(vault.dataDir, 'snapshots');
-  if (!existsSync(dir)) return found;
+  const failed: string[] = [];
+  if (!existsSync(dir)) return { found, failed };
   for (const name of readdirSync(dir).filter((f) => f.endsWith('.db'))) {
-    const path = join(dir, name);
-    const probe = vault.openCopy(path);
-    let holds = false;
     try {
-      holds =
-        probe.prepare("SELECT 1 FROM sqlite_master WHERE name = 'photos'").get() !== undefined &&
-        probe.prepare('SELECT 1 FROM photos WHERE id IN (SELECT value FROM json_each(?))').get(JSON.stringify(ids)) !== undefined;
-    } finally {
-      probe.close();
+      if (eraseFromSnapshot(vault, join(dir, name), ids)) found = true;
+    } catch (err) {
+      failed.push(name);
+      console.error(`photos: could not erase deleted photos from the snapshot ${name}`, err);
     }
-    if (!holds) continue;
-    found = true;
-    const tmp = `${path}.tmp`;
+  }
+  return { found, failed };
+}
+
+function eraseFromSnapshot(vault: Vault, path: string, ids: string[]): boolean {
+  const probe = vault.openCopy(path);
+  try {
+    const holds =
+      probe.prepare("SELECT 1 FROM sqlite_master WHERE name = 'photos'").get() !== undefined &&
+      probe.prepare('SELECT 1 FROM photos WHERE id IN (SELECT value FROM json_each(?))').get(JSON.stringify(ids)) !== undefined;
+    if (!holds) return false;
+  } finally {
+    probe.close();
+  }
+  const tmp = `${path}.tmp`;
+  const clean = () => {
     for (const suffix of ['', '-journal']) rmSync(`${tmp}${suffix}`, { force: true });
+  };
+  clean();
+  try {
     copyFileSync(path, tmp);
     const db = vault.openCopy(tmp);
     try {
@@ -128,6 +141,8 @@ export function erasePhotos(vault: Vault, ids: string[]): boolean {
       db.close();
     }
     renameSync(tmp, path);
+  } finally {
+    clean();
   }
-  return found;
+  return true;
 }

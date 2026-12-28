@@ -299,7 +299,9 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
   app.delete('/api/photos/:id', requireDevice, (c) => {
     const id = photoIdSchema.safeParse(c.req.param('id'));
     if (!id.success) return error(c, 400, 'invalid_id');
-    return erasePhotos(vault, [id.data]) ? c.json({ ok: true }) : error(c, 404, 'not_found');
+    const { found, failed } = erasePhotos(vault, [id.data]);
+    // Snapshots that can't be opened may still hold the photo: say so instead of a plain success.
+    return found || failed.length > 0 ? c.json({ ok: true, unreadableSnapshots: failed.length }) : error(c, 404, 'not_found');
   });
 
   // The iPhone Shortcut (ADR 0006). Its token lives in another table than the phones' tokens, so

@@ -2,6 +2,7 @@
 
 ```
 Open Food Facts dump ──► pipeline/ (Python, DuckDB) ──► foods.sqlite (read-only)
+Open Beauty Facts dump ──► pipeline/ ─────────────────► beauty.sqlite (read-only, optional)
                                                              │
                      home server (Docker, 127.0.0.1)         ▼
                      ┌────────────────────────────────────────────┐
@@ -22,6 +23,7 @@ Open Food Facts dump ──► pipeline/ (Python, DuckDB) ──► foods.sqlite
 - **pipeline/**: builds the food database from the Open Food Facts dump. `normalize.py` holds tested cleaning helpers (names, stores, house brands, additives, images); `build.py` streams the dump through DuckDB into SQLite with FTS5; `additives.py` produces the additive risk table.
 - **packages/core/**: everything worth testing, with no I/O: health score, data-quality rules, recommendations ranking, expenditure estimate, progression.
 - **apps/server/**: API, auth, my database, food database access. Runs as a hardened container.
+  - Cosmetics: `care.ts` (routes), `beauty.ts` (product database), `substances.ts` (readers of the official lists), `watch.ts` (weekly refresh and alerts), `outbound.ts` (the only way out to the internet), `ocr.ts` (photo of a list). The rules are in `packages/core/src/cosmetics.ts`.
 - **apps/mobile/**: Expo Router screens, camera, offline outbox and cache.
 
 ## Sync
@@ -45,9 +47,13 @@ A web app can't read Apple Health, so an iPhone Shortcut posts the last 7 days t
 ## Progress photos
 The phone shrinks a photo to 1440 px and draws it again, saves the `body_photo` event, then sends the picture to `PUT /api/photos/:id`. In that order, a lost answer never leaves a picture that no list shows. The picture lives only in the vault; the event holds its id and date. The `body_photo_delete` event erases it, so deleting works offline too.
 
+## Weekly watch
+The server checks every hour what is due. Each source is read once a week, and tried again a day later when it failed. A list goes through its reader and its sanity checks, is compared with the last copy, and the differences are kept. The first reading is a silent starting point. `GET /api/care/watch` crosses the differences with the products on my shelf, so only what concerns me becomes an alert; `watch_read` events hide the ones I read.
+
 ## Key decisions
 - [0001 Local-first with an offline food pack](adr/0001-local-first-offline-food-pack.md) (superseded)
 - [0002 Home server over Tailscale, thin phone client](adr/0002-home-server-over-tailscale.md)
+- [0004 Cosmetics rated from official lists](adr/0004-cosmetics-rated-from-official-lists.md)
 - [0006 Health data sent by an iPhone Shortcut](adr/0006-health-data-by-iphone-shortcut.md)
 
 See also [SECURITY.md](SECURITY.md), [DATA-QUALITY.md](DATA-QUALITY.md), [DATA.md](DATA.md), [SCORING.md](SCORING.md).

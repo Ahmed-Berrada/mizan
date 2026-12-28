@@ -27,7 +27,10 @@ describe('offImageUrl', () => {
       'https://images.openfoodfacts.org/images/products/301/762/042/2003/front_fr.12.400.jpg',
     );
     expect(offImageUrl('96385074', 'front_en', 3, 'full')).toBe(
-      'https://images.openfoodfacts.org/images/products/96385074/front_en.3.jpg',
+      'https://images.openfoodfacts.org/images/products/96385074/front_en.3.full.jpg',
+    );
+    expect(offImageUrl('3600551119922', 'front_fr', 3, 200, 'beauty')).toBe(
+      'https://images.openbeautyfacts.org/images/products/360/055/111/9922/front_fr.3.200.jpg',
     );
   });
 });

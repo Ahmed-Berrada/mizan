@@ -53,6 +53,9 @@ export default function RootLayout() {
           <Stack.Screen name="setup" options={{ title: 'Connect', headerBackVisible: false }} />
           <Stack.Screen name="unlock" options={{ title: 'Unlock', presentation: 'modal' }} />
           <Stack.Screen name="product/[code]" options={{ title: '' }} />
+          <Stack.Screen name="care/index" options={{ title: 'My products' }} />
+          <Stack.Screen name="care/[id]" options={{ title: '' }} />
+          <Stack.Screen name="care/edit" options={{ title: 'Cosmetic', presentation: 'modal' }} />
           <Stack.Screen name="search" options={{ title: 'Search' }} />
           <Stack.Screen name="history" options={{ title: 'Scan history', headerBackTitle: 'Back' }} />
           <Stack.Screen name="add" options={{ title: 'Add food', presentation: 'modal' }} />

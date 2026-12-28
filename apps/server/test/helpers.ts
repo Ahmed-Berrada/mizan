@@ -4,8 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createApp } from '../src/app';
+import { BeautyDb } from '../src/beauty';
+import { shippedGlossary, shippedLists } from '../src/caredata';
 import { FoodDb } from '../src/foods';
+import type { PhotoReader } from '../src/ocr';
 import { Vault } from '../src/vault';
+import { CareWatch } from '../src/watch';
 
 export const PASS = 'correct horse battery staple';
 export const LOGIN = 'me@example.com';
@@ -46,13 +50,38 @@ export function makeFoodsDb(dir: string, name = 'foods.sqlite'): string {
   return path;
 }
 
-export function setup(allowedLogins: string[] = [LOGIN]) {
+/** A tiny cosmetics database with the same schema as pipeline/mizan_pipeline/beauty.py. */
+export function makeBeautyDb(dir: string): string {
+  const path = join(dir, 'beauty.sqlite');
+  const db = new Database(path);
+  db.exec(`
+    CREATE TABLE products (code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, brand TEXT, quantity TEXT, ingredients TEXT,
+      countries TEXT, img_key TEXT, img_rev INTEGER, list_img_key TEXT, list_img_rev INTEGER, popularity INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE VIRTUAL TABLE products_fts USING fts5(name, brand, content='products', content_rowid='rowid',
+      tokenize='unicode61 remove_diacritics 2', prefix='2 3');`);
+  const insert = db.prepare('INSERT INTO products VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  insert.run('3600551119922', 'Lait de toilette', 'Mixa', '250 ml', 'AQUA/WATER, GLYCERIN, BUTYLPHENYL METHYLPROPIONAL, PARFUM/FRAGRANCE', 'france', 'front_fr', 4, 'ingredients_fr', 7, 300);
+  insert.run('3600000000017', 'Shampooing karité', 'Dop', null, null, 'france', '../../evil', 1, null, null, 5);
+  db.exec('INSERT INTO products_fts (rowid, name, brand) SELECT rowid, name, brand FROM products');
+  db.close();
+  return path;
+}
+
+const lists = shippedLists();
+const glossary = shippedGlossary();
+
+export function setup(allowedLogins: string[] = [LOGIN], options: { readPhoto?: PhotoReader; watch?: CareWatch } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'mizan-test-'));
   const foods = new FoodDb(makeFoodsDb(dir));
   let clock = 1_000_000;
   const vault = new Vault({ dataDir: join(dir, 'data'), memoryKib: 1024, now: () => clock });
   const releasesDir = join(dir, 'releases');
-  const app = createApp({ vault, foods, allowedLogins, releasesDir });
+  const beauty = new BeautyDb(makeBeautyDb(dir));
+  const offline = () => Promise.reject(new Error('no network in tests'));
+  const watch = options.watch ?? new CareWatch({ dataDir: join(dir, 'data'), lists, glossary, fetchText: offline, on: false });
+  const readPhoto = options.readPhoto ?? (() => Promise.resolve({ ok: false as const, reason: 'no_reader' as const }));
+  const app = createApp({ vault, foods, beauty, watch, readPhoto, allowedLogins, releasesDir });
 
   const request = (path: string, init: RequestInit & { token?: string; login?: string | null } = {}) => {
     const headers = new Headers(init.headers);

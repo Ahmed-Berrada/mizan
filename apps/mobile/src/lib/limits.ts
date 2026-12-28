@@ -14,6 +14,7 @@ export const LIMITS = {
   cookedWeight: { positive: true, max: 20_000, optional: true },
   routineSets: { integer: true, min: 1, max: 10 },
   routineReps: { integer: true, min: 1, max: 100 },
+  restSeconds: { integer: true, min: 0, max: 900, optional: true },
   setKg: { min: 0, max: 1000 },
   setReps: { integer: true, min: 1, max: 200 },
   setRir: { integer: true, min: 0, max: 10, optional: true },

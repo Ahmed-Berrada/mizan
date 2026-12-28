@@ -17,7 +17,7 @@ import { Notices } from './Notices';
 import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({ children, scroll = true, footer }: { children: ReactNode; scroll?: boolean; footer?: ReactNode }) {
   const p = usePalette();
   const body = scroll ? (
     <ScrollView contentContainerStyle={styles.screenBody} keyboardShouldPersistTaps="handled">
@@ -32,6 +32,7 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
         {body}
         <Notices />
       </View>
+      {footer}
     </SafeAreaView>
   );
 }

@@ -89,7 +89,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
   const filled = lastStep
     ? { weightKg: lighterKg(lastStep.weightKg, equipment), reps: lastStep.reps }
     : prefill(hard.at(-1), suggestion, plan.repMin);
-  const weightText = draft.weight ?? (filled.weightKg === null ? (bodyweight ? '0' : '') : String(filled.weightKg));
+  const weightText = draft.weight ?? (filled.weightKg === null ? (bodyweight ? '0' : '') : num(filled.weightKg));
   const repsText = draft.reps ?? String(filled.reps);
   const kgCheck = checkNumber(weightText, kgRules);
   const kg = kgCheck.value ?? (bodyweight && kgCheck.error === null ? 0 : null);
@@ -116,7 +116,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
     return s ? `${num(s.weightKg)}×${s.reps}` : '–';
   };
   const open = (s: WorkoutSet) =>
-    setEditing(editing?.set.setId === s.setId ? null : { set: s, weight: String(s.weightKg), reps: String(s.reps), rir: s.rir === null ? '' : String(s.rir), warmup: s.warmup });
+    setEditing(editing?.set.setId === s.setId ? null : { set: s, weight: num(s.weightKg), reps: String(s.reps), rir: s.rir === null ? '' : String(s.rir), warmup: s.warmup });
 
   // Unticking the last set takes it back, its numbers ready again. Older ones are edited.
   const untick = async (s: WorkoutSet) => {
@@ -125,7 +125,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
     // A double tap on the tick must not log the set and take it back.
     if (justLogged(s)) return;
     const index = s.dropOf ? `${s.dropOf}:${dropStepsLeft(workout, s.dropOf) + 1}` : s.warmup ? `warm:${hard.length}` : hard.length - 1;
-    onDraft(`${plan.exerciseId}:${index}`, { weight: String(s.weightKg), reps: String(s.reps) });
+    onDraft(`${plan.exerciseId}:${index}`, { weight: num(s.weightKg), reps: String(s.reps) });
     await onDelete(s.setId);
     if (s.warmup) onWarmup();
     else if (s.dropOf) onReopenDrop(s.dropOf);

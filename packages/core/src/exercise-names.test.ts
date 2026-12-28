@@ -35,6 +35,22 @@ describe('French exercise names', () => {
     expect(ids("arriere d'epaule")).toContain('Cable_Rope_Rear-Delt_Rows');
   });
 
+  it('finds a muscle by the words people use, drawn exercises first', () => {
+    const works = (query: string, ...muscles: string[]) => {
+      const found = searchExercises(query, 10);
+      expect(found.length, query).toBe(10);
+      expect(found.every((e) => e.primary.some((m) => muscles.includes(m))), query).toBe(true);
+    };
+    setLanguageSource(() => 'fr');
+    works('abdos', 'abdominals');
+    works('pecs', 'chest');
+    works('cuisses', 'quadriceps', 'hamstrings');
+    setLanguageSource(() => 'en');
+    const preferred = (id: string) => id === 'Barbell_Bench_Press_-_Medium_Grip';
+    expect(searchExercises('chest', 5, preferred)[0]?.id).toBe(BENCH);
+    expect(searchExercises('', 5, preferred)[0]?.id).toBe(BENCH);
+  });
+
   it('leaves English results first and in their order', () => {
     for (const query of ['press', 'curl', 'dos', 'barbell squat', 'ab']) {
       const english = EXERCISES.filter((e) => query.split(' ').every((w) => `${e.name} ${e.equipment} ${e.primary.join(' ')}`.toLowerCase().includes(w))).map((e) => e.id);

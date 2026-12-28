@@ -13,11 +13,11 @@ export function describeError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.offline) return t("Can’t reach the server. Is Tailscale on?");
     if (error.code === 'not_a_photo') return t('This picture could not be read. Try another one.');
-    if (error.locked) return t('The server is locked after a restart. Unlock it in the Me tab.');
+    if (error.locked) return t('The server is locked after a restart. Unlock it in Settings.');
     return serverTrouble(error) ?? t('Server error ({code}).', { code: error.status });
   }
   // zod: the event didn't pass validation.
   const issues = (error as { issues?: { path: PropertyKey[] }[] } | null)?.issues;
-  if (issues?.length) return t('Not saved: check “{field}”.', { field: String(issues[0]?.path.at(-1) ?? t('value')) });
+  if (issues?.length) return t('Not saved: one of the values is not possible. Check them.');
   return t('Something went wrong. Nothing was saved.');
 }

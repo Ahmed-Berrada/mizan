@@ -73,11 +73,11 @@ function ProfileForm({ plan, hasTargets, today, onSaving }: FormProps) {
   const save = useRecord();
   const [sex, setSex] = useState<Profile['sex']>(profile?.sex ?? 'male');
   const [birthYear, setBirthYear] = useState(profile ? String(profile.birthYear) : '');
-  const [height, setHeight] = useState(profile ? String(profile.heightCm) : '');
+  const [height, setHeight] = useState(profile ? num(profile.heightCm) : '');
   const [activity, setActivity] = useState(profile?.activity ?? 1.55);
   const [weight, setWeight] = useState('');
   const [rate, setRate] = useState<Rate>(rateOf(goal));
-  const [target, setTarget] = useState(goal?.targetKg === undefined ? '' : String(goal.targetKg));
+  const [target, setTarget] = useState(goal?.targetKg === undefined ? '' : num(goal.targetKg));
 
   const yearRules = birthYearRules(Number(today.slice(0, 4)));
   const year = checkNumber(birthYear, yearRules).value;

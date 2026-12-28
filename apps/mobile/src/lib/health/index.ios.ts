@@ -1,3 +1,4 @@
+import { msg } from '../i18n';
 import { sleepMinutes } from '@mizan/core';
 import {
   isHealthDataAvailable,
@@ -16,7 +17,7 @@ const sum = (xs: readonly { quantity: number }[]) => (xs.length ? xs.reduce((a, 
 
 export const health: HealthBridge = {
   source: 'apple_health',
-  name: 'Apple Health',
+  name: msg('Apple Health'),
   available: async () => isHealthDataAvailable(),
   requestAccess: async () => {
     await requestAuthorization({

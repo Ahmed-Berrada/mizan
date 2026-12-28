@@ -41,7 +41,7 @@ export default function EditEntry() {
 }
 
 function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useRecord> }) {
-  const [grams, setGrams] = useState(String(entry.grams));
+  const [grams, setGrams] = useState(num(entry.grams));
   const [meal, setMeal] = useState<Meal>(entry.meal);
 
   const amount = checkNumber(grams, LIMITS.grams).value;

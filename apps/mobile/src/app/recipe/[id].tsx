@@ -60,7 +60,7 @@ function IngredientSearch({ onPick, onCancel }: { onPick: (food: LoggedFood) => 
         <Tap key={hit.product.code} onPress={() => pick(hit.product.code)} style={{ paddingVertical: 6 }}>
           <Body numberOfLines={1}>{hit.product.name}</Body>
           <Body muted>
-            {hit.product.brand ?? ''} · {hit.product.per100g.kcal ?? '?'} kcal/100 g
+            {hit.product.brand ?? ''} · {num(hit.product.per100g.kcal ?? '?')} kcal/100 g
           </Body>
         </Tap>
       ))}
@@ -74,11 +74,11 @@ function RecipeForm({ existing }: { existing: Recipe | null }) {
   const p = usePalette();
   const save = useRecord();
   const [name, setName] = useState(existing?.name ?? '');
-  const [servings, setServings] = useState(String(existing?.servings ?? 4));
-  const [cooked, setCooked] = useState(existing?.cookedWeightG ? String(existing.cookedWeightG) : '');
+  const [servings, setServings] = useState(num(existing?.servings ?? 4));
+  const [cooked, setCooked] = useState(existing?.cookedWeightG ? num(existing.cookedWeightG) : '');
   // Weights stay as typed until saving. `key` keeps each field's state when a row is removed.
   const [rows, setRows] = useState(() =>
-    (existing?.ingredients ?? []).map((i) => ({ key: randomUUID(), food: i.food, grams: String(i.grams) })),
+    (existing?.ingredients ?? []).map((i) => ({ key: randomUUID(), food: i.food, grams: num(i.grams) })),
   );
   const [adding, setAdding] = useState(false);
 
@@ -176,7 +176,7 @@ function RecipeForm({ existing }: { existing: Recipe | null }) {
           </Body>
           <Body muted>
             {t('Per 100 g: {kcal} kcal · P {protein} · C {carbs} · F {fat}', {
-              kcal: preview.per100g.kcal,
+              kcal: num(preview.per100g.kcal ?? '—'),
               protein: num(preview.per100g.protein ?? '—'),
               carbs: num(preview.per100g.carbs ?? '—'),
               fat: num(preview.per100g.fat ?? '—'),

@@ -12,7 +12,6 @@ import { Paired } from '@/components/Paired';
 import { Body, Button, Card, ConfidencePill, Field, LabelText, Row, Screen, ScoreBadge, Section, Title } from '@/components/ui';
 import { useConnection } from '@/lib/connection';
 import { defaultGrams } from '@/lib/food';
-import { t } from '@/lib/i18n';
 import { LIMITS } from '@/lib/limits';
 import { eventsOfType } from '@/lib/localdb';
 import { checkNumber } from '@/lib/number';

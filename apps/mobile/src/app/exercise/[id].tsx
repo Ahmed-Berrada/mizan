@@ -10,6 +10,7 @@ import { FIGURE_CREDIT, figureOf, FIGURES, isExactFigure, mapOf, type Level } fr
 import { usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents } from '@/lib/useEvents';
+import { shortDate } from '@/components/WeightChart';
 import { language, locale, msg, num, t } from '@/lib/i18n';
 import { nameOfExercise } from '@/lib/names';
 
@@ -63,7 +64,7 @@ export default function ExerciseScreen() {
               <Body>
                 {pr.mostReps.weightKg > 0 ? t('Most reps: {reps} at {kg} kg', { reps: pr.mostReps.reps, kg: num(pr.mostReps.weightKg) }) : t('Most reps: {reps}', { reps: pr.mostReps.reps })}
               </Body>
-              {pr.mostVolumeSession ? <Body>{t('Most volume: {volume} kg on {date}', { volume: pr.mostVolumeSession.volume.toLocaleString(locale()), date: pr.mostVolumeSession.date })}</Body> : null}
+              {pr.mostVolumeSession ? <Body>{t('Most volume: {volume} kg on {date}', { volume: pr.mostVolumeSession.volume.toLocaleString(locale()), date: shortDate(pr.mostVolumeSession.date) })}</Body> : null}
             </>
           ) : (
             <Body muted>{t('No working sets yet.')}</Body>
@@ -78,7 +79,7 @@ export default function ExerciseScreen() {
               <Row key={s.workoutId} style={{ justifyContent: 'space-between' }}>
                 <Body style={{ flex: 1 }}>{s.sets.map((x) => `${num(x.weightKg)}×${x.reps}`).join(language() === 'fr' ? ' · ' : ', ')}</Body>
                 <Body muted>
-                  {s.date.slice(5)}
+                  {shortDate(s.date)}
                   {s.bestE1rm > 0 ? ` · e1RM ${num(s.bestE1rm)}` : ''}
                 </Body>
               </Row>

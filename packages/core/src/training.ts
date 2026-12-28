@@ -28,19 +28,38 @@ export const exerciseName = (e: Pick<Exercise, 'id' | 'name'>): string => (langu
 /** Lower case, without accents or typographic apostrophes: how names are typed. */
 const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
 const french = (word: string) => WORDS[word] ?? word;
+/** Other words people type for a muscle, in both languages. */
+const ALSO: Readonly<Record<string, string>> = {
+  abdominals: 'abs core abdos sangle',
+  chest: 'pecs poitrine',
+  shoulders: 'delts deltoides epaule',
+  quadriceps: 'quads legs cuisses jambes',
+  hamstrings: 'legs ischios cuisses jambes',
+  glutes: 'legs fesses jambes',
+  calves: 'legs jambes',
+  lats: 'back dos dorsaux',
+  'middle back': 'back dos',
+  'lower back': 'back dos lombaires',
+  traps: 'back dos trapezes',
+};
+const also = (e: Exercise) => e.primary.map((m) => ALSO[m] ?? '').join(' ');
 const SEARCHED = EXERCISES.map((e) => ({
   exercise: e,
-  en: plain(`${e.name} ${e.equipment} ${e.primary.join(' ')}`),
-  fr: plain(`${FRENCH_NAMES.get(e.id) ?? e.name} ${french(e.equipment)} ${e.primary.map(french).join(' ')}`),
+  en: plain(`${e.name} ${e.equipment} ${e.primary.join(' ')} ${also(e)}`),
+  fr: plain(`${FRENCH_NAMES.get(e.id) ?? e.name} ${french(e.equipment)} ${e.primary.map(french).join(' ')} ${also(e)}`),
 }));
 
-/** Matches in the language of the app first, then those found by the other language. */
-export function searchExercises(query: string, limit = 30): Exercise[] {
+/**
+ * Matches in the language of the app first, then those found by the other language. In each group,
+ * `preferred` ones (those with a drawing) come first.
+ */
+export function searchExercises(query: string, limit = 30, preferred: (id: string) => boolean = () => false): Exercise[] {
+  const ranked = (list: Exercise[]) => [...list.filter((e) => preferred(e.id)), ...list.filter((e) => !preferred(e.id))];
   const words = plain(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return EXERCISES.filter((e) => e.category === 'strength').slice(0, limit);
+  if (words.length === 0) return ranked(EXERCISES.filter((e) => e.category === 'strength')).slice(0, limit);
   const matches = (lang: 'en' | 'fr') => SEARCHED.filter((s) => words.every((w) => s[lang].includes(w))).map((s) => s.exercise);
   const [first, then] = language() === 'fr' ? (['fr', 'en'] as const) : (['en', 'fr'] as const);
-  return [...new Set([...matches(first), ...matches(then)])].slice(0, limit);
+  return [...new Set([...ranked(matches(first)), ...ranked(matches(then))])].slice(0, limit);
 }
 
 export interface WorkoutSet {

@@ -119,10 +119,17 @@ const profile = z.object({
   }),
 });
 
-/** Weekly rate of weight change I'm aiming for (kg/week, negative = loss). */
+/**
+ * Weekly rate of weight change I'm aiming for (kg/week, negative = loss). A lean bulk is set as
+ * a share of body weight, so the rate follows my weight; it stops at `targetKg`.
+ */
 const goal = z.object({
   type: z.literal('goal'),
-  payload: z.object({ ratePerWeekKg: z.number().min(-1.5).max(1) }),
+  payload: z.object({
+    ratePerWeekKg: z.number().min(-1.5).max(1),
+    ratePercent: z.number().min(0).max(1).optional(),
+    targetKg: z.number().min(20).max(400).optional(),
+  }),
 });
 
 const exerciseId = z.string().regex(/^[\w-]{1,100}$/);

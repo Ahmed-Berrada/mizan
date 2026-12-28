@@ -1,6 +1,6 @@
 import { addDays, bodyPhotos, type BodyPhoto } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, View } from 'react-native';
 
 import { Tap } from '@/components/Tap';
@@ -11,6 +11,7 @@ import { useApi } from '@/lib/connection';
 import { describeError } from '@/lib/errors';
 import { notify } from '@/lib/notify';
 import { photosSupported, photoUrl, pickPhoto, releasePhotoUrl } from '@/lib/photo';
+import { sendPhoto, type OutgoingPhoto } from '@/lib/photoSend';
 import { space, usePalette } from '@/lib/theme';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
@@ -27,17 +28,20 @@ export default function Photos() {
   const photos = useMemo(() => bodyPhotos(events), [events]);
   const [picked, setPicked] = useState<{ left: string | null; right: string | null }>({ left: null, right: null });
   /** Chosen but not on the server yet. */
-  const [waiting, setWaiting] = useState<{ id: string; jpeg: Blob } | null>(null);
+  const [waiting, setWaiting] = useState<OutgoingPhoto | null>(null);
   const [sending, setSending] = useState(false);
 
   if (!photosSupported) return <Screen><Body>Photos work in the web app on the iPhone.</Body></Screen>;
   if (isPending) return <Screen>{null}</Screen>;
 
-  const send = async (photo: { id: string; jpeg: Blob }) => {
+  const send = async (photo: OutgoingPhoto) => {
     setSending(true);
     try {
-      await api.savePhoto(photo.id, photo.jpeg);
-      await save({ type: 'body_photo', payload: { photoId: photo.id, date: today } });
+      await sendPhoto(
+        photo,
+        () => save({ type: 'body_photo', payload: { photoId: photo.id, date: photo.date } }),
+        () => api.savePhoto(photo.id, photo.jpeg),
+      );
       setWaiting(null);
       setPicked((now) => ({ ...now, right: photo.id }));
       notify('Saved');
@@ -51,7 +55,7 @@ export default function Photos() {
       setSending(true);
       picture
         .then(async (jpeg) => {
-          const photo = { id: randomUUID(), jpeg };
+          const photo: OutgoingPhoto = { id: randomUUID(), date: today, jpeg, listed: false };
           setWaiting(photo);
           await send(photo);
         })
@@ -63,6 +67,7 @@ export default function Photos() {
     if (!(await confirm('Delete this photo?', 'It is erased from the server and from the backups the server keeps.', 'Delete'))) return;
     // The event does the same on the server at the next sync, so a deletion works offline too.
     await save({ type: 'body_photo_delete', payload: { photoId: photo.photoId } });
+    if (waiting?.id === photo.photoId) setWaiting(null);
     try {
       const { unreadableSnapshots } = await api.deletePhoto(photo.photoId);
       if (unreadableSnapshots > 0) notify('Deleted, but a damaged backup on the server could not be checked.', 'error');
@@ -95,7 +100,7 @@ export default function Photos() {
             const move = (to: number) => setPicked((now) => ({ ...now, [side]: photos[to]?.photoId ?? null }));
             return (
               <View key={side} style={{ flex: 1, gap: space.xs }}>
-                <Picture key={photo.photoId} photo={photo} />
+                {waiting?.id === photo.photoId ? <Frame>{sending ? 'Sending' : 'Not sent yet'}</Frame> : <Picture key={photo.photoId} photo={photo} />}
                 <Row style={{ justifyContent: 'space-between', gap: 0 }}>
                   <Arrow label={`Earlier photo, ${side}`} text="‹" disabled={index === 0} onPress={() => move(index - 1)} />
                   <Body style={{ fontWeight: '600', fontSize: 15, textAlign: 'center', flex: 1 }}>{dateText(photo.date)}</Body>
@@ -114,7 +119,7 @@ export default function Photos() {
 
       {waiting && !sending ? (
         <View style={{ gap: space.md }}>
-          <Body>The new photo is not saved yet.</Body>
+          <Body>The new photo is not on the server yet. Send it before you leave this screen: the phone keeps no copy.</Body>
           <Button label="Send again" onPress={() => send(waiting)} />
         </View>
       ) : (
@@ -137,6 +142,18 @@ function Arrow({ label, text, disabled, onPress }: { label: string; text: string
   );
 }
 
+/** The place of a picture, with what to say while there is none. */
+function Frame({ children }: { children: ReactNode }) {
+  const p = usePalette();
+  return (
+    <View style={{ width: '100%', aspectRatio: 3 / 4, backgroundColor: p.card, justifyContent: 'center' }}>
+      <Body muted style={{ padding: space.md, textAlign: 'center' }}>
+        {children}
+      </Body>
+    </View>
+  );
+}
+
 function Picture({ photo }: { photo: BodyPhoto }) {
   const p = usePalette();
   const api = useApi();
@@ -152,7 +169,7 @@ function Picture({ photo }: { photo: BodyPhoto }) {
         setUrl(made);
       },
       (error: unknown) => {
-        if (!gone) setProblem(error instanceof ApiError && error.status === 404 ? 'This photo is no longer on the server.' : describeError(error));
+        if (!gone) setProblem(error instanceof ApiError && error.status === 404 ? 'This photo never reached the server. Delete it and add it again.' : describeError(error));
       },
     );
     return () => {
@@ -161,15 +178,6 @@ function Picture({ photo }: { photo: BodyPhoto }) {
     };
   }, [api, photo.photoId]);
 
-  return (
-    <View style={{ width: '100%', aspectRatio: 3 / 4, backgroundColor: p.card, justifyContent: 'center' }}>
-      {url ? (
-        <Image source={{ uri: url }} accessibilityLabel={`Photo of ${dateText(photo.date)}`} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
-      ) : (
-        <Body muted style={{ padding: space.md, textAlign: 'center' }}>
-          {problem ?? 'Loading'}
-        </Body>
-      )}
-    </View>
-  );
+  if (!url) return <Frame>{problem ?? 'Loading'}</Frame>;
+  return <Image source={{ uri: url }} accessibilityLabel={`Photo of ${dateText(photo.date)}`} resizeMode="contain" style={{ width: '100%', aspectRatio: 3 / 4, backgroundColor: p.card }} />;
 }

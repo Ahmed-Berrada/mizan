@@ -27,6 +27,8 @@ export interface ImportedWeight {
   date: string;
   at: string;
   kg: number;
+  /** Midnight of that day where I weighed myself, in ms. */
+  dayStart: number;
 }
 
 export interface HealthExport {
@@ -340,7 +342,7 @@ export function readHealthExport(body: unknown, { now, zone }: { now: Date; zone
     const n = parseHealthNumber(sample.value);
     const factor = !n ? 0 : /^(lb|livre|pound)/.test(n.unit) ? KG_PER_LB : /^(g|gram\w*)$/.test(n.unit) ? 0.001 : /^(kg|kilo\w*)?$/.test(n.unit) ? 1 : 0;
     const kg = Math.round((n?.value ?? 0) * factor * 100) / 100;
-    if (kg >= 20 && kg <= 400) return [{ date: dateOf(sample.start), ms: sample.start.ms, at: new Date(sample.start.ms).toISOString(), kg }];
+    if (kg >= 20 && kg <= 400) return [{ date: dateOf(sample.start), ms: sample.start.ms, at: new Date(sample.start.ms).toISOString(), kg, dayStart: Date.parse(`${dateOf(sample.start)}T00:00:00Z`) - sample.start.offset * MINUTE }];
     ignore(row);
     return [];
   });
@@ -371,7 +373,7 @@ export function readHealthExport(body: unknown, { now, zone }: { now: Date; zone
     .filter((d) => d.steps !== null || d.sleepMinutes !== null || d.restingHr !== null);
 
   const weighed = new Map<string, ImportedWeight>();
-  for (const { date, at, kg } of [...weights].sort((a, b) => a.ms - b.ms)) if (counts(date) && !weighed.has(date)) weighed.set(date, { date, at, kg });
+  for (const { date, at, kg, dayStart } of [...weights].sort((a, b) => a.ms - b.ms)) if (counts(date) && !weighed.has(date)) weighed.set(date, { date, at, kg, dayStart });
   const oldest = (dates: Iterable<string>) => [...dates].sort()[0] ?? null;
   return {
     days,

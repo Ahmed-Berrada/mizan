@@ -16,7 +16,10 @@ export interface Entry {
   meal: Meal;
   grams: number;
   food: LoggedFood;
+  /** Latest edit. */
   loggedAt: string;
+  /** First time this entry was logged: when I ate, as far as the log knows. */
+  firstLoggedAt: string;
 }
 
 export interface Targets {
@@ -73,8 +76,10 @@ export function buildDays(events: MizanEvent[]): Map<string, Day> {
   const entries = new Map<string, Entry>();
   const statuses = new Map<string, { status: DayStatus; fasted: boolean }>();
   for (const e of sorted) {
-    if (e.type === 'food_entry') entries.set(e.payload.entryId, { ...e.payload, loggedAt: e.occurredAt });
-    else if (e.type === 'food_entry_delete') entries.delete(e.payload.entryId);
+    if (e.type === 'food_entry') {
+      const firstLoggedAt = entries.get(e.payload.entryId)?.firstLoggedAt ?? e.occurredAt;
+      entries.set(e.payload.entryId, { ...e.payload, loggedAt: e.occurredAt, firstLoggedAt });
+    } else if (e.type === 'food_entry_delete') entries.delete(e.payload.entryId);
     else if (e.type === 'day_status') statuses.set(e.payload.date, { status: e.payload.status, fasted: e.payload.fasted ?? false });
   }
   const days = new Map<string, Day>();

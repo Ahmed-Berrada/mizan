@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server';
 
 import { createApp } from './app';
 import { loadConfig } from './config';
+import { lockDataDir } from './datalock';
 import { FoodDb } from './foods';
 import { writeSnapshot } from './snapshots';
 import { Vault } from './vault';
@@ -18,6 +19,13 @@ if (config.allowedLogins.length === 0) {
     process.exit(1);
   }
   console.warn('Tailscale identity check disabled (MIZAN_DEV_NO_IDENTITY=1): local development only');
+}
+
+// Kept in a variable for the whole run: a collected handle would drop the lock.
+const dataLock = lockDataDir(config.dataDir);
+if (!dataLock) {
+  console.error('Another Mizan server or a restore is using this data folder. Refusing to start.');
+  process.exit(1);
 }
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
@@ -42,6 +50,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     snapshot();
     vault.lock();
     foods.close();
+    dataLock.release();
     process.exit(0);
   });
 }

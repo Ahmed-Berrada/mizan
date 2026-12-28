@@ -11,14 +11,17 @@ interface Props {
   detail?: string;
   /** Called before opening the product (e.g. to record a swap). */
   onOpen?: () => void;
+  /** Replaces opening the product page. */
+  onPress?: () => void;
 }
 
-export function ProductRow({ product, health, detail, onOpen }: Props) {
+export function ProductRow({ product, health, detail, onOpen, onPress }: Props) {
   const p = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => {
+        if (onPress) return onPress();
         onOpen?.();
         router.push({ pathname: '/product/[code]', params: { code: product.code } });
       }}

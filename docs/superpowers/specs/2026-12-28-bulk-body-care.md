@@ -25,7 +25,10 @@ Principles taken from Hevy (set table, previous values, tick) and Yazio (what is
 - One blue for actions and for muscles. Green only means done. Light and dark.
 - Four tabs: Today, Scan, Train, Progress. Settings behind the profile.
 - French and English, following the phone, French by default on mine.
-- New name for everything visible. Package names, vault format and paths don't change, so no data moves.
+- Name: **Gojo**, for everything visible. No manga character, image or logo: the repo is public.
+- One look to pick among three proposals (Infini, Affiche, Planche); each has a light and a dark theme.
+- Every main action takes one tap. A set is confirmed with its values already filled in.
+- Motion explains a change of state, lasts 150 to 400 ms, and stops when the phone asks for reduced motion. Package names, vault format and paths don't change, so no data moves.
 
 ## Rules
 
@@ -44,6 +47,9 @@ Principles taken from Hevy (set table, previous values, tick) and Yazio (what is
 
 ### Training
 - Direct set 1, indirect set 0.5; 10 to 20 sets per muscle a week; twice a week; warn above 11 in one session.
+- **Drop set**: one tap turns the set into three steps, each about 20 % lighter and rounded to the plates available. One tap per step, rest starts after the last. Counts as one hard set for volume, all kilos count in the total.
+- **Superset**: two exercises done back to back. Two taps at most to pair neighbours, one to split them. Rest starts after the second one. Each exercise keeps its own history and records.
+- Both can be saved in the programme or used once.
 - 6 to 12 reps, 0 to 3 in reserve, double progression, 2 min rest by default, adjustable per exercise.
 - Muscle shades (strong, medium, light) are my estimate, shown as such.
 
@@ -88,7 +94,7 @@ So two scans out of three will need a photo or pasted text at first. The iPhone'
 ## Approaches
 **Cosmetics.** (a) call Open Beauty Facts live; (b) build a second read-only database like the food one; (c) add cosmetics to the food database. Chosen: (b). It works offline from the internet, keeps scans private, and can't break food.
 
-**Animations.** (a) drawn from two poses by code; (b) paid 3D clips; (c) free photos. Chosen: (a), ADR 0005.
+**Animations.** (a) flat figure drawn by code; (b) paid 3D clips; (c) free photos; (d) an open anatomical model, posed by our code and rendered to images. Chosen: (d), ADR 0005. (a) was tried and looked too crude.
 
 **Health data.** (a) iPhone Shortcut; (b) paid bridge app; (c) native app. Chosen: (a), ADR 0006.
 
@@ -96,8 +102,8 @@ So two scans out of three will need a photo or pasted text at first. The iPhone'
 | | Slice | Visible result | Accepted when | Needs | Likely files | Model |
 |---|---|---|---|---|---|---|
 | [ ] | 1. Bulk day | New look and name on Today, with calories and protein left | target follows the rules table in tests; the old vault opens unchanged | – | core `weight.ts`, `nutrition.ts`; mobile theme, tabs, `journal.tsx` | opus |
-| [ ] | 2. Movements | Drawing engine, first 40 exercises, body map; doubtful photos removed | each figure seen in both poses; no limb breaks; every exercise has muscles | 1 | core `movements.ts`; mobile `Figure.tsx`, `BodyMap.tsx`, `exercise/` | opus |
-| [ ] | 3. Live session | Set table with previous values, timer, upper/lower programme, question at the end | the three end choices tested, also offline; nothing lost when the app closes | 2 | core `training.ts`; mobile `workout/`, `routine/`, `train.tsx` | sonnet |
+| [ ] | 2. Movements | Anatomical man in shorts, first 40 exercises, body map; doubtful photos removed | each movement checked by eye in both poses; a test proves knees and elbows only bend the human way; every exercise has muscles | 1 | `figures/` (Python, Blender engine); core `movements.ts`; mobile `Figure.tsx`, `BodyMap.tsx` | opus |
+| [ ] | 3. Live session | Sets with previous values, timer, superset, drop set, upper/lower programme, question at the end | superset and drop set within their tap limits; the three end choices tested, also offline; nothing lost when the app closes | 2 | core `training.ts`; mobile `workout/`, `routine/`, `train.tsx` | sonnet |
 | [ ] | 4. Cosmetic scan | Scan a shampoo, get its sheet | banned, disruptor, limited and unknown cases tested on real lists | 1 | pipeline `beauty.py`, `substances.py`; core `cosmetics.ts`; server `beauty.ts` | opus |
 | [ ] | 5. My products | Shelf, ingredient list by pasted text, then by photo read on the server | a photo is corrected by hand before it counts | 4 | core `events.ts`; server OCR; mobile `care/` | sonnet |
 | [ ] | 6. Apple Watch | Sleep, steps and resting heart rate arrive each morning | sent twice counts once; the token can only write health data | 1 | server `health-import.ts`; `docs/INSTALL.md` | opus |

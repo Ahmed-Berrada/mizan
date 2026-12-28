@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3-multiple-ciphers';
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { healthDays, mergeHealthDay, readHealthExport, type HealthExport, type MizanEvent } from '@mizan/core';
+import { healthDays, mergeHealthDay, readHealthExport, t, type HealthExport, type MizanEvent } from '@mizan/core';
 
 import { insertEvents, sha256 } from './userdb';
 
@@ -120,7 +120,7 @@ export function importHealth(db: Database.Database, token: TokenRow, body: unkno
 
 /** One sentence the Shortcut can show. It only repeats what was just sent. */
 export function importMessage(r: ImportResult): string {
-  if (r.days === 0 && r.weights === 0) return 'Milon got no health data. Unlock the iPhone and check that Shortcuts may read Health.';
-  if (r.lastNight === null) return 'Milon is up to date. No sleep for last night yet.';
-  return `Milon is up to date. Last night: ${Math.floor(r.lastNight / 60)} h ${String(r.lastNight % 60).padStart(2, '0')}.`;
+  if (r.days === 0 && r.weights === 0) return t('Milon got no health data. Unlock the iPhone and check that Shortcuts may read Health.');
+  if (r.lastNight === null) return t('Milon is up to date. No sleep for last night yet.');
+  return t('Milon is up to date. Last night: {hours} h {minutes}.', { hours: Math.floor(r.lastNight / 60), minutes: String(r.lastNight % 60).padStart(2, '0') });
 }

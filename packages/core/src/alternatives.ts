@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { Product } from './product';
 import type { CategoryStats } from './quality';
 import { healthScore, type HealthScore } from './score';
@@ -39,19 +40,19 @@ export function macroSimilarity(a: Product, b: Product): number {
 }
 
 function reasonsFor(target: Product, targetScore: number, alt: Product, altHealth: HealthScore, store?: string): string[] {
-  const out = [`+${(altHealth.score ?? 0) - targetScore} points`];
-  const t = target.per100g;
+  const out = [t('+{n} points', { n: (altHealth.score ?? 0) - targetScore })];
+  const was = target.per100g;
   const a = alt.per100g;
-  const less = (tv: number | null, av: number | null, what: string, min: number) => {
-    if (tv !== null && av !== null && tv - av >= min) out.push(`less ${what}`);
+  const less = (tv: number | null, av: number | null, what: () => string, min: number) => {
+    if (tv !== null && av !== null && tv - av >= min) out.push(what());
   };
-  less(t.sugars, a.sugars, 'sugar', 3);
-  less(t.satFat, a.satFat, 'saturated fat', 1);
-  less(t.salt, a.salt, 'salt', 0.3);
-  if (t.protein !== null && a.protein !== null && a.protein - t.protein >= 3) out.push('more protein');
-  if (target.nova === 4 && alt.nova !== null && alt.nova < 4) out.push('not ultra-processed');
-  if (target.additives.length > alt.additives.length) out.push('fewer additives');
-  if (store && alt.stores.includes(store)) out.push(`at ${store}`);
+  less(was.sugars, a.sugars, () => t('less sugar'), 3);
+  less(was.satFat, a.satFat, () => t('less saturated fat'), 1);
+  less(was.salt, a.salt, () => t('less salt'), 0.3);
+  if (was.protein !== null && a.protein !== null && a.protein - was.protein >= 3) out.push(t('more protein'));
+  if (target.nova === 4 && alt.nova !== null && alt.nova < 4) out.push(t('not ultra-processed'));
+  if (target.additives.length > alt.additives.length) out.push(t('fewer additives'));
+  if (store && alt.stores.includes(store)) out.push(t('at {store}', { store }));
   return out;
 }
 

@@ -27,8 +27,8 @@ export const FR: Readonly<Record<string, string>> = {
   'High in fibre ({v} g/100 g)': 'Riche en fibres ({v} g/100 g)',
   'High in protein ({v} g/100 g)': 'Riche en protéines ({v} g/100 g)',
   // Data quality
-  '{name} {value} vs {median} typical': '{name} : {value} contre {median} d’habitude',
-  '{name} {value} vs {median}': '{name} : {value} contre {median}',
+  '{name} {value} vs {median} typical': '{name} {value} contre {median} d’habitude',
+  '{name} {value} vs {median}': '{name} {value} contre {median}',
   '; ': ' ; ',
   'A nutrient value is negative.': 'Une valeur nutritionnelle est négative.',
   'Energy (kcal) is missing.': 'Il manque l’énergie (kcal).',

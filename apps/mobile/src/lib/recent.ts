@@ -16,3 +16,14 @@ export function recentFoods(events: MizanEvent[], limit = 15): RecentFood[] {
   }
   return [...seen.values()];
 }
+
+/**
+ * `list` without the foods already offered above it. A food with a barcode or a name is one food
+ * whatever the amount; quick adds sharing a name are told apart by their calories.
+ */
+export function withoutShown<T extends RecentFood>(list: T[], shown: RecentFood[]): T[] {
+  const same = ({ food, grams }: RecentFood) =>
+    food.code ?? (food.brand === null ? `${food.name}:${Math.round((food.per100g.kcal * grams) / 100)}` : `recipe:${food.name}`);
+  const seen = new Set(shown.map(same));
+  return list.filter((item) => !seen.has(same(item)));
+}

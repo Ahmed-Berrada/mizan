@@ -14,11 +14,13 @@ import { Body, Button, Card, Field, Row, Screen, Section } from '@/components/ui
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
-import { recentFoods } from '@/lib/recent';
+import { recentFoods, withoutShown } from '@/lib/recent';
 import { useAction } from '@/lib/useAction';
 import { useApi } from '@/lib/connection';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { space, usePalette } from '@/lib/theme';
+
+const PLUS = { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' } as const;
 
 /** Add food to a meal: search, recent foods, or quick add by numbers. */
 export default function GuardedAddFood() {
@@ -49,7 +51,9 @@ function AddFood() {
   const favourites = useMemo(() => currentFavourites(events), [events]);
   const usual = useMemo(() => usualFoods(events, meal, localDate(new Date())), [events, meal]);
 
-  const recent = useMemo(() => recentFoods(events), [events]);
+  // Each food once on this screen: favourites first, then what's usual here, then the rest.
+  const usualShown = useMemo(() => withoutShown(usual, favourites), [usual, favourites]);
+  const recent = useMemo(() => withoutShown(recentFoods(events), [...favourites, ...usual]), [events, favourites, usual]);
 
   // One entry at a time across every "+" on the screen.
   const { run } = useAction();
@@ -113,7 +117,7 @@ function AddFood() {
                     {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                   </Body>
                 </View>
-                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} style={PLUS}>
                   <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
                 </Tap>
               </Row>
@@ -122,10 +126,10 @@ function AddFood() {
         </Section>
       ) : null}
 
-      {debounced.length < 2 && usual.length > 0 ? (
+      {debounced.length < 2 && usualShown.length > 0 ? (
         <Section title={`Usual for ${meal}`}>
           <Card>
-            {usual.map(({ food, grams }) => (
+            {usualShown.map(({ food, grams }) => (
               <Row key={foodKey(food)} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
                 <View style={{ flex: 1 }}>
                   <Body numberOfLines={1}>{food.name}</Body>
@@ -133,7 +137,7 @@ function AddFood() {
                     {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                   </Body>
                 </View>
-                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} style={PLUS}>
                   <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
                 </Tap>
               </Row>
@@ -153,7 +157,7 @@ function AddFood() {
                     {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                   </Body>
                 </Tap>
-                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} style={PLUS}>
                   <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
                 </Tap>
               </Row>
@@ -176,7 +180,7 @@ function AddFood() {
                       1 serving · {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                     </Body>
                   </Tap>
-                  <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                  <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} style={PLUS}>
                     <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
                   </Tap>
                 </Row>

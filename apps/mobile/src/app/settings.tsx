@@ -81,7 +81,13 @@ export default function Settings() {
         </Card>
       </Section>
       {/* Face ID and Apple Health need the native app: a web page can't reach them. */}
-      {Platform.OS === 'web' ? null : (
+      {Platform.OS === 'web' ? (
+        <Section title="Health">
+          <Card>
+            <Button label="Apple Watch" kind="secondary" onPress={() => router.push('/apple-watch')} />
+          </Card>
+        </Section>
+      ) : (
         <>
           <Section title="Security">
             <Card>

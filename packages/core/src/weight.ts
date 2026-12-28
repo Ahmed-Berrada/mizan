@@ -270,10 +270,13 @@ export function weeklyCheckIn(input: CheckInInput): CheckIn {
         : `Your estimated expenditure (${expenditure} kcal) is far above the starting guess (${startingGuess} kcal): check your weigh-ins, food log and profile.`,
     );
   }
+  return { targets: macrosFor(kcal, trendKg, ratePerWeekKg), expenditure, change: current ? kcal - current.kcal : 0, notes };
+}
+
+function macrosFor(kcal: number, trendKg: number, ratePerWeekKg: number): Targets {
   const protein = Math.round(Math.min(trendKg * 1.8, (kcal * 0.4) / 4));
   const fat = Math.round(Math.min(Math.max(trendKg * (ratePerWeekKg > 0 ? 1 : 0.7), (kcal * 0.2) / 9), (kcal * 0.35) / 9));
-  const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
-  return { targets: { kcal, protein, carbs, fat }, expenditure, change: current ? kcal - current.kcal : 0, notes };
+  return { kcal, protein, carbs: Math.round((kcal - protein * 4 - fat * 9) / 4), fat };
 }
 
 function latest(events: MizanEvent[], type: MizanEvent['type']): MizanEvent | null {
@@ -299,9 +302,11 @@ export function latestGoal(events: MizanEvent[]): Goal | null {
   return e?.type === 'goal' ? e.payload : null;
 }
 
+const plannedRate = (goal: Goal, trendKg: number) => (goal.ratePercent === undefined ? goal.ratePerWeekKg : Math.round(trendKg * goal.ratePercent) / 100);
+
 /** The rate to aim for at this weight, in kg a week: 0 once the target weight is reached. */
 export function goalRate(goal: Goal, trendKg: number): number {
-  const rate = goal.ratePercent === undefined ? goal.ratePerWeekKg : Math.round(trendKg * goal.ratePercent) / 100;
+  const rate = plannedRate(goal, trendKg);
   const { targetKg } = goal;
   if (targetKg !== undefined && (rate > 0 ? trendKg >= targetKg : trendKg <= targetKg)) return 0;
   return rate;
@@ -369,4 +374,173 @@ export function startingTargets(profile: Profile, goal: Goal, kg: number, year: 
     current: null,
     sex: profile.sex,
   }).targets;
+}
+
+export interface WaistPoint {
+  date: string;
+  cm: number;
+}
+
+/** One waist measure per local day, oldest first. Measuring again the same day corrects it. */
+export function waistSeries(events: MizanEvent[]): WaistPoint[] {
+  const byDay = new Map<string, { at: number; cm: number }>();
+  for (const e of events) {
+    if (e.type !== 'waist') continue;
+    const at = Date.parse(e.occurredAt);
+    const date = localDate(new Date(at));
+    if (at >= (byDay.get(date)?.at ?? -Infinity)) byDay.set(date, { at, cm: e.payload.cm });
+  }
+  return [...byDay].map(([date, { cm }]) => ({ date, cm })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export interface BodyPhoto {
+  photoId: string;
+  date: string;
+}
+
+/** Progress photos that were not deleted, oldest first. The pictures themselves are on the server. */
+export function bodyPhotos(events: MizanEvent[]): BodyPhoto[] {
+  const deleted = new Set(events.flatMap((e) => (e.type === 'body_photo_delete' ? [e.payload.photoId] : [])));
+  const list = events.filter((e) => e.type === 'body_photo').sort((a, b) => a.payload.date.localeCompare(b.payload.date) || a.occurredAt.localeCompare(b.occurredAt));
+  return [...new Map(list.map((e) => [e.payload.photoId, { photoId: e.payload.photoId, date: e.payload.date }])).values()].filter((p) => !deleted.has(p.photoId));
+}
+
+/** Waist ÷ height from which a gain stops. */
+export const WAIST_HEIGHT_LIMIT = 0.5;
+/** Weekly gain, as a multiple of the goal, from which it's mostly fat. */
+const TOO_FAST = 1.5;
+const MIN_LOGGED_DAYS = 4;
+const MIN_REVIEW_WEIGH_INS = 1;
+/** Maintenance held after a bulk before a cut is proposed. */
+const MAINTENANCE_DAYS = 14;
+const SMALL_CUT_KG = -0.25;
+
+/** Kept with the targets, so the next review knows what was already decided. */
+export const TARGET_REASONS = {
+  week: 'weekly check-in',
+  too_fast: 'gaining too fast',
+  maintain: 'end of bulk',
+  cut: 'small cut',
+  stay: 'stay at maintenance',
+} as const;
+
+export interface Proposal {
+  kind: 'week' | 'too_fast' | 'maintain' | 'cut';
+  targets: Targets;
+  /** kcal against the targets in force. */
+  change: number;
+  /** Goal to save with the targets; null keeps the current one. */
+  goal: Goal | null;
+  notes: string[];
+  /** Why a bulk stops. */
+  stop: 'weight' | 'waist' | null;
+}
+
+export type Review =
+  /** No goal, no targets or no weight yet. */
+  | { kind: 'setup' }
+  | { kind: 'missing'; loggedDays: number; neededDays: number; weighedIn: boolean }
+  | { kind: 'wait'; date: string }
+  | Proposal;
+
+/** Trend at the end of a day; between or after weigh-ins, the last known one. */
+const trendAt = (series: TrendPoint[], date: string): number | null => series.findLast((p) => p.date <= date)?.trend ?? null;
+
+/** Kilos gained above the goal per week, when the last two weeks were both too fast; else null. */
+function excessGain(events: MizanEvent[], goal: Goal, goalDay: string, today: string): number | null {
+  const [mid, start] = [addDays(today, -7), addDays(today, -14)];
+  if (goalDay > start) return null;
+  const list = weighIns(events).filter((w) => !w.outlier);
+  if (!list.some((w) => w.date > mid && w.date <= today) || !list.some((w) => w.date > start && w.date <= mid)) return null;
+  const series = trendSeries(list);
+  const [a, b, c] = [trendAt(series, start), trendAt(series, mid), trendAt(series, today)];
+  if (a === null || b === null || c === null) return null;
+  const over = (from: number, to: number) => to - from > TOO_FAST * plannedRate(goal, from);
+  return over(a, b) && over(b, c) ? (c - a) / 2 - plannedRate(goal, b) : null;
+}
+
+/**
+ * The weekly check-in. It only proposes: targets and goal change when I accept. It needs 4
+ * logged days among the 7 before today and a weigh-in in the last 7 days, and comes back a week
+ * after the last change of targets. Pass the events of `planFor`, plus `waist`.
+ */
+export function weeklyReview(events: MizanEvent[], today: string): Review {
+  const { goal, profile, trendKg, estimate, checkIn } = planFor(events, today);
+  const current = currentTargets(events);
+  if (!goal || !current || !trendKg || !estimate.kcal || !checkIn) return { kind: 'setup' };
+
+  const status = dayStatusFor(events);
+  const loggedDays = Array.from({ length: 7 }, (_, i) => addDays(today, -1 - i)).filter((d) => status(d) === 'complete').length;
+  const weighed = weighIns(events).filter((w) => !w.outlier && w.date > addDays(today, -7) && w.date <= today).length;
+  if (loggedDays < MIN_LOGGED_DAYS || weighed < MIN_REVIEW_WEIGH_INS) {
+    return { kind: 'missing', loggedDays, neededDays: MIN_LOGGED_DAYS, weighedIn: weighed >= MIN_REVIEW_WEIGH_INS };
+  }
+  const next = addDays(localDate(new Date(current.setAt)), 7);
+  if (next > today) return { kind: 'wait', date: next };
+
+  const goals = events.flatMap((e) => (e.type === 'goal' ? [{ at: e.occurredAt, goal: e.payload as Goal }] : [])).sort((a, b) => b.at.localeCompare(a.at));
+  const goalAt = goals[0]?.at ?? '';
+  const goalDay = localDate(new Date(goalAt));
+  const planned = plannedRate(goal, trendKg);
+  /** Targets for another goal: like a new goal, not held back by the weekly limit. */
+  const switchTo = (kind: 'maintain' | 'cut', rate: number, stop: Proposal['stop']): Proposal => {
+    const { targets, notes } = weeklyCheckIn({ expenditure: estimate.kcal ?? 0, ratePerWeekKg: rate, trendKg, current: null, sex: profile?.sex ?? null });
+    return { kind, targets, change: targets.kcal - current.kcal, goal: { ratePerWeekKg: rate }, notes, stop };
+  };
+
+  if (planned > 0) {
+    const waist = waistSeries(events).at(-1);
+    if (goal.targetKg !== undefined && trendKg >= goal.targetKg) return switchTo('maintain', 0, 'weight');
+    if (waist && profile && waist.cm / profile.heightCm >= WAIST_HEIGHT_LIMIT) return switchTo('maintain', 0, 'waist');
+    // The trend lags: after one cut in calories, wait to see it before asking for another.
+    const justCut = events.some((e) => e.type === 'targets' && e.payload.reason === TARGET_REASONS.too_fast && localDate(new Date(e.occurredAt)) > addDays(today, -14));
+    const excess = justCut ? null : excessGain(events, goal, goalDay, today);
+    if (excess !== null) {
+      const less = Math.min(Math.max((excess * KCAL_PER_KG) / 7, 100), MAX_WEEKLY_CHANGE);
+      const floor = profile ? MIN_KCAL[profile.sex] : MIN_KCAL.female;
+      const kcal = Math.max(Math.min(Math.round((current.kcal - less) / 10) * 10, checkIn.targets.kcal), Math.min(floor, current.kcal));
+      return { kind: 'too_fast', targets: macrosFor(kcal, trendKg, planned), change: kcal - current.kcal, goal: null, notes: [], stop: null };
+    }
+  }
+  if (planned === 0 && goals[1] && plannedRate(goals[1].goal, trendKg) > 0 && goalDay <= addDays(today, -MAINTENANCE_DAYS)) {
+    const stayed = events.some((e) => e.type === 'targets' && e.payload.reason === TARGET_REASONS.stay && e.occurredAt > goalAt);
+    if (!stayed) return switchTo('cut', SMALL_CUT_KG, null);
+  }
+  return { kind: 'week', targets: checkIn.targets, change: checkIn.change, goal: null, notes: checkIn.notes, stop: null };
+}
+
+export interface BandPoint {
+  date: string;
+  low: number;
+  high: number;
+}
+
+const BAND_DAYS = 28;
+const BAND_AHEAD = 14;
+
+/**
+ * Where the weight should go: from half to 1.5 × the goal's rate, from the trend of 4 weeks ago
+ * (or from the day the goal was set) to 2 weeks ahead. Above it, the gain is too fast. It starts
+ * again from the real weight, so a slow month is never to be caught up. Pass weight and goal events.
+ */
+export function weightBand(events: MizanEvent[], today: string): BandPoint[] {
+  const goal = latestGoal(events);
+  const series = trendSeries(weighIns(events));
+  const goalAt = latest(events, 'goal')?.occurredAt;
+  const first = series[0]?.date;
+  if (!goal || !goalAt || !first) return [];
+  const start = [localDate(new Date(goalAt)), addDays(today, -BAND_DAYS), first].sort().at(-1) as string;
+  const kg = trendAt(series, start);
+  if (kg === null) return [];
+  const rate = goalRate(goal, kg);
+  const { targetKg } = goal;
+  const cap = (v: number) => (targetKg === undefined ? v : rate > 0 ? Math.min(v, targetKg) : Math.max(v, targetKg));
+  const out: BandPoint[] = [];
+  const end = addDays(today, BAND_AHEAD);
+  for (let d = start, week = 0; d <= end; d = addDays(d, 1), week += 1 / 7) {
+    // Holding my weight: 1 % either way is water.
+    const [a, b] = rate === 0 ? [kg * 0.99, kg * 1.01] : [cap(kg + 0.5 * rate * week), cap(kg + TOO_FAST * rate * week)];
+    out.push({ date: d, low: Math.min(a, b), high: Math.max(a, b) });
+  }
+  return out;
 }

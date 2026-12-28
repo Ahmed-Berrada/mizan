@@ -62,6 +62,8 @@ export default function RootLayout() {
           <Stack.Screen name="profile" options={{ title: 'Profile and goal', presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="health" options={{ title: 'Health data' }} />
+          <Stack.Screen name="apple-watch" options={{ title: 'Apple Watch' }} />
+          <Stack.Screen name="photos" options={{ title: 'Photos' }} />
           <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
           <Stack.Screen name="routine/[id]" options={{ title: 'Routine', presentation: 'modal' }} />
           <Stack.Screen name="recipe/[id]" options={{ title: 'Recipe', presentation: 'modal' }} />

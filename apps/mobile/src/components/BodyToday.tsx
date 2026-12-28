@@ -46,7 +46,7 @@ export function BodyToday({ events, date, totals, targets }: Props) {
         const day = localDate(new Date(w.startedAt));
         return day >= from && day <= date;
       })
-      .reduce((n, w) => n + w.sets.filter((s) => !s.warmup).length, 0);
+      .reduce((n, w) => n + w.sets.filter((s) => !s.warmup && !s.dropOf).length, 0);
     return { sets, sleep: healthDays(events).get(date)?.sleepMinutes ?? null, kg: weighIns(events).findLast((w) => w.date <= date) ?? null };
   }, [events, date]);
 

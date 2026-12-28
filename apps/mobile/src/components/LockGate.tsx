@@ -50,7 +50,7 @@ export function LockGate({ children }: { children: ReactNode }) {
   const backgroundAt = useRef<number | null>(null);
 
   const unlock = useCallback(async () => {
-    const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Mizan' });
+    const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Toji' });
     if (result.success) setLocked(false);
   }, []);
 
@@ -112,7 +112,7 @@ export function LockGate({ children }: { children: ReactNode }) {
         <Cover>
           {asking ? (
             <>
-              <Title>Mizan is locked</Title>
+              <Title>Toji is locked</Title>
               <Body muted>Your health data is hidden until you unlock.</Body>
               <Button label="Unlock" onPress={unlock} />
             </>

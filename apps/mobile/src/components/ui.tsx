@@ -54,15 +54,16 @@ export function Section({ title, children }: { title: string; children: ReactNod
   const p = usePalette();
   return (
     <View style={{ gap: space.sm }}>
-      <Text style={[styles.sectionTitle, { color: p.muted }]}>{title.toUpperCase()}</Text>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: p.text }]}>{title}</Text>
       {children}
     </View>
   );
 }
 
+/** A group set apart by a thin rule: white space does the rest. */
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const p = usePalette();
-  return <View style={[styles.card, { backgroundColor: p.card, borderColor: p.border }, style]}>{children}</View>;
+  return <View style={[styles.card, { borderTopColor: p.border }, style]}>{children}</View>;
 }
 
 interface ButtonProps {
@@ -147,7 +148,7 @@ const CONFIDENCE_TEXT: Record<Confidence, string> = {
 
 export function ConfidencePill({ confidence }: { confidence: Confidence }) {
   const p = usePalette();
-  const color = confidence === 'high' ? p.muted : confidence === 'medium' ? '#C98A1B' : p.danger;
+  const color = confidence === 'high' ? p.muted : confidence === 'medium' ? p.text : p.danger;
   return (
     <View style={[styles.pill, { borderColor: color }]}>
       <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{CONFIDENCE_TEXT[confidence]}</Text>
@@ -160,12 +161,12 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 }
 
 const styles = StyleSheet.create({
-  screenBody: { padding: space.lg, gap: space.lg, paddingBottom: 48 },
-  title: { fontSize: 28, fontWeight: '700' },
+  screenBody: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.lg, gap: space.xl, paddingBottom: 48 },
+  title: { fontSize: 28, fontWeight: '500', letterSpacing: -0.6 },
   body: { fontSize: 16, lineHeight: 22 },
-  sectionTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
-  card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.sm },
-  button: { borderRadius: radius.sm, borderWidth: 1, paddingVertical: 14, alignItems: 'center' },
+  sectionTitle: { fontSize: 18, fontWeight: '600' },
+  card: { borderTopWidth: 1, paddingTop: space.md, gap: space.md },
+  button: { borderRadius: radius.sm, borderWidth: 1, minHeight: 52, justifyContent: 'center', alignItems: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600' },
   fieldLabel: { fontSize: 13, fontWeight: '600' },
   input: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 12, fontSize: 16 },

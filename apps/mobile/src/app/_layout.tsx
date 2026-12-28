@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { LockGate } from '@/components/LockGate';
 import { ConnectionProvider, useConnection } from '@/lib/connection';
 import '@/lib/platform-setup';
-import { usePalette } from '@/lib/theme';
+import { usePalette, useScheme } from '@/lib/theme';
 
 /** Opening a screen directly must not render it before the pairing is read from the phone. */
 function WhenReady({ children }: { children: ReactNode }) {
@@ -25,12 +25,21 @@ export default function RootLayout() {
     () => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 5 * 60_000 } } }),
   );
   const p = usePalette();
+  const scheme = useScheme();
+
+  // On the web the page around the app and the browser bar follow the chosen colours too.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.body.style.background = p.bg;
+    document.documentElement.style.colorScheme = scheme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.bg);
+  }, [p.bg, scheme]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <LockGate>
       <ConnectionProvider>
-        <StatusBar style="auto" />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <WhenReady>
         <Stack
           screenOptions={{
@@ -51,6 +60,7 @@ export default function RootLayout() {
           <Stack.Screen name="entry/[id]" options={{ title: 'Entry', presentation: 'modal' }} />
           <Stack.Screen name="targets" options={{ title: 'Targets', presentation: 'modal' }} />
           <Stack.Screen name="profile" options={{ title: 'Profile and goal', presentation: 'modal' }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="health" options={{ title: 'Health data' }} />
           <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
           <Stack.Screen name="routine/[id]" options={{ title: 'Routine', presentation: 'modal' }} />

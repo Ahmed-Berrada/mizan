@@ -1,32 +1,66 @@
 import type { ScoreLabel } from '@mizan/core';
+import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { loadAppearance, saveAppearance } from './settings';
+
 const light = {
-  bg: '#F6F5F1',
+  bg: '#F6FAFD',
   card: '#FFFFFF',
-  text: '#16181D',
-  muted: '#6B7078',
-  border: '#E4E2DC',
-  accent: '#1F6F5C',
+  text: '#07121F',
+  muted: '#4C5D72',
+  border: '#D3DEE9',
+  /** Thin lines that tie a number to the body, and empty gauges. */
+  line: '#7D93AA',
+  accent: '#005FA8',
   accentText: '#FFFFFF',
-  danger: '#C2413B',
+  danger: '#B3263A',
+  /** Muscles by how much they work: strong, medium, light. Same colours as the figures. */
+  muscle: { 3: '#003F80', 2: '#3A97DA', 1: '#A5D3F0' },
 };
 
 const dark: typeof light = {
-  bg: '#0F1113',
-  card: '#1A1D21',
-  text: '#F1F1EE',
-  muted: '#9A9FA6',
-  border: '#2A2E34',
-  accent: '#4DB89A',
-  accentText: '#0F1113',
-  danger: '#E5675F',
+  bg: '#05080D',
+  card: '#0D141D',
+  text: '#EDF4FB',
+  muted: '#93A3B8',
+  border: '#1C2836',
+  line: '#5F7590',
+  accent: '#62D9FF',
+  accentText: '#03141A',
+  danger: '#FF8A96',
+  muscle: { 3: '#8EE8FF', 2: '#2F9DCB', 1: '#2B5A72' },
 };
 
 export type Palette = typeof light;
+export type Scheme = 'dark' | 'light';
+export type Appearance = Scheme | 'phone';
+
+let appearance: Appearance = loadAppearance();
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+
+export const useAppearance = (): Appearance => useSyncExternalStore(subscribe, () => appearance, () => appearance);
+
+export async function setAppearance(next: Appearance): Promise<void> {
+  await saveAppearance(next);
+  appearance = next;
+  listeners.forEach((fn) => fn());
+}
+
+/** Dark unless I chose otherwise. */
+export function useScheme(): Scheme {
+  const phone = useColorScheme();
+  const chosen = useAppearance();
+  if (chosen !== 'phone') return chosen;
+  return phone === 'light' ? 'light' : 'dark';
+}
 
 export function usePalette(): Palette {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useScheme() === 'dark' ? dark : light;
 }
 
 export const LABEL_COLOR: Record<ScoreLabel, string> = {
@@ -43,5 +77,5 @@ export const LABEL_TEXT: Record<ScoreLabel, string> = {
   bad: 'Bad',
 };
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
-export const radius = { sm: 8, md: 14, lg: 22 } as const;
+export const space = { xs: 4, sm: 8, md: 12, lg: 20, xl: 28 } as const;
+export const radius = { sm: 8, md: 10, lg: 22 } as const;

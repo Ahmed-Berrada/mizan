@@ -21,7 +21,7 @@ type Extras = MediaTrackCapabilities & { torch?: boolean; zoom?: { min: number; 
 
 function cameraProblem(error: unknown): string {
   const name = error instanceof Error ? error.name : '';
-  if (name === 'NotAllowedError') return 'The camera is blocked. Allow it for this site in the settings, then open Mizan again.';
+  if (name === 'NotAllowedError') return 'The camera is blocked. Allow it for this site in the settings, then open Toji again.';
   if (name === 'NotFoundError') return 'No camera found on this device.';
   if (name === 'NotReadableError') return 'The camera is used by another app. Close it, then try again.';
   return 'The camera didn’t start.';

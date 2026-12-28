@@ -6,6 +6,7 @@ import { Body, Button, Card, Field, Screen, Title } from '@/components/ui';
 import { ApiError, createApi, normalizeServerUrl, type Status } from '@/lib/api';
 import { useConnection } from '@/lib/connection';
 import { serverTrouble } from '@/lib/errors';
+import { usePalette } from '@/lib/theme';
 
 const MIN_PASSPHRASE = 12;
 /** The web app is served by the server itself: its address is already known. */
@@ -25,6 +26,7 @@ function explain(error: unknown): string {
 
 /** Connect the phone to the home server: create the vault if needed, then pair this device. */
 export default function Setup() {
+  const p = usePalette();
   const { connect } = useConnection();
   const [url, setUrl] = useState(OWN_SERVER);
   const [status, setStatus] = useState<Status | null>(null);
@@ -82,7 +84,7 @@ export default function Setup() {
 
   return (
     <Screen>
-      <Title>Mizan</Title>
+      <Title>Toji</Title>
       <Body muted>Connect to your home server. It’s only reachable over Tailscale, so keep Tailscale on.</Body>
 
       <Card>
@@ -123,7 +125,7 @@ export default function Setup() {
         </Card>
       ) : null}
 
-      {error ? <Body style={{ color: '#C2413B' }}>{error}</Body> : null}
+      {error ? <Body style={{ color: p.danger }}>{error}</Body> : null}
     </Screen>
   );
 }

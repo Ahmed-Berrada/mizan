@@ -34,3 +34,19 @@ export async function lockEnabled(): Promise<boolean> {
 export async function setLockEnabled(on: boolean): Promise<void> {
   await SecureStore.setItemAsync('mizan.lock', on ? '1' : '0', OPTIONS);
 }
+
+const APPEARANCE_KEY = 'mizan.appearance';
+
+/** Read at once, before the first screen, so the app never flashes in the wrong colours. */
+export function loadAppearance(): 'dark' | 'light' | 'phone' {
+  try {
+    const saved = SecureStore.getItem(APPEARANCE_KEY, OPTIONS);
+    return saved === 'light' || saved === 'phone' ? saved : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+export async function saveAppearance(value: 'dark' | 'light' | 'phone'): Promise<void> {
+  await SecureStore.setItemAsync(APPEARANCE_KEY, value, OPTIONS);
+}

@@ -25,6 +25,5 @@ export type ImageSize = 100 | 200 | 400 | 'full';
 
 /** `beauty`: photos of cosmetics live on the sister site, with the same folders. */
 export function offImageUrl(code: string, key: string, rev: number, size: ImageSize = 400, site: 'food' | 'beauty' = 'food'): string {
-  const suffix = size === 'full' ? '' : `.${size}`;
-  return `https://images.open${site}facts.org/images/products/${offImageFolder(code)}/${key}.${rev}${suffix}.jpg`;
+  return `https://images.open${site}facts.org/images/products/${offImageFolder(code)}/${key}.${rev}.${size}.jpg`;
 }

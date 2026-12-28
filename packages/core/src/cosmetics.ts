@@ -108,12 +108,12 @@ export interface ParsedLabel {
   cut: boolean;
 }
 
-const HEADER = /\b(?:ingr[eé]dien[a-zé]*|inci|composition)\b[^:,\n]{0,40}:/i;
+const HEADER = /\b(?:ingr[eé]dien[a-zé]*|inci|composition)\b(?:[^:,\n]{0,40}:|\s*;)/i;
 const HEADER_WORD = /^[^\p{L}\d]*(?:ingr[eé]dient[a-zé]*|inci)\b[\s/:.-]*/iu;
 const MAY_CONTAIN = /\+\s*\/\s*-|±|\b(?:may|can) contain\b|\bpeut contenir\b|\bkann enthalten\b|\bpuede contener\b/i;
 /** What follows the list on a pack: factory codes, addresses, footnotes, warnings. */
 const TAIL = [
-  /\(?\s*\bF\.?\s?I\.?\s?L\.?(?=[\s:.]*[A-Z]?\d)/i,
+  /\(?\s*\bF\.?\s?[I1L]\.?\s?L\.?(?=[\s:.]*[A-Z]?\d)/i,
   /[*¹²³†°]+\s*:?\s*(?=(?:ingr[eé]d|issu|from\b|certifi|organic|origin|d.origine|produit|natur|composant|component|constitu|conten|agricul|provenant|obtain|made\b|bio\b))/i,
   /\b\d{1,3}(?:[.,]\d+)?\s?%\s*(?:of|du|des|de|d.|total|natur|ingr)\b/i,
   /\b(?:made in|fabriqu[ée]|distribu[ée]|manufactured|not for sale|keep out|tenir hors|pr[ée]cautions?|warnings?|avertissements?|mode d.emploi|directions|dermatologically|test[ée] sous)\b/i,
@@ -376,8 +376,8 @@ export interface Finding {
   ref: string;
   /** One plain sentence. */
   reason: string;
-  /** The rule as published. */
-  official: string;
+  /** The condition in full, when the sentence only says there is one. */
+  rule: string | null;
   url: string;
   /** Date of the list, or the day it was read. */
   date: string;
@@ -469,14 +469,37 @@ export function readEntry(entry: ListEntry, substance?: Substance): { status: Ca
   }
 }
 
+/** The parts of "(a) … (b) …", by letter; null when the text isn't built that way. */
+function byLetter(text: string): Map<string, string> | null {
+  const marks = [...text.matchAll(/(?:^|\s)\(?([a-h])\)\s/g)];
+  if (marks.length === 0 || marks[0]?.index !== 0) return null;
+  const parts = new Map<string, string>();
+  marks.forEach((m, i) => parts.set(m[1] ?? '', text.slice(m.index + m[0].length, marks[i + 1]?.index).replace(/[;,.\s]+$/, '')));
+  return parts.size === marks.length ? parts : null;
+}
+
+/** The condition as published, with each dose put next to its kind of product. */
+function ruleText(entry: ListEntry, reason: string): string | null {
+  if (entry.list === 'annex-II') return clip(oneLine(entry.name), 350);
+  const where = oneLine(entry.where ?? '');
+  const max = oneLine(entry.max ?? '');
+  const other = oneLine(entry.other ?? '');
+  const kinds = byLetter(where);
+  const doses = byLetter(max);
+  const paired = kinds && doses && kinds.size === doses.size && [...kinds.keys()].every((k) => (doses.get(k) ?? 'x'.repeat(99)).length <= 60);
+  const dose = paired ? [...kinds].map(([k, kind]) => `${kind}: ${doses.get(k)}`).join('. ') : reason.includes('Allowed up to a') || !max.includes('%') ? [where, max].filter(Boolean).join(': ') : where;
+  return clip([dose.replace(/\.$/, ''), other].filter(Boolean).join('. '), 350) || null;
+}
+
 function findingOf(entry: ListEntry, substance: Substance, index: CareIndex): Finding {
   const source = index.sources.get(entry.list);
-  const official = [entry.name, entry.where, entry.max, entry.other].map((s) => oneLine(s ?? '')).filter(Boolean).join(' · ');
+  const { status, reason } = readEntry(entry, substance);
   return {
-    ...readEntry(entry, substance),
+    status,
+    reason,
     list: entry.list,
     ref: entry.ref,
-    official: clip(official, 600),
+    rule: status === 'limited' && !entry.allergen ? ruleText(entry, reason) : null,
     url: entry.page ?? source?.url ?? '',
     date: source?.updated ?? source?.readAt.slice(0, 10) ?? '',
   };

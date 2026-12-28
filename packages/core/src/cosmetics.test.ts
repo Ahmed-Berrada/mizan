@@ -30,6 +30,7 @@ describe('reading a label', () => {
 
   it('drops the heading and what follows the list', () => {
     expect(names('DOVE STICK Ingredients: Aqua, Glycerin, Parfum. Not for sale in USA')).toEqual(['Aqua', 'Glycerin', 'Parfum']);
+    expect(names('1121589 H - INGREDIENTS ; AQUA / WATER, PARFUM (F.1.L. 2288697/2). TM')).toEqual(['AQUA / WATER', 'PARFUM']);
     expect(names('Ingrédients / Ingredients : AQUA/WATER, GLYCERIN, PARFUM/FRAGRANCE (F.I.L. Z70044907/1).')).toEqual(['AQUA/WATER', 'GLYCERIN', 'PARFUM/FRAGRANCE']);
     expect(names('Aqua, Aloe Vera*, Parfum. *Ingrédients issus de l’agriculture biologique')).toEqual(['Aqua', 'Aloe Vera', 'Parfum']);
   });
@@ -143,6 +144,16 @@ describe('the sheet', () => {
     expect(headline).toBe('Nothing banned, no known disruptor. One ingredient has a legal limit.');
     expect(ingredients[1]).toMatchObject({ status: 'limited', allergen: true });
     expect(ingredients[2]).toMatchObject({ status: 'unlisted', findings: [{ reason: 'Colour allowed in cosmetics.' }] });
+  });
+
+  it('puts each dose next to its kind of product', () => {
+    const acid = entry({ list: 'annex-III', ref: '98', name: 'Salicylic acid', names: ['SALICYLIC ACID'], where: '(a) Rinse-off hair products (b) Other products', max: '(a) 3.0% (b) 2.0%', other: 'Not for children under 3' });
+    const own = buildCareIndex({ sources: data.sources, entries: [acid] }, [['SALICYLIC ACID', []], ['AQUA', []]]);
+    expect(careSheet('Aqua, Salicylic acid', own).ingredients[1]?.findings[0]).toMatchObject({
+      reason: 'Allowed up to a limit that depends on the product.',
+      rule: 'Rinse-off hair products: 3.0%. Other products: 2.0%. Not for children under 3',
+    });
+    expect(statusOf('Aqua, Butylparaben', 'BUTYLPARABEN')?.findings[1]).toMatchObject({ reason: 'Preservative. Allowed up to 0.14%.', rule: null });
   });
 
   it('shows unknown names and never counts them as fine', () => {

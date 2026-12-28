@@ -12,6 +12,7 @@ import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { num, t } from '@/lib/i18n';
+import { foodName } from '@/lib/names';
 
 import { MealPicker } from '../log/[code]';
 
@@ -48,7 +49,7 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
 
   return (
     <Screen>
-      <Title>{entry.food.name}</Title>
+      <Title>{foodName(entry.food.name)}</Title>
       <Card>
         <NumberField label={t('Amount (g or ml)')} rules={LIMITS.grams} value={grams} onChangeText={setGrams} />
         <MealPicker value={meal} onChange={setMeal} />
@@ -67,7 +68,7 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
           label={t('Delete')}
           kind="danger"
           onPress={async () => {
-            if (!(await confirm(t('Delete entry?'), t('“{name}” will be removed from your journal.', { name: entry.food.name }), t('Delete')))) return;
+            if (!(await confirm(t('Delete entry?'), t('“{name}” will be removed from your journal.', { name: foodName(entry.food.name) }), t('Delete')))) return;
             await save({ type: 'food_entry_delete', payload: { entryId: entry.entryId } });
             router.back();
           }}

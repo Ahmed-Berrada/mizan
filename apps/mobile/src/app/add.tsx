@@ -20,6 +20,7 @@ import { useApi } from '@/lib/connection';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { space, usePalette } from '@/lib/theme';
 import { msg, num, t } from '@/lib/i18n';
+import { foodName } from '@/lib/names';
 
 const USUAL_FOR: Record<Meal, string> = { breakfast: msg('Usual for breakfast'), lunch: msg('Usual for lunch'), dinner: msg('Usual for dinner'), snack: msg('Usual for snack') };
 
@@ -40,12 +41,12 @@ function FoodRow({ food, grams, starred, onOpen, onAdd }: { food: LoggedFood; gr
   return (
     <Row style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
       <Tap style={{ flex: 1 }} onPress={onOpen}>
-        <Body numberOfLines={1}>{starred ? '★ ' : ''}{food.name}</Body>
+        <Body numberOfLines={1}>{starred ? '★ ' : ''}{foodName(food.name)}</Body>
         <Body muted>
           {num(grams)} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
         </Body>
       </Tap>
-      <Tap accessibilityLabel={t('Add {name}', { name: food.name })} onPress={onAdd} style={PLUS}>
+      <Tap accessibilityLabel={t('Add {name}', { name: foodName(food.name) })} onPress={onAdd} style={PLUS}>
         <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
       </Tap>
     </Row>
@@ -100,7 +101,7 @@ function AddFood() {
     await relog(
       {
         code: null,
-        name: qa.name.trim() || t('Quick add'),
+        name: qa.name.trim() || 'Quick add',
         brand: null,
         per100g: { kcal: per100(qaKcal) ?? 0, protein: per100(protein), carbs: per100(carbs), fat: per100(fat), fiber: null, sugars: null, satFat: null, salt: null },
         nova: null,

@@ -1,5 +1,7 @@
-import { language } from '@mizan/core';
 import type { BeautyProduct, CareSheet, Confidence, HealthScore, MizanEvent, Product, ScoreLabel, WatchReport } from '@mizan/core';
+
+// Also reads the phone's language: every request says it.
+import { language } from './i18n';
 
 /** Typed client for the Mizan server (apps/server). Pure: `fetch` is injectable for tests. */
 

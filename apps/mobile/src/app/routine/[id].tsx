@@ -1,6 +1,5 @@
 import {
   currentRoutines,
-  exerciseById,
   moveExercise,
   normalizePlan,
   pairableWith,
@@ -26,6 +25,7 @@ import { checkNumber } from '@/lib/number';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { t } from '@/lib/i18n';
+import { nameOfExercise, routineName } from '@/lib/names';
 
 export default function RoutineScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,7 +37,7 @@ export default function RoutineScreen() {
 
 function RoutineForm({ existing }: { existing: Routine | null }) {
   const save = useRecord();
-  const [name, setName] = useState(existing?.name ?? '');
+  const [name, setName] = useState(existing ? routineName(existing.name) : '');
   // Numbers stay as typed until saving, so a field can be emptied and retyped.
   const [items, setItems] = useState(() =>
     (existing?.exercises ?? []).map((x) => ({
@@ -78,7 +78,7 @@ function RoutineForm({ existing }: { existing: Routine | null }) {
     <Screen>
       <Field label={t('Routine name')} maxLength={100} value={name} onChangeText={setName} placeholder={t('Upper A, Legs, Full body…')} />
       {items.map((x, i) => {
-        const name = exerciseById(x.exerciseId)?.name ?? x.exerciseId;
+        const name = nameOfExercise(x.exerciseId);
         const side = pairableWith(items, i);
         const above = Boolean(items[i - 1]?.superset);
         return (
@@ -135,7 +135,7 @@ function RoutineForm({ existing }: { existing: Routine | null }) {
         label={t('Save routine')}
         disabled={missing !== null}
         onPress={async () => {
-          await save({ type: 'routine', payload: { routineId: existing?.routineId ?? randomUUID(), name: name.trim(), exercises } });
+          await save({ type: 'routine', payload: { routineId: existing?.routineId ?? randomUUID(), name: existing && name.trim() === routineName(existing.name) ? existing.name : name.trim(), exercises } });
           notify(t('Saved'));
           router.back();
         }}
@@ -145,7 +145,7 @@ function RoutineForm({ existing }: { existing: Routine | null }) {
           label={t('Delete routine')}
           kind="danger"
           onPress={async () => {
-            if (!(await confirm(t('Delete routine?'), t('“{name}” will be removed. Past workouts stay.', { name: existing.name }), t('Delete')))) return;
+            if (!(await confirm(t('Delete routine?'), t('“{name}” will be removed. Past workouts stay.', { name: routineName(existing.name) }), t('Delete')))) return;
             await save({ type: 'routine_delete', payload: { routineId: existing.routineId } });
             router.back();
           }}

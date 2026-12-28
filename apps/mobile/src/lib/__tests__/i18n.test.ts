@@ -1,5 +1,6 @@
 import * as ts from 'typescript';
 
+import { FR as CORE, WORDS as CORE_WORDS } from '../../../../../packages/core/src/fr';
 import { FR } from '../fr';
 import { WORDS } from '../words';
 
@@ -10,6 +11,10 @@ const fs = jest.requireActual<{
   readdirSync: (path: string, options: { recursive: true }) => string[];
   readFileSync: (path: string, encoding: 'utf8') => string;
 }>('node:fs');
+
+/** What the app can show in French: its own texts and those of the shared package. */
+const shared: Readonly<Record<string, string>> = { ...CORE_WORDS, ...CORE };
+const all = { ...shared, ...FR };
 
 const SRC = `${__dirname}/../..`;
 /** Not sources of texts: the tests, the dictionary and the generated figures. */
@@ -76,12 +81,16 @@ describe('French', () => {
 
   it('has every text of the app, and nothing else', () => {
     expect(unreadable).toEqual([]);
-    expect([...texts].filter((en) => !(en in FR))).toEqual([]);
+    expect([...texts].filter((en) => !(en in all))).toEqual([]);
     expect(Object.keys(FR).filter((en) => !texts.has(en))).toEqual([]);
   });
 
   it('has the words that come as data', () => {
-    expect(WORDS.filter((word) => !(word in FR))).toEqual([]);
+    expect(WORDS.filter((word) => !(word in all))).toEqual([]);
+  });
+
+  it('does not translate again what the shared package already does', () => {
+    expect(Object.keys(FR).filter((en) => en in shared)).toEqual([]);
   });
 
   it('keeps the same {values} in both languages', () => {

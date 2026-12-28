@@ -1,4 +1,5 @@
 import { Alert, Platform } from 'react-native';
+import { t } from './i18n';
 
 /** Ask before doing something hard to undo. `Alert.alert` does nothing on web. */
 export function confirm(title: string, message: string, okLabel: string): Promise<boolean> {
@@ -8,7 +9,7 @@ export function confirm(title: string, message: string, okLabel: string): Promis
       title,
       message,
       [
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
         { text: okLabel, style: 'destructive', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },

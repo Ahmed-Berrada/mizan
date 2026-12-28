@@ -2,6 +2,7 @@ import type { ScoreLabel } from '@mizan/core';
 import { useSyncExternalStore } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
+import { msg } from './i18n';
 import { loadAppearance, saveAppearance } from './settings';
 
 const light = {
@@ -74,10 +75,10 @@ export const LABEL_COLOR: Record<ScoreLabel, string> = {
 };
 
 export const LABEL_TEXT: Record<ScoreLabel, string> = {
-  excellent: 'Excellent',
-  good: 'Good',
-  poor: 'Poor',
-  bad: 'Bad',
+  excellent: msg('Excellent'),
+  good: msg('Good'),
+  poor: msg('Poor'),
+  bad: msg('Bad'),
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 20, xl: 28 } as const;

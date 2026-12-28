@@ -4,6 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import { useCallback } from 'react';
 
 import { exportToHealth } from './health/sync';
+import { t, tn } from './i18n';
 import { notify } from './notify';
 import { recordAll } from './record';
 
@@ -28,19 +29,19 @@ export function useCopy() {
       try {
         // All or nothing: half a day would be hard to spot.
         const saved = await recordAll(payloads.map((payload) => ({ type: 'food_entry' as const, payload })));
-        for (const event of saved) Promise.resolve(exportToHealth(event)).catch(() => notify('Saved, but not written to the health app.', 'info'));
+        for (const event of saved) Promise.resolve(exportToHealth(event)).catch(() => notify(t('Saved, but not written to the health app.'), 'info'));
       } catch (error) {
         recent.delete(key);
         throw error;
       }
       await refresh();
-      notify(`${payloads.length} ${payloads.length === 1 ? 'food' : 'foods'} added to ${where}`, 'success', {
-        label: 'Undo',
+      notify(tn(payloads.length, '{n} food added to {where}', '{n} foods added to {where}', { where }), 'success', {
+        label: t('Undo'),
         run: async () => {
           await recordAll(payloads.map(({ entryId }) => ({ type: 'food_entry_delete' as const, payload: { entryId } })));
           recent.delete(key);
           await refresh();
-          notify('Copy undone', 'info');
+          notify(t('Copy undone'), 'info');
         },
       });
       return true;

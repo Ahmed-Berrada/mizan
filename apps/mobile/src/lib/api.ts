@@ -1,3 +1,4 @@
+import { language } from '@mizan/core';
 import type { BeautyProduct, CareSheet, Confidence, HealthScore, MizanEvent, Product, ScoreLabel, WatchReport } from '@mizan/core';
 
 /** Typed client for the Mizan server (apps/server). Pure: `fetch` is injectable for tests. */
@@ -102,6 +103,8 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
   async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 15_000, read: (res: Response) => Promise<unknown> = (res) => res.json()): Promise<T> {
     const headers = new Headers(init.headers);
     if (conn.token) headers.set('authorization', `Bearer ${conn.token}`);
+    // The server writes its sentences in this language.
+    headers.set('accept-language', language());
     if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
     const controller = new AbortController();
     const abort = () => controller.abort();

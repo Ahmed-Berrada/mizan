@@ -1,3 +1,4 @@
+import { num, t } from './i18n';
 import type { Per100g, Product } from './product';
 
 /**
@@ -56,13 +57,13 @@ const OUTLIER_MIN_DIFF: Record<keyof CategoryStats, number> = {
   salt: 1.2,
   protein: 8,
 };
-const NUTRIENT_NAME: Record<keyof CategoryStats, string> = {
-  kcal: 'energy',
-  sugars: 'sugars',
-  fat: 'fat',
-  satFat: 'saturated fat',
-  salt: 'salt',
-  protein: 'protein',
+const NUTRIENT_NAME: Record<keyof CategoryStats, () => string> = {
+  kcal: () => t('energy'),
+  sugars: () => t('sugars'),
+  fat: () => t('fat'),
+  satFat: () => t('saturated fat'),
+  salt: () => t('salt'),
+  protein: () => t('protein'),
 };
 
 /** Nutrients that are implausible for the category, e.g. a hazelnut spread with almost no sugar. */
@@ -75,7 +76,7 @@ export function categoryOutliers(n: Per100g, stats: CategoryStats): string[] {
     const diff = Math.abs(value - s.median);
     const robustSd = 1.4826 * s.mad;
     if (diff > OUTLIER_MIN_DIFF[key] && (robustSd === 0 || diff / robustSd > OUTLIER_Z)) {
-      out.push(`${NUTRIENT_NAME[key]} ${value} vs ${s.median} typical`);
+      out.push(t('{name} {value} vs {median} typical', { name: NUTRIENT_NAME[key](), value: num(value), median: num(s.median) }));
     }
   }
   return out;
@@ -133,11 +134,11 @@ export function checkProduct(
   let kcalCorrected = false;
 
   const values = Object.values(n).filter((v): v is number => v !== null);
-  if (values.some((v) => v < 0)) issues.push(issue('negative_value', 'major', 'A nutrient value is negative.'));
+  if (values.some((v) => v < 0)) issues.push(issue('negative_value', 'major', t('A nutrient value is negative.')));
 
-  if (n.kcal === null) issues.push(issue('missing_energy', 'major', 'Energy (kcal) is missing.'));
+  if (n.kcal === null) issues.push(issue('missing_energy', 'major', t('Energy (kcal) is missing.')));
   if (n.protein === null || n.carbs === null || n.fat === null) {
-    issues.push(issue('missing_macros', 'major', 'Protein, carbohydrates or fat is missing.'));
+    issues.push(issue('missing_macros', 'major', t('Protein, carbohydrates or fat is missing.')));
   }
 
   const expected = expectedKcal(n);
@@ -157,37 +158,37 @@ export function checkProduct(
     const alcoholCouldExplain = alcoholMissing && given > expected && given - expected <= 7 * 79;
 
     if (alcoholic && alcoholCouldExplain && (mismatch || looksLikeKj)) {
-      issues.push(issue('alcohol_unknown', 'minor', "Alcohol content is missing, so the energy can't be checked."));
+      issues.push(issue('alcohol_unknown', 'minor', t("Alcohol content is missing, so the energy can't be checked.")));
     } else if (looksLikeKj && !alcoholCouldExplain) {
       kcal = Math.round((given / KJ_PER_KCAL) * 10) / 10;
       kcalCorrected = true;
       issues.push(
-        issue('energy_looks_like_kj', 'minor', `Energy looks like kJ entered as kcal; using ${kcal} kcal.`),
+        issue('energy_looks_like_kj', 'minor', t('Energy looks like kJ entered as kcal; using {kcal} kcal.', { kcal: num(kcal) })),
       );
     } else if (n.kcal > 20 && alcohol === 0 && n.protein === 0 && n.carbs === 0 && n.fat === 0) {
-      issues.push(issue('energy_without_macros', 'major', 'Energy is given but all macros are zero.'));
+      issues.push(issue('energy_without_macros', 'major', t('Energy is given but all macros are zero.')));
     } else if (mismatch) {
       issues.push(
         issue(
           'energy_mismatch',
           'major',
-          `Energy (${n.kcal} kcal) doesn't match the macros (≈${Math.round(expected)} kcal).${alcoholCouldExplain ? ' Missing alcohol could explain it.' : ''}`,
+          `${t("Energy ({kcal} kcal) doesn't match the macros (≈{expected} kcal).", { kcal: num(n.kcal), expected: num(Math.round(expected)) })}${alcoholCouldExplain ? ` ${t('Missing alcohol could explain it.')}` : ''}`,
         ),
       );
     }
   }
 
   if (kcal !== null && kcal > MAX_KCAL) {
-    issues.push(issue('energy_over_max', 'major', `Energy above ${MAX_KCAL} kcal per 100 g is impossible.`));
+    issues.push(issue('energy_over_max', 'major', t('Energy above {max} kcal per 100 g is impossible.', { max: num(MAX_KCAL) })));
   }
 
   const mass = (n.protein ?? 0) + (n.carbs ?? 0) + (n.fat ?? 0) + (n.fiber ?? 0) + (n.salt ?? 0);
-  if (mass > 105) issues.push(issue('macros_over_100g', 'major', `Nutrients add up to ${Math.round(mass)} g per 100 g.`));
+  if (mass > 105) issues.push(issue('macros_over_100g', 'major', t('Nutrients add up to {mass} g per 100 g.', { mass: num(Math.round(mass)) })));
   if (n.sugars !== null && n.carbs !== null && n.sugars > n.carbs + 0.5) {
-    issues.push(issue('sugars_over_carbs', 'major', 'Sugars are higher than total carbohydrates.'));
+    issues.push(issue('sugars_over_carbs', 'major', t('Sugars are higher than total carbohydrates.')));
   }
   if (n.satFat !== null && n.fat !== null && n.satFat > n.fat + 0.5) {
-    issues.push(issue('sat_fat_over_fat', 'major', 'Saturated fat is higher than total fat.'));
+    issues.push(issue('sat_fat_over_fat', 'major', t('Saturated fat is higher than total fat.')));
   }
 
   // Duplicates of the same product disagree: strong evidence of a data-entry error. Values I
@@ -201,12 +202,12 @@ export function checkProduct(
       const value = n[key];
       if (median === null || value === null || fixed.has(key)) continue;
       if (Math.abs(value - median) > Math.max(CONSENSUS_TOLERANCE[key], 0.25 * median)) {
-        off.push(`${NUTRIENT_NAME[key]} ${value} vs ${median}`);
+        off.push(t('{name} {value} vs {median}', { name: NUTRIENT_NAME[key](), value: num(value), median: num(median) }));
       }
     }
     if (off.length > 0) {
       issues.push(
-        issue('disagrees_with_duplicates', 'major', `Other entries of this product say otherwise (${off.join('; ')}, ${consensus.n} entries).`),
+        issue('disagrees_with_duplicates', 'major', t('Other entries of this product say otherwise ({values}, {n} entries).', { values: off.join(t('; ')), n: consensus.n })),
       );
     }
   }
@@ -215,12 +216,12 @@ export function checkProduct(
   // only a minor issue here; alternatives treat it with extra caution.
   const outliers = stats ? categoryOutliers(n, stats) : [];
   if (outliers.length > 0) {
-    issues.push(issue('category_outlier', 'minor', `Unusual for its category: ${outliers.join('; ')}. Check the label.`));
+    issues.push(issue('category_outlier', 'minor', t('Unusual for its category: {values}. Check the label.', { values: outliers.join(t('; ')) })));
   }
 
   // OFF flags that our own rules don't already cover add one issue (not one per tag).
   if (product.qualityErrors.length > 0 && !issues.some((i) => i.severity === 'major')) {
-    issues.push(issue('off_error', 'minor', `Open Food Facts flags: ${product.qualityErrors.join(', ')}.`));
+    issues.push(issue('off_error', 'minor', t('Open Food Facts flags: {flags}.', { flags: product.qualityErrors.join(', ') })));
   }
 
   const majors = issues.filter((i) => i.severity === 'major').length;

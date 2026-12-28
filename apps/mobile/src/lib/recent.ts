@@ -17,12 +17,12 @@ export function recentFoods(events: MizanEvent[], limit = 15): RecentFood[] {
   return [...seen.values()];
 }
 
-/** Foods with a barcode as they were last logged: a corrected label replaces the one kept in a favourite. */
+/** Foods with a barcode as they were last logged: a corrected label replaces the one kept in a favourite. The amount stays the one I starred. */
 export function asLastLogged<T extends RecentFood>(list: T[], logged: RecentFood[]): T[] {
   const last = new Map(logged.filter((r) => r.food.code).map((r) => [r.food.code, r]));
   return list.map((item) => {
     const found = item.food.code ? last.get(item.food.code) : undefined;
-    return found ? { ...item, food: found.food, grams: found.grams } : item;
+    return found ? { ...item, food: found.food } : item;
   });
 }
 

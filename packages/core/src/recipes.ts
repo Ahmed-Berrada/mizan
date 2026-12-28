@@ -1,4 +1,5 @@
 import type { LoggedFood, MizanEvent, Recipe } from './events';
+import { locale, t } from './i18n';
 import { entryTotals } from './nutrition';
 
 /** Recipes: totals from ingredients, per 100 g of the finished dish, and per serving. */
@@ -58,20 +59,20 @@ export function recipeAsFood(recipe: Recipe): LoggedFood {
  * would make its food impossible to log: an unrealistic cooked weight or too large a serving.
  */
 export function recipeProblem(recipe: Recipe): string | null {
-  if (recipe.ingredients.length === 0) return 'Add at least one ingredient.';
+  if (recipe.ingredients.length === 0) return t('Add at least one ingredient.');
   const raw = recipe.ingredients.reduce((s, i) => s + i.grams, 0);
   const weight = recipeWeight(recipe);
-  if (!(weight > 0)) return 'Enter a cooked weight above 0 g, or leave it empty.';
-  const total = `${Math.round(raw).toLocaleString('en-US')} g of ingredients`;
-  if (weight < raw * 0.1) return `The cooked weight is too low for ${total}.`;
-  if (weight > raw * 10) return `The cooked weight is too high for ${total}.`;
+  if (!(weight > 0)) return t('Enter a cooked weight above 0 g, or leave it empty.');
+  const grams = Math.round(raw).toLocaleString(locale());
+  if (weight < raw * 0.1) return t('The cooked weight is too low for {grams} g of ingredients.', { grams });
+  if (weight > raw * 10) return t('The cooked weight is too high for {grams} g of ingredients.', { grams });
   const { per100g } = recipeAsFood(recipe);
-  if (per100g.kcal > 1000) return `This makes ${Math.round(per100g.kcal).toLocaleString('en-US')} kcal per 100 g, more than pure fat: check the cooked weight.`;
+  if (per100g.kcal > 1000) return t('This makes {kcal} kcal per 100 g, more than pure fat: check the cooked weight.', { kcal: Math.round(per100g.kcal).toLocaleString(locale()) });
   if ((per100g.protein ?? 0) + (per100g.carbs ?? 0) + (per100g.fat ?? 0) > 105) {
-    return 'The dish would weigh less than its protein, carbs and fat: check the cooked weight.';
+    return t('The dish would weigh less than its protein, carbs and fat: check the cooked weight.');
   }
   const serving = servingGrams(recipe);
-  if (serving > 5000) return `One serving is ${serving.toLocaleString('en-US')} g; the limit is 5,000 g. Add servings.`;
-  if (serving < 1) return 'One serving is under 1 g. Use fewer servings.';
+  if (serving > 5000) return t('One serving is {grams} g; the limit is {limit} g. Add servings.', { grams: serving.toLocaleString(locale()), limit: (5000).toLocaleString(locale()) });
+  if (serving < 1) return t('One serving is under 1 g. Use fewer servings.');
   return null;
 }

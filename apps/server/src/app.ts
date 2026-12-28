@@ -21,7 +21,7 @@ import {
   revokeDevice,
   type Device,
 } from './userdb';
-import { MIN_PASSPHRASE, type UnlockResult, type Vault } from './vault';
+import { MIN_PASSPHRASE, VaultError, type UnlockResult, type Vault } from './vault';
 
 /** Header set by `tailscale serve` for requests from a tailnet user. */
 export const TAILSCALE_LOGIN_HEADER = 'tailscale-user-login';
@@ -54,7 +54,7 @@ const sinceSchema = z.object({
   limit: z.coerce.number().int().min(1).max(1000).default(500),
 });
 
-const error = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 423 | 429, code: string) =>
+const error = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 423 | 429 | 500 | 503, code: string) =>
   c.json({ error: code }, status);
 
 function unlockFailure(c: Context, result: Exclude<UnlockResult, { ok: true }>) {
@@ -63,6 +63,8 @@ function unlockFailure(c: Context, result: Exclude<UnlockResult, { ok: true }>) 
     return error(c, 429, 'locked_out');
   }
   if (result.reason === 'not_initialized') return error(c, 409, 'not_initialized');
+  if (result.reason === 'vault_damaged') return error(c, 500, 'vault_damaged');
+  if (result.reason === 'storage_error') return error(c, 503, 'storage_error');
   return error(c, 401, 'wrong_passphrase');
 }
 
@@ -141,7 +143,12 @@ export function createApp({ vault, foods, allowedLogins, releasesDir }: AppDeps)
   };
 
   app.get('/api/status', (c) =>
-    c.json({ initialized: vault.initialized, unlocked: vault.unlocked, foods: foods.meta() }),
+    c.json({
+      initialized: vault.initialized,
+      unlocked: vault.unlocked,
+      damaged: vault.damaged,
+      foods: foods.meta(),
+    }),
   );
 
   app.post('/api/init', sensitiveLimit, async (c) => {
@@ -150,8 +157,10 @@ export function createApp({ vault, foods, allowedLogins, releasesDir }: AppDeps)
     if (!body) return error(c, 400, 'invalid_body');
     try {
       await vault.init(body.passphrase);
-    } catch {
-      return error(c, 409, 'already_initialized');
+    } catch (err) {
+      if (err instanceof VaultError) return error(c, 500, 'vault_damaged');
+      if (vault.initialized) return error(c, 409, 'already_initialized');
+      throw err;
     }
     return c.json({ ok: true }, 201);
   });

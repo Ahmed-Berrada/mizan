@@ -23,6 +23,9 @@ const MIGRATIONS: string[] = [
      payload TEXT NOT NULL CHECK (json_valid(payload))
    );
    CREATE INDEX events_type_time ON events (type, occurred_at);`,
+  // db_id identifies this history. It changes on every restore, so phones know to resend.
+  `CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+   INSERT INTO meta VALUES ('db_id', lower(hex(randomblob(16))));`,
 ];
 
 export function migrate(db: Database.Database): void {
@@ -33,6 +36,16 @@ export function migrate(db: Database.Database): void {
       db.pragma(`user_version = ${i + 1}`);
     })();
   }
+}
+
+/** Identifier of this event history (see the meta migration). */
+export function dbId(db: Database.Database): string {
+  return (db.prepare("SELECT value FROM meta WHERE key = 'db_id'").get() as { value: string }).value;
+}
+
+/** Called when a snapshot was put back: sequence numbers no longer match what phones have seen. */
+export function renewDbId(db: Database.Database): void {
+  db.exec("INSERT OR REPLACE INTO meta VALUES ('db_id', lower(hex(randomblob(16))))");
 }
 
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');

@@ -27,9 +27,20 @@ export interface Connection {
   token?: string;
 }
 
+/** Sent with every sync answer. Servers before 2026-12-28 don't send it. */
+export interface ServerOrigin {
+  /** Changes when a snapshot is restored on the server: everything must be sent again. */
+  dbId: string;
+  /** Changes when the server or the shared rules do: rejected events are worth a retry. */
+  version: string;
+}
+
 export interface Status {
   initialized: boolean;
   unlocked: boolean;
+  /** Server files are missing: it needs a restore. Neither init nor unlock will work. */
+  damaged?: boolean;
+  version?: string;
   foods: { productCount: number; builtAt: string | null };
 }
 
@@ -73,7 +84,7 @@ export function normalizeServerUrl(url: string): string {
   return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`;
 }
 
-export function createApi(conn: Connection, fetchImpl: Fetch = fetch) {
+export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: AbortSignal) {
   const base = normalizeServerUrl(conn.serverUrl);
 
   async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 15_000): Promise<T> {
@@ -81,16 +92,22 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch) {
     if (conn.token) headers.set('authorization', `Bearer ${conn.token}`);
     if (init.body) headers.set('content-type', 'application/json');
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const abort = () => controller.abort();
+    const timer = setTimeout(abort, timeoutMs);
+    if (signal?.aborted) abort();
+    signal?.addEventListener('abort', abort);
     let res: Response;
+    let body: { error?: string };
     try {
       res = await fetchImpl(`${base}${path}`, { ...init, headers, signal: controller.signal });
+      // A success that isn't readable JSON didn't come whole from the server: never trust it.
+      body = (await (res.ok ? res.json() : res.json().catch(() => ({})))) as { error?: string };
     } catch {
       throw new ApiError(0, 'offline');
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
     }
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) throw new ApiError(res.status, body.error ?? 'error');
     return body as T;
   }
@@ -103,7 +120,7 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch) {
     unlock: (passphrase: string) => post<{ ok: true }>('/api/unlock', { passphrase }),
     pair: (passphrase: string, name: string) =>
       post<{ token: string; device: { id: string; name: string } }>('/api/devices', { passphrase, name }),
-    me: () => request<{ device: { id: string; name: string } }>('/api/me'),
+    me: () => request<{ device: { id: string; name: string } } & Partial<ServerOrigin>>('/api/me'),
     product: (code: string) => request<ProductResponse>(`/api/products/${encodeURIComponent(code)}`),
     alternatives: (code: string, store?: string) =>
       request<{ alternatives: Alternative[] }>(
@@ -112,9 +129,9 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch) {
     search: (q: string, limit = 20) =>
       request<{ products: SearchHit[] }>(`/api/search?q=${encodeURIComponent(q)}&limit=${limit}`),
     pushEvents: (events: MizanEvent[]) =>
-      post<{ received: number; added: number; rejected?: string[] }>('/api/events', { events }),
+      post<{ received: number; added: number; rejected?: string[] } & Partial<ServerOrigin>>('/api/events', { events }),
     pullEvents: (since: number, limit = 500) =>
-      request<{ events: StoredEvent[]; next: number }>(`/api/events?since=${since}&limit=${limit}`),
+      request<{ events: StoredEvent[]; next: number } & Partial<ServerOrigin>>(`/api/events?since=${since}&limit=${limit}`),
   };
 }
 

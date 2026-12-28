@@ -23,6 +23,9 @@ const MIGRATIONS: string[] = [
      payload TEXT NOT NULL CHECK (json_valid(payload))
    );
    CREATE INDEX events_type_time ON events (type, occurred_at);`,
+  // db_id identifies this history. It changes on every restore, so phones know to resend.
+  `CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+   INSERT INTO meta VALUES ('db_id', lower(hex(randomblob(16))));`,
 ];
 
 export function migrate(db: Database.Database): void {
@@ -33,6 +36,16 @@ export function migrate(db: Database.Database): void {
       db.pragma(`user_version = ${i + 1}`);
     })();
   }
+}
+
+/** Identifier of this event history (see the meta migration). */
+export function dbId(db: Database.Database): string {
+  return (db.prepare("SELECT value FROM meta WHERE key = 'db_id'").get() as { value: string }).value;
+}
+
+/** Called when a snapshot was put back: sequence numbers no longer match what phones have seen. */
+export function renewDbId(db: Database.Database): void {
+  db.exec("INSERT OR REPLACE INTO meta VALUES ('db_id', lower(hex(randomblob(16))))");
 }
 
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
@@ -139,15 +152,15 @@ export function eventsSince(db: Database.Database, since: number, limit: number)
 
 export type CorrectionValues = Partial<Record<'kcal' | 'protein' | 'carbs' | 'sugars' | 'fat' | 'satFat' | 'fiber' | 'salt', number>>;
 
-/** My label corrections for a product, merged oldest to newest (latest value per field wins). */
-export function correctionsFor(db: Database.Database, code: string): CorrectionValues {
-  const rows = db
-    .prepare(
-      `SELECT payload FROM events WHERE type = 'correction' AND json_extract(payload, '$.code') = ?
-       ORDER BY occurred_at`,
-    )
-    .all(code) as { payload: string }[];
-  const merged: CorrectionValues = {};
-  for (const r of rows) Object.assign(merged, (JSON.parse(r.payload) as { values?: CorrectionValues }).values ?? {});
-  return merged;
+/** My label corrections by product code, merged oldest to newest (latest value per field wins). */
+export function allCorrections(db: Database.Database): Map<string, CorrectionValues> {
+  const rows = db.prepare("SELECT payload FROM events WHERE type = 'correction' ORDER BY occurred_at").all() as {
+    payload: string;
+  }[];
+  const byCode = new Map<string, CorrectionValues>();
+  for (const r of rows) {
+    const { code, values } = JSON.parse(r.payload) as { code: string; values?: CorrectionValues };
+    byCode.set(code, { ...byCode.get(code), ...values });
+  }
+  return byCode;
 }

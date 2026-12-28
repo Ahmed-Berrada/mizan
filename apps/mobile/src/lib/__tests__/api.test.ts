@@ -51,4 +51,18 @@ describe('createApi', () => {
       'https://box/api/products/3017620422003/alternatives?store=lidl',
     ]);
   });
+
+  it('never takes a success without readable JSON for an answer', async () => {
+    const broken = { ok: true, status: 200, json: async () => JSON.parse('<html>') } as unknown as Response;
+    await expect(createApi({ serverUrl: 'box' }, async () => broken).pushEvents([])).rejects.toMatchObject({ offline: true });
+  });
+
+  it('can be cancelled from outside', async () => {
+    const controller = new AbortController();
+    const hang: Fetch = (_url, init) =>
+      new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+    const call = createApi({ serverUrl: 'box' }, hang, controller.signal).me();
+    controller.abort();
+    await expect(call).rejects.toMatchObject({ offline: true });
+  });
 });

@@ -30,16 +30,29 @@ If the passphrase is lost, the data can't be recovered.
 | Route | Needs | Does |
 |---|---|---|
 | `GET /healthz` | nothing (container healthcheck) | `ok` |
-| `GET /api/status` | tailnet login | initialized, unlocked, food DB size and date |
+| `GET /api/status` | tailnet login | initialized, unlocked, damaged, server version, food DB size and date |
 | `POST /api/init` | tailnet login, once | creates the encrypted vault |
 | `POST /api/unlock` | passphrase | loads the key into memory |
 | `POST /api/devices` | passphrase | pairs a device, returns its token once |
 | `DELETE /api/devices/:id` | passphrase | revokes a device |
 | `GET /api/devices`, `GET /api/me` | device token | devices / this device |
-| `GET /api/products/:code` | device token | product by barcode |
+| `GET /api/products/:code` | device token | product by barcode (EAN, UPC-A, UPC-E, GTIN-14) |
 | `GET /api/search?q=&limit=` | device token | full-text product search |
 | `POST /api/events` | device token | stores up to 500 events, idempotent by id |
 | `GET /api/events?since=&limit=` | device token | events after a sequence number |
+
+`/api/me` and `/api/events` also return `dbId` (changes when a snapshot is restored: phones then resend everything) and `version` (changes with the server or `packages/core`: phones retry rejected events).
+
+Unlock, pairing and init answer `401 wrong_passphrase` only when the key is wrong. `500 vault_damaged` means a file is missing or corrupt (restore a snapshot, or put `vault.json` back); `503 storage_error` means a file can't be read or written (permissions, full disk). Neither counts as a failed attempt.
+
+## Restore a snapshot
+```bash
+docker compose -f apps/server/compose.yaml stop server
+scripts/restore-snapshot.sh                    # list
+scripts/restore-snapshot.sh mizan-<time>.db    # asks for the passphrase, checks, then restores
+docker compose -f apps/server/compose.yaml up -d server
+```
+The replaced database goes to `set-aside/` in the data folder and is never deleted automatically.
 
 ## Develop
 ```bash

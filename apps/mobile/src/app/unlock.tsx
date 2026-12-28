@@ -6,6 +6,7 @@ import { Paired } from '@/components/Paired';
 import { Body, Button, Card, Field, Screen } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { useApi, useConnection } from '@/lib/connection';
+import { describeError } from '@/lib/errors';
 
 /** The server locks itself after every restart until the passphrase is sent again. */
 export default function GuardedUnlock() {
@@ -35,7 +36,7 @@ function Unlock() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) setError('Too many wrong attempts. Wait and retry.');
       else if (e instanceof ApiError && e.status === 401) setError('Wrong passphrase.');
-      else setError("Can’t reach the server.");
+      else setError(describeError(e));
     } finally {
       setBusy(false);
     }

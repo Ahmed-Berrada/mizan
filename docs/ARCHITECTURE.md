@@ -25,7 +25,12 @@ Open Food Facts dump ──► pipeline/ (Python, DuckDB) ──► foods.sqlite
 - **apps/mobile/**: Expo Router screens, camera, offline outbox and cache.
 
 ## Sync
-The phone writes events (scan, food entry, weight, set…) with client-generated IDs to its outbox, then pushes them when the server is reachable. The server applies them idempotently and is the source of truth. Edits and deletes are events too, so history is never lost.
+The phone writes events (scan, food entry, weight, set…) with client-generated IDs to its outbox, then pushes them when the server is reachable. The server applies them idempotently and is the source of truth. Edits and deletes are events too, so both sides keep the full history as long as one of them still has it: the server's snapshots can be up to 6 h old, and events not yet sent exist only on the phone.
+
+- **Restored server:** every sync answer carries the database id (`dbId`). When it changes, the phone marks all its events as unsent, pushes them again and pulls everything.
+- **Refused events:** a batch over the 256 KB limit is halved until it passes. An event refused on its own stays on the phone, is counted as `rejected`, and is retried when the server `version` changes.
+- **Unpairing:** the phone syncs one last time and refuses to erase events the server doesn't have, unless forced. A revoked phone can be paired again without erasing anything.
+- **Food pack:** `pipeline/` builds and checks the new file aside, then renames it; the server swaps it in within seconds, without a restart.
 
 ## Key decisions
 - [0001 Local-first with an offline food pack](adr/0001-local-first-offline-food-pack.md) (superseded)

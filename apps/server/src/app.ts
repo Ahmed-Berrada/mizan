@@ -12,8 +12,9 @@ import { downloadPage, listReleases, releasePath } from './downloads';
 import type { FoodDb } from './foods';
 import { RateLimiter } from './ratelimit';
 import {
-  correctionsFor,
+  allCorrections,
   createDevice,
+  dbId,
   deviceForToken,
   eventsSince,
   insertEvents,
@@ -21,7 +22,8 @@ import {
   revokeDevice,
   type Device,
 } from './userdb';
-import { MIN_PASSPHRASE, type UnlockResult, type Vault } from './vault';
+import { SERVER_VERSION } from './version';
+import { MIN_PASSPHRASE, VaultError, type UnlockResult, type Vault } from './vault';
 import { webApp } from './webapp';
 
 /** Header set by `tailscale serve` for requests from a tailnet user. */
@@ -57,7 +59,7 @@ const sinceSchema = z.object({
   limit: z.coerce.number().int().min(1).max(1000).default(500),
 });
 
-const error = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 423 | 429, code: string) =>
+const error = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 423 | 429 | 500 | 503, code: string) =>
   c.json({ error: code }, status);
 
 function unlockFailure(c: Context, result: Exclude<UnlockResult, { ok: true }>) {
@@ -66,6 +68,8 @@ function unlockFailure(c: Context, result: Exclude<UnlockResult, { ok: true }>) 
     return error(c, 429, 'locked_out');
   }
   if (result.reason === 'not_initialized') return error(c, 409, 'not_initialized');
+  if (result.reason === 'vault_damaged') return error(c, 500, 'vault_damaged');
+  if (result.reason === 'storage_error') return error(c, 503, 'storage_error');
   return error(c, 401, 'wrong_passphrase');
 }
 
@@ -76,15 +80,20 @@ async function readJson<T>(c: Context, schema: z.ZodType<T>): Promise<T | null> 
 }
 
 /** Apply my own label corrections over the source data. */
-function withCorrections(vault: Vault, product: Product): Product {
-  const values = correctionsFor(vault.database, product.code);
-  const keys = Object.keys(values) as (keyof Per100g)[];
-  if (keys.length === 0) return product;
-  return { ...product, per100g: { ...product.per100g, ...values }, corrected: keys };
+function corrector(vault: Vault): (product: Product) => Product {
+  const corrections = allCorrections(vault.database);
+  return (product) => {
+    const values = corrections.get(product.code) ?? {};
+    const keys = Object.keys(values) as (keyof Per100g)[];
+    if (keys.length === 0) return product;
+    return { ...product, per100g: { ...product.per100g, ...values }, corrected: keys };
+  };
 }
 
 export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
   const app = new Hono<Env>();
+  /** Lets a phone notice a restored database (resend everything) or an updated server (retry rejects). */
+  const origin = () => ({ dbId: dbId(vault.database), version: SERVER_VERSION });
   const general = new RateLimiter(300, 60_000);
   const sensitive = new RateLimiter(10, 60_000);
 
@@ -144,7 +153,13 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
   };
 
   app.get('/api/status', (c) =>
-    c.json({ initialized: vault.initialized, unlocked: vault.unlocked, foods: foods.meta() }),
+    c.json({
+      initialized: vault.initialized,
+      unlocked: vault.unlocked,
+      damaged: vault.damaged,
+      version: SERVER_VERSION,
+      foods: foods.meta(),
+    }),
   );
 
   app.post('/api/init', sensitiveLimit, async (c) => {
@@ -153,8 +168,10 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
     if (!body) return error(c, 400, 'invalid_body');
     try {
       await vault.init(body.passphrase);
-    } catch {
-      return error(c, 409, 'already_initialized');
+    } catch (err) {
+      if (err instanceof VaultError) return error(c, 500, 'vault_damaged');
+      if (vault.initialized) return error(c, 409, 'already_initialized');
+      throw err;
     }
     return c.json({ ok: true }, 201);
   });
@@ -185,13 +202,13 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
 
   app.get('/api/devices', requireDevice, (c) => c.json({ devices: listDevices(vault.database) }));
 
-  app.get('/api/me', requireDevice, (c) => c.json({ device: c.get('device') }));
+  app.get('/api/me', requireDevice, (c) => c.json({ device: c.get('device'), ...origin() }));
 
   app.get('/api/products/:code', requireDevice, (c) => {
     const code = c.req.param('code');
     if (!/^\d{6,14}$/.test(code)) return error(c, 400, 'invalid_code');
     const found = foods.product(code);
-    const product = found ? withCorrections(vault, found) : null;
+    const product = found ? corrector(vault)(found) : null;
     return product
       ? c.json({ product, health: healthScore(product, foods.categoryStats(product.category)) })
       : error(c, 404, 'not_found');
@@ -203,10 +220,11 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
     if (!/^\d{6,14}$/.test(code) || !parsed.success) return error(c, 400, 'invalid_query');
     const found = foods.product(code);
     if (!found) return error(c, 404, 'not_found');
-    const product = withCorrections(vault, found);
+    const correct = corrector(vault);
+    const product = correct(found);
     if (!product.category) return c.json({ alternatives: [] });
     const store = parsed.data.store;
-    const candidates = foods.candidates(product.category, store, 400);
+    const candidates = foods.candidates(product.category, store, 400).map(correct);
     const stats = foods.categoryStats(product.category);
     const alternatives = rankAlternatives(product, candidates, { store, limit: 10, stats }).map((a) => ({
       product: a.product,
@@ -219,7 +237,7 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
   app.get('/api/search', requireDevice, (c) => {
     const parsed = searchSchema.safeParse(c.req.query());
     if (!parsed.success) return error(c, 400, 'invalid_query');
-    const products = foods.search(parsed.data.q, parsed.data.limit);
+    const products = foods.search(parsed.data.q, parsed.data.limit).map(corrector(vault));
     return c.json({
       products: products.map((product) => {
         const health = healthScore(product, foods.categoryStats(product.category));
@@ -233,14 +251,14 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
     if (!body) return error(c, 400, 'invalid_body');
     const { valid, rejected } = splitValidEvents(body.events);
     const added = valid.length ? insertEvents(vault.database, c.get('device').id, valid) : 0;
-    return c.json({ received: body.events.length, added, rejected });
+    return c.json({ received: body.events.length, added, rejected, ...origin() });
   });
 
   app.get('/api/events', requireDevice, (c) => {
     const parsed = sinceSchema.safeParse(c.req.query());
     if (!parsed.success) return error(c, 400, 'invalid_query');
     const events = eventsSince(vault.database, parsed.data.since, parsed.data.limit);
-    return c.json({ events, next: events.at(-1)?.seq ?? parsed.data.since });
+    return c.json({ events, next: events.at(-1)?.seq ?? parsed.data.since, ...origin() });
   });
 
   // The app itself, for the phone's browser. Same identity check, separate from the API's rate

@@ -1,15 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Switch } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Platform, Switch } from 'react-native';
 
-import { biometricsReady } from '@/components/LockGate';
+import { biometricsReady, changeLock } from '@/components/LockGate';
 import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
-import { useConnection } from '@/lib/connection';
-import { pendingCount } from '@/lib/localdb';
+import { UnsyncedEventsError, useConnection } from '@/lib/connection';
 import { notify } from '@/lib/notify';
-import { lockEnabled, setLockEnabled } from '@/lib/settings';
+import { lockEnabled } from '@/lib/settings';
 
 const SYNC_TEXT = {
   offline: "Server unreachable: is Tailscale on? Everything is kept on the phone until it’s back.",
@@ -19,7 +17,7 @@ const SYNC_TEXT = {
 } as const;
 
 export default function Me() {
-  const { conn, lastSync, pending, sync, disconnect } = useConnection();
+  const { conn, lastSync, pending, rejected, sync, disconnect } = useConnection();
   const [lock, setLock] = useState(false);
   const [canLock, setCanLock] = useState(false);
   useEffect(() => {
@@ -27,22 +25,16 @@ export default function Me() {
     void biometricsReady().then(setCanLock);
   }, []);
 
-  // Counted here too, so an event recorded since the last sync isn't reported as synced.
-  const waiting = useQuery({ queryKey: ['events', 'pending'], queryFn: pendingCount });
-  const { refetch } = waiting;
-  useFocusEffect(
-    useCallback(() => {
-      void refetch();
-    }, [refetch]),
-  );
-  useEffect(() => {
-    void refetch();
-  }, [refetch, lastSync]);
-  const unsynced = waiting.data ?? pending;
-
   const unpair = async () => {
-    if (!(await confirm('Unpair this phone?', 'Unsynced events on this phone will be lost. Data on the server stays.', 'Unpair'))) return;
-    await disconnect();
+    if (!(await confirm('Unpair this phone?', 'My data is erased from this phone. The server keeps everything it has received.', 'Unpair'))) return;
+    try {
+      await disconnect();
+    } catch (error) {
+      if (!(error instanceof UnsyncedEventsError)) throw error;
+      const lost = `${error.count} ${error.count === 1 ? 'entry was' : 'entries were'} never sent to the server and will be lost for good.`;
+      if (!(await confirm('Erase unsent data?', lost, 'Erase and unpair'))) return;
+      await disconnect({ force: true });
+    }
     router.replace('/setup');
   };
 
@@ -51,7 +43,10 @@ export default function Me() {
       <Title>Me</Title>
       <Section title="Sync">
         <Card>
-          <Body>{unsynced === 0 ? 'Everything is synced.' : `${unsynced} change${unsynced > 1 ? 's' : ''} waiting to sync.`}</Body>
+          <Body>{pending === 0 ? (rejected === 0 ? 'Everything is synced.' : 'Nothing left to send.') : `${pending} change${pending > 1 ? 's' : ''} waiting to sync.`}</Body>
+          {rejected > 0 ? (
+            <Body>{rejected} {rejected === 1 ? 'entry was' : 'entries were'} refused by the server. Kept on this phone and retried after a server update.</Body>
+          ) : null}
           {lastSync ? (
             <Body muted>
               {lastSync.ok
@@ -62,34 +57,42 @@ export default function Me() {
           {lastSync && !lastSync.ok && lastSync.reason === 'locked' ? (
             <Button label="Unlock server" onPress={() => router.push('/unlock')} />
           ) : null}
+          {lastSync && !lastSync.ok && lastSync.reason === 'unauthorized' ? (
+            <Button label="Pair again" onPress={() => router.push('/setup')} />
+          ) : null}
           <Button label="Sync now" kind="secondary" onPress={sync} />
         </Card>
       </Section>
-      <Section title="Security">
-        <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Body style={{ flex: 1 }}>Lock with Face ID / fingerprint</Body>
-            <Switch
-              accessibilityLabel="Lock with Face ID / fingerprint"
-              value={lock}
-              disabled={!canLock}
-              onValueChange={(v) => {
-                setLock(v);
-                setLockEnabled(v).catch(() => {
-                  setLock(!v);
-                  notify('Couldn’t change the lock setting.', 'error');
-                });
-              }}
-            />
-          </Row>
-          {!canLock ? <Body muted>Set up Face ID or a fingerprint on the phone to use this.</Body> : null}
-        </Card>
-      </Section>
-      <Section title="Health">
-        <Card>
-          <Button label="Apple Health / Health Connect" kind="secondary" onPress={() => router.push('/health')} />
-        </Card>
-      </Section>
+      {/* Face ID and Apple Health need the native app: a web page can't reach them. */}
+      {Platform.OS === 'web' ? null : (
+        <>
+          <Section title="Security">
+            <Card>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Body style={{ flex: 1 }}>Lock with Face ID / fingerprint</Body>
+                <Switch
+                  accessibilityLabel="Lock with Face ID / fingerprint"
+                  value={lock}
+                  disabled={!canLock}
+                  onValueChange={(v) => {
+                    setLock(v);
+                    changeLock(v).catch(() => {
+                      setLock(!v);
+                      notify('Couldn’t change the lock setting.', 'error');
+                    });
+                  }}
+                />
+              </Row>
+              {!canLock ? <Body muted>Set up Face ID or a fingerprint on the phone to use this.</Body> : null}
+            </Card>
+          </Section>
+          <Section title="Health">
+            <Card>
+              <Button label="Apple Health / Health Connect" kind="secondary" onPress={() => router.push('/health')} />
+            </Card>
+          </Section>
+        </>
+      )}
       <Section title="Server">
         <Card>
           <Body muted>{conn?.serverUrl}</Body>

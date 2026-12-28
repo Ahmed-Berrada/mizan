@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { Body, Button, Card, Field, Screen, Title } from '@/components/ui';
 import { ApiError, createApi, normalizeServerUrl, type Status } from '@/lib/api';
 import { useConnection } from '@/lib/connection';
+import { serverTrouble } from '@/lib/errors';
 
 const MIN_PASSPHRASE = 12;
 /** The web app is served by the server itself: its address is already known. */
@@ -16,7 +17,7 @@ function explain(error: unknown): string {
     if (error.status === 401) return 'Wrong passphrase.';
     if (error.status === 403) return "This Tailscale account isn’t allowed on the server.";
     if (error.status === 429) return 'Too many attempts. Wait a little and try again.';
-    return `Server error (${error.code}).`;
+    return serverTrouble(error) ?? `Server error (${error.code}).`;
   }
   if (error instanceof Error && error.message.includes('https')) return 'Use the https:// address of your server.';
   return 'Something went wrong.';
@@ -106,7 +107,9 @@ export default function Setup() {
         ) : null}
       </Card>
 
-      {status ? (
+      {status?.damaged ? <Body>Some server files are missing: restore a backup on the server before pairing (docs/SECURITY.md).</Body> : null}
+
+      {status && !status.damaged ? (
         <Card>
           <Field label={creating ? 'New passphrase (12+ characters)' : 'Passphrase'} value={passphrase} onChangeText={setPassphrase} secureTextEntry />
           {creating ? <Field label="Repeat passphrase" value={confirm} onChangeText={setConfirm} secureTextEntry /> : null}

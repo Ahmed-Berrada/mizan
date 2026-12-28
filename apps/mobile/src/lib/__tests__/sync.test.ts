@@ -1,7 +1,7 @@
 import type { MizanEvent } from '@mizan/core';
 
 import { ApiError, type StoredEvent } from '../api';
-import { syncOnce, type LocalEvents } from '../sync';
+import { syncOnce, SyncRunner, type LocalEvents, type SyncResult } from '../sync';
 
 function memoryLocal(pending: MizanEvent[]) {
   const synced = new Set<string>();
@@ -15,6 +15,9 @@ function memoryLocal(pending: MizanEvent[]) {
     saveRemote: async (events) => {
       remote.push(...events);
     },
+    origin: async () => ({ dbId: null, version: null }),
+    resetSync: async () => 0,
+    retryRejected: async () => 0,
   };
   return { local, synced, rejected, remote };
 }
@@ -91,5 +94,89 @@ describe('rejected events', () => {
     await expect(syncOnce(api, local)).resolves.toMatchObject({ ok: true });
     expect([...rejected]).toEqual([event(2).id]);
     expect([...synced].sort()).toEqual([event(1).id, event(3).id].sort());
+  });
+});
+
+describe('batches the server finds too big', () => {
+  /** A server with a body limit, counted in events here; `huge` never fits. */
+  const limited = (max: number, huge?: string) => {
+    const sizes: number[] = [];
+    return {
+      sizes,
+      pushEvents: async (events: MizanEvent[]) => {
+        if (events.length > max || events.some((e) => e.id === huge)) throw new ApiError(413, 'body_too_large');
+        sizes.push(events.length);
+        return { received: events.length, added: events.length };
+      },
+      pullEvents: async () => ({ events: [], next: 0 }),
+    };
+  };
+
+  it('halves them until they fit', async () => {
+    const { local, synced, rejected } = memoryLocal(Array.from({ length: 200 }, (_, i) => event(i)));
+    const api = limited(60);
+    await expect(syncOnce(api, local)).resolves.toEqual({ ok: true, pushed: 200, pulled: 0 });
+    expect(api.sizes).toEqual([50, 50, 50, 50]);
+    expect([synced.size, rejected.size]).toEqual([200, 0]);
+  });
+
+  it('sets aside a single event that is too big and sends the rest', async () => {
+    const { local, synced, rejected } = memoryLocal(Array.from({ length: 9 }, (_, i) => event(i)));
+    await expect(syncOnce(limited(200, event(4).id), local)).resolves.toMatchObject({ ok: true });
+    expect([...rejected]).toEqual([event(4).id]);
+    expect(synced.size).toBe(8);
+  });
+});
+
+describe('SyncRunner', () => {
+  const ok: SyncResult = { ok: true, pushed: 0, pulled: 0 };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it('runs once more after the current run when asked meanwhile, shared by all callers', async () => {
+    const finish: (() => void)[] = [];
+    const runner = new SyncRunner(() => new Promise((r) => finish.push(() => r(ok))));
+    const first = runner.now();
+    const second = runner.now();
+    const third = runner.now();
+    expect(finish).toHaveLength(1);
+    finish[0]?.();
+    await first;
+    await tick();
+    expect(finish).toHaveLength(2);
+    finish[1]?.();
+    await expect(Promise.all([second, third])).resolves.toEqual([ok, ok]);
+    expect(finish).toHaveLength(2);
+  });
+
+  it('groups a burst of writes into one run', async () => {
+    let runs = 0;
+    const runner = new SyncRunner(async () => (runs++, ok), 20);
+    runner.soon();
+    runner.soon();
+    runner.soon();
+    expect(runs).toBe(0);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(runs).toBe(1);
+  });
+
+  it('stop() cancels the run, waits for its end, and nothing runs after it', async () => {
+    let writing = true;
+    let runs = 0;
+    const runner = new SyncRunner(async (signal) => {
+      runs++;
+      await new Promise<void>((r) => signal.addEventListener('abort', () => r()));
+      await tick();
+      writing = false;
+      return ok;
+    }, 0);
+    void runner.now();
+    const queued = runner.now();
+    await runner.stop();
+    expect(writing).toBe(false);
+    runner.soon();
+    await tick();
+    await expect(queued).resolves.toBeNull();
+    await expect(runner.now()).resolves.toBeNull();
+    expect(runs).toBe(1);
   });
 });

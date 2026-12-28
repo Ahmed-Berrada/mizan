@@ -1,6 +1,6 @@
 """Tint the renders for each theme and write the app's images and their index.
 export.py <render dir> [names]   (run from the repository root)"""
-import glob, os, re, sys, numpy as np
+import glob, os, re, sys, cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
@@ -13,7 +13,7 @@ rd = lambda p: np.asarray(Image.open(p).convert('RGBA'), 'f') / 255
 NAMES = {'chest': 'Chest', 'deltoids': 'Shoulders', 'triceps': 'Triceps', 'biceps': 'Biceps', 'forearm': 'Forearms', 'lats': 'Lats', 'upper-back': 'Upper back', 'trapezius': 'Trapezius', 'abs': 'Abs', 'obliques': 'Obliques', 'lower-back': 'Lower back', 'gluteal': 'Glutes', 'hip': 'Outer hip', 'quadriceps': 'Quadriceps', 'hamstring': 'Hamstrings', 'adductors': 'Adductors', 'calves': 'Calves'}
 SLOW_DOWN = {'chin_up', 'pull_up', 'pulldown', 'close_pulldown', 'cable_row', 'row', 'db_row', 'chest_row'}
 def tint(p, th):
-    s, i = rd(p + '-s.png'), rd(p + '-i.png'); al = s[..., 3:]; sh = s[..., :3].mean(-1, keepdims=True); d = i[..., :3]
+    s, i = rd(p + '-s.png'), rd(p + '-i.png'); al = s[..., 3:]; sh = cv2.bilateralFilter(s[..., :3].mean(-1), 5, .06, 1.6)[..., None]; d = i[..., :3]
     g = d.min(-1, keepdims=True); q = np.clip(d - g, 0, 1); b = np.clip(1 - g - q.sum(-1, keepdims=True), 0, 1); c = [hx(x) for x in T[th]]
     l = np.clip((sh / .8 - .5) * 1.3 + .54, .05, 1.2); act = q.sum(-1, keepdims=True) > .5; lm = np.where(act, .28 + .8 * l, l)
     o = (c[0] * b + c[2] * q[..., 2:] + c[3] * q[..., 1:2] + c[4] * q[..., :1]) * lm + c[1] * g * (.55 + .7 * l)

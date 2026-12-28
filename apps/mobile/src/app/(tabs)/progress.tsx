@@ -2,14 +2,9 @@ import {
   addDays,
   computeHabits,
   healthSummary,
+  planFor,
   currentTargets,
-  estimateExpenditure,
-  initialExpenditure,
-  latestGoal,
-  latestProfile,
-  targetsAsOf,
   trendSeries,
-  weeklyCheckIn,
   weighIns,
   type Habits,
 } from '@mizan/core';
@@ -36,27 +31,13 @@ export default function Progress() {
   const model = useMemo(() => {
     const list = weighIns(events);
     const series = trendSeries(list);
-    const trendKg = series.at(-1)?.trend ?? null;
-    const profile = latestProfile(events);
-    const goal = latestGoal(events);
+    const { trendKg, profile, estimate, checkIn } = planFor(events, today);
     const targets = currentTargets(events);
-    const prior = profile && trendKg ? initialExpenditure(profile, trendKg, new Date().getFullYear()) : (targets?.kcal ?? null);
-    const estimate = estimateExpenditure(events, today, { prior });
-    const checkIn =
-      estimate.kcal && goal && trendKg ? weeklyCheckIn({
-            expenditure: estimate.kcal,
-            ratePerWeekKg: goal.ratePerWeekKg,
-            trendKg,
-            current: targets,
-            weekAgo: targetsAsOf(events, addDays(today, -7)),
-            sex: profile?.sex,
-            startingGuess: prior,
-          }) : null;
     const weekAgo = series.find((p) => p.date === addDays(today, -7))?.trend ?? null;
     const habits = computeHabits(events, today, 28, estimate.kcal);
     const healthStats = healthSummary(events, today, 14);
     const todayKg = list.find((w) => w.date === today)?.kg ?? null;
-    return { todayKg, series: series.slice(-90), trendKg, weekAgo, profile, goal, targets, estimate, checkIn, habits, healthStats };
+    return { todayKg, series: series.slice(-90), trendKg, weekAgo, profile, targets, estimate, checkIn, habits, healthStats };
   }, [events, today]);
 
   const value = checkNumber(kg, LIMITS.weighIn).value;

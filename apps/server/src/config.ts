@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -6,6 +7,12 @@ const schema = z.object({
   MIZAN_HOST: z.string().default('127.0.0.1'),
   MIZAN_DATA_DIR: z.string().min(1).default('./data'),
   MIZAN_FOODS_DB: z.string().min(1).default('./data/foods.sqlite'),
+  /** Cosmetics database. Optional: without it, products are added by hand. */
+  MIZAN_BEAUTY_DB: z.string().default(''),
+  /** Weekly refresh of the official lists. Off unless asked (the container turns it on). */
+  MIZAN_WATCH: z.enum(['on', 'off']).default('off'),
+  /** Program that reads the text of a photo. */
+  MIZAN_TESSERACT: z.string().min(1).default('tesseract'),
   /** Folder with release APKs to offer on /download (read-only mount). */
   MIZAN_RELEASES_DIR: z.string().min(1).default('./releases'),
   /** Folder with the web build of the app. Empty = API only. */
@@ -21,6 +28,9 @@ export interface Config {
   host: string;
   dataDir: string;
   foodsDb: string;
+  beautyDb: string;
+  watch: boolean;
+  tesseract: string;
   releasesDir: string;
   webDir: string | undefined;
   allowedLogins: string[];
@@ -34,6 +44,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: parsed.MIZAN_HOST,
     dataDir: parsed.MIZAN_DATA_DIR,
     foodsDb: parsed.MIZAN_FOODS_DB,
+    // Next to the food database unless told otherwise.
+    beautyDb: parsed.MIZAN_BEAUTY_DB || join(dirname(parsed.MIZAN_FOODS_DB), 'beauty.sqlite'),
+    watch: parsed.MIZAN_WATCH === 'on',
+    tesseract: parsed.MIZAN_TESSERACT,
     releasesDir: parsed.MIZAN_RELEASES_DIR,
     webDir: parsed.MIZAN_WEB_DIR || undefined,
     allowedLogins: parsed.MIZAN_ALLOWED_LOGINS.split(',')

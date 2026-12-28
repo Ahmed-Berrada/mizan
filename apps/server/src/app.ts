@@ -9,7 +9,10 @@ import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 
 import { downloadPage, listReleases, releasePath } from './downloads';
+import { careRoutes, PHOTO_PATH } from './care';
+import type { BeautyDb } from './beauty';
 import type { FoodDb } from './foods';
+import type { PhotoReader } from './ocr';
 import { RateLimiter } from './ratelimit';
 import {
   allCorrections,
@@ -24,6 +27,7 @@ import {
 } from './userdb';
 import { SERVER_VERSION } from './version';
 import { MIN_PASSPHRASE, VaultError, type UnlockResult, type Vault } from './vault';
+import type { CareWatch } from './watch';
 import { webApp } from './webapp';
 
 /** Header set by `tailscale serve` for requests from a tailnet user. */
@@ -32,6 +36,10 @@ export const TAILSCALE_LOGIN_HEADER = 'tailscale-user-login';
 export interface AppDeps {
   vault: Vault;
   foods: FoodDb;
+  beauty: BeautyDb;
+  /** Official lists for cosmetics, and their weekly refresh. */
+  watch: CareWatch;
+  readPhoto: PhotoReader;
   /** Lower-cased Tailscale logins allowed in. Empty = no identity check (local dev only). */
   allowedLogins: string[];
   /** Folder with release APKs offered on /download. */
@@ -90,7 +98,7 @@ function corrector(vault: Vault): (product: Product) => Product {
   };
 }
 
-export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
+export function createApp({ vault, foods, beauty, watch, readPhoto, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
   const app = new Hono<Env>();
   /** Lets a phone notice a restored database (resend everything) or an updated server (retry rejects). */
   const origin = () => ({ dbId: dbId(vault.database), version: SERVER_VERSION });
@@ -98,10 +106,9 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
   const sensitive = new RateLimiter(10, 60_000);
 
   app.use('*', secureHeaders());
-  app.use(
-    '*',
-    bodyLimit({ maxSize: 256 * 1024, onError: (c) => error(c, 413, 'body_too_large') }),
-  );
+  const smallBody = bodyLimit({ maxSize: 256 * 1024, onError: (c) => error(c, 413, 'body_too_large') });
+  // A photo is larger: its route has its own limit, checked after the device token.
+  app.use('*', (c, next) => (c.req.path === PHOTO_PATH ? next() : smallBody(c, next)));
 
   // Liveness for the container healthcheck: no data, no identity needed.
   app.get('/healthz', (c) => c.text('ok'));
@@ -245,6 +252,9 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
       }),
     });
   });
+
+  app.use('/api/care/*', requireDevice);
+  app.route('/api/care', careRoutes({ vault, beauty, watch, readPhoto }));
 
   app.post('/api/events', requireDevice, async (c) => {
     const body = await readJson(c, looseEventBatchSchema);

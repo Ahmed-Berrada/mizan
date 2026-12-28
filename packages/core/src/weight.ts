@@ -393,6 +393,18 @@ export function waistSeries(events: MizanEvent[]): WaistPoint[] {
   return [...byDay].map(([date, { cm }]) => ({ date, cm })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+export interface BodyPhoto {
+  photoId: string;
+  date: string;
+}
+
+/** Progress photos that were not deleted, oldest first. The pictures themselves are on the server. */
+export function bodyPhotos(events: MizanEvent[]): BodyPhoto[] {
+  const deleted = new Set(events.flatMap((e) => (e.type === 'body_photo_delete' ? [e.payload.photoId] : [])));
+  const list = events.filter((e) => e.type === 'body_photo').sort((a, b) => a.payload.date.localeCompare(b.payload.date) || a.occurredAt.localeCompare(b.occurredAt));
+  return [...new Map(list.map((e) => [e.payload.photoId, { photoId: e.payload.photoId, date: e.payload.date }])).values()].filter((p) => !deleted.has(p.photoId));
+}
+
 /** Waist ÷ height from which a gain stops. */
 export const WAIST_HEIGHT_LIMIT = 0.5;
 /** Weekly gain, as a multiple of the goal, from which it's mostly fat. */

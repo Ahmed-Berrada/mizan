@@ -5,7 +5,7 @@ import { sleepWeek } from './health';
 import { addDays, currentTargets } from './nutrition';
 import { strengthTrends } from './strength';
 import { buildWorkouts } from './training';
-import { TARGET_REASONS, waistSeries, weeklyReview, weightBand, type Proposal } from './weight';
+import { bodyPhotos, TARGET_REASONS, waistSeries, weeklyReview, weightBand, type Proposal } from './weight';
 
 /** One test per rule of the "Bulk" table of the spec that is about the weekly check-in. */
 
@@ -132,6 +132,15 @@ describe('body measures', () => {
     expect(waistSeries([event('waist', ago(1), { cm: 85 }, '09:00:00'), event('waist', ago(1), { cm: 84 }, '10:00:00'), event('waist', ago(8), { cm: 83 })])).toEqual([
       { date: ago(8), cm: 83 },
       { date: ago(1), cm: 84 },
+    ]);
+  });
+
+  it('lists the photos that are left, oldest first', () => {
+    const [a, b, c] = [id(), id(), id()];
+    const photo = (photoId: string, date: string) => event('body_photo', date, { photoId, date });
+    expect(bodyPhotos([photo(b, ago(1)), photo(a, ago(30)), photo(c, ago(10)), event('body_photo_delete', ago(0), { photoId: c })])).toEqual([
+      { photoId: a, date: ago(30) },
+      { photoId: b, date: ago(1) },
     ]);
   });
 

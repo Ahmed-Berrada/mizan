@@ -1,19 +1,24 @@
-# Mizan · ميزان
+<img src="design/logo.svg" width="88" align="left" alt="Toji logo: a back in V made of rising bars">
 
-**Scan · Eat · Train.** A self-hosted nutrition and training app for iOS and Android with a built-in product scanner.
+# Toji
+
+**Scan · Eat · Train.** A self-hosted nutrition and training app for iPhone and Android with a built-in product scanner.
+
+*Toji is the name of the app; the repo and its packages keep their first name, Mizan.*
 
 - **Scanner:** scan any barcode and get a transparent 0–100 health score (nutrition, additives, processing). Every point taken off says why, with its source. Better alternatives come from the same category, and you can filter them by store: Lidl, Aldi, Carrefour, Auchan, Leclerc, U and more.
-- **Nutrition:** fast food logging from about 4.5M products plus generic foods, with macro targets that adapt to your real weight trend.
-- **Training:** routines, sets/reps/RIR, PRs, progression suggestions, volume per muscle.
+- **Nutrition:** fast food logging from about 4.5M products plus generic foods, with macro targets that adapt to your real weight trend. A lean bulk is set as a share of body weight, with a target weight and an end date.
+- **Training:** an anatomical man shows the movement and which muscles work most (four exercises so far); routines, sets/reps/RIR, PRs, progression suggestions, volume per muscle.
 - **Self-hosted and private:** runs on my own home server, reachable only over my private Tailscale network. The phone stays light and works offline. No third-party account, no tracking.
 - **Trustworthy data:** bad product data is detected and flagged (about 5 % of Open Food Facts entries have impossible values), and every score shows its confidence. See [docs/DATA-QUALITY.md](docs/DATA-QUALITY.md).
 
 <p>
-  <img src="docs/screenshots/product.png" width="270" alt="Product page: Nutella scores 24/100, with every deduction explained">
-  <img src="docs/screenshots/journal.png" width="270" alt="Food journal: today's calories and macros by meal">
+  <img src="docs/screenshots/today.png" width="260" alt="Today: calories and protein left, tied by thin lines to an anatomical body">
+  <img src="docs/screenshots/exercise.png" width="260" alt="Bench press: the man lowers the bar, chest in the brightest blue">
+  <img src="docs/screenshots/product.png" width="260" alt="Product page: a health score with every deduction explained">
 </p>
 
-> **Status: closed at version 1, December 2026.** Everything above is built and tested: the server runs on my home server, and the Android app was tested end to end on an emulator. The iPhone build is configured but was never produced. Ideas that were not built are in [docs/PLAN.md](docs/PLAN.md).
+> **Status: in use and growing, December 2026.** The server and the iPhone web app run on my home server. Next steps, slice by slice: [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-bulk-body-care.md).
 
 ## How it works
 - `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).
@@ -24,7 +29,7 @@
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the scoring method in [docs/SCORING.md](docs/SCORING.md).
 
 ## Install
-Android APK served by your own server, iPhone via an EAS build: see [docs/INSTALL.md](docs/INSTALL.md).
+iPhone web app and Android APK, both served by your own server: see [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Development
 ```bash
@@ -36,4 +41,4 @@ cd pipeline && uv sync --dev && uv run pytest
 ```
 
 ## Data and licence
-Code: MIT. Food data © Open Food Facts contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); product photos CC BY-SA. Scores are information, not medical advice.
+Code: MIT. Food data © Open Food Facts contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); product photos CC BY-SA. Anatomical figures: adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan), shared under CC BY-SA 4.0 ([details](apps/mobile/assets/figures/LICENSE.md)). Scores are information, not medical advice.

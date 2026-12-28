@@ -84,3 +84,7 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] iPhone: installable web app served by the home server, offline shell, private barcode reader (ADR 0003)
 - [ ] iOS build via EAS (needs Ahmed's Apple developer account; config and steps in docs/INSTALL.md)
 - [x] Security review of the whole app; all medium findings fixed (docs/SECURITY.md)
+
+## M11 · Bulk, movement and body care
+Slices, rules and progress live in one place: [the spec](superpowers/specs/2026-12-28-bulk-body-care.md).
+- [x] Slice 1: bulk goal, new look and name, Today, first four animated exercises

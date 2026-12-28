@@ -1,7 +1,6 @@
 import {
   addDays,
   buildWorkouts,
-  exerciseById,
   missingSessions,
   nextRoutine,
   openWorkout,
@@ -25,8 +24,8 @@ import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
 import { locale, num, t, tn } from '@/lib/i18n';
+import { nameOfExercise, routineName } from '@/lib/names';
 
-const nameOf = (exerciseId: string) => exerciseById(exerciseId)?.name ?? exerciseId;
 
 export default function Train() {
   const p = usePalette();
@@ -43,7 +42,7 @@ export default function Train() {
       ...routines.map((r) => ({ name: r.name, volume: plannedVolume(r.exercises) })),
       ...workouts
         .filter((w) => !routines.some((r) => r.routineId === w.routineId))
-        .map((w) => ({ name: w.name ?? t('Workout'), volume: weeklyVolume([w], from, today) })),
+        .map((w) => ({ name: w.name ?? 'Workout', volume: weeklyVolume([w], from, today) })),
     ];
     const warnings = sessions.flatMap((s) => overloaded(s.volume).map(([muscle, sets]) => ({ name: s.name, muscle, sets })));
     return { workouts, routines, next: nextRoutine(events), active: openWorkout(events, new Date()), volume, warnings };
@@ -71,7 +70,7 @@ export default function Train() {
       <Row key={x.exerciseId} style={{ justifyContent: 'space-between' }}>
         <Body numberOfLines={1} style={{ flex: 1 }}>
           {x.superset || r.exercises[i - 1]?.superset ? (x.superset ? '┌ ' : '└ ') : ''}
-          {nameOf(x.exerciseId)}
+          {nameOfExercise(x.exerciseId)}
         </Body>
         <Body muted>
           {x.sets} × {x.repMin}–{x.repMax}
@@ -90,11 +89,11 @@ export default function Train() {
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Body muted>{t('Next session')}</Body>
-              <Text accessibilityRole="header" style={{ color: p.text, fontSize: 34, fontWeight: '500', letterSpacing: -0.8 }}>{next.name}</Text>
+              <Text accessibilityRole="header" style={{ color: p.text, fontSize: 34, fontWeight: '500', letterSpacing: -0.8 }}>{routineName(next.name)}</Text>
             </View>
-            <TextAction label={t('Edit {name}', { name: next.name })} text={t('Edit')} onPress={() => editRoutine(next.routineId)} />
+            <TextAction label={t('Edit {name}', { name: routineName(next.name) })} text={t('Edit')} onPress={() => editRoutine(next.routineId)} />
           </Row>
-          <Button label={t('Start {name}', { name: next.name })} kind={active ? 'secondary' : 'primary'} onPress={() => start(next.routineId)} />
+          <Button label={t('Start {name}', { name: routineName(next.name) })} kind={active ? 'secondary' : 'primary'} onPress={() => start(next.routineId)} />
           {lines(next)}
         </View>
       ) : !isPending ? (
@@ -108,7 +107,7 @@ export default function Train() {
         <Card>
           {warnings.map((w) => (
             <Body key={`${w.name} ${w.muscle}`}>
-              {tn(w.sets, '{name}: {n} hard set for {muscle}. Above 11 in one session, extra sets add little.', '{name}: {n} hard sets for {muscle}. Above 11 in one session, extra sets add little.', { name: w.name, muscle: t(w.muscle), n: num(w.sets) })}
+              {tn(w.sets, '{name}: {n} hard set for {muscle}. Above 11 in one session, extra sets add little.', '{name}: {n} hard sets for {muscle}. Above 11 in one session, extra sets add little.', { name: routineName(w.name), muscle: t(w.muscle), n: num(w.sets) })}
             </Body>
           ))}
         </Card>
@@ -119,11 +118,11 @@ export default function Train() {
           .filter((r) => r.routineId !== next?.routineId)
           .map((r) => (
             <Row key={r.routineId} style={{ justifyContent: 'space-between' }}>
-              <Tap accessibilityLabel={t('Start {name}', { name: r.name })} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} onPress={() => start(r.routineId)}>
-                <Body style={{ fontWeight: '600' }}>{r.name}</Body>
-                <Body muted numberOfLines={1}>{r.exercises.map((x) => nameOf(x.exerciseId)).join(' · ')}</Body>
+              <Tap accessibilityLabel={t('Start {name}', { name: routineName(r.name) })} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} onPress={() => start(r.routineId)}>
+                <Body style={{ fontWeight: '600' }}>{routineName(r.name)}</Body>
+                <Body muted numberOfLines={1}>{r.exercises.map((x) => nameOfExercise(x.exerciseId)).join(' · ')}</Body>
               </Tap>
-              <TextAction label={t('Edit {name}', { name: r.name })} text={t('Edit')} onPress={() => editRoutine(r.routineId)} />
+              <TextAction label={t('Edit {name}', { name: routineName(r.name) })} text={t('Edit')} onPress={() => editRoutine(r.routineId)} />
             </Row>
           ))}
         <Button label={t('Empty workout')} kind="secondary" onPress={() => start()} />
@@ -150,7 +149,7 @@ export default function Train() {
           <Card>
             {workouts.slice(0, 10).map((w) => (
               <Tap key={w.workoutId} onPress={() => open(w.workoutId, w.routineId)} style={{ minHeight: 44, justifyContent: 'center' }}>
-                <Body>{w.name ?? t('Workout in progress')}</Body>
+                <Body>{w.name ? routineName(w.name) : t('Workout in progress')}</Body>
                 <Body muted>
                   {new Date(w.startedAt).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · {tn(w.sets.filter((s) => !s.warmup && !s.dropOf).length, '{n} set', '{n} sets')}
                 </Body>

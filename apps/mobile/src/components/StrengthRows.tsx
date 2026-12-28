@@ -1,4 +1,4 @@
-import type { StrengthTrend } from '@mizan/core';
+import { exerciseName, type StrengthTrend } from '@mizan/core';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
@@ -33,13 +33,13 @@ export function StrengthRows({ lifts }: { lifts: StrengthTrend[] }) {
       {lifts.map((l) => (
         <Tap
           key={l.exercise.id}
-          accessibilityLabel={t('{name}, estimated max {kg} kg, {change} kg', { name: l.exercise.name, kg: num(l.latest), change: `${l.change >= 0 ? '+' : ''}${num(l.change)}` })}
+          accessibilityLabel={t('{name}, estimated max {kg} kg, {change} kg', { name: exerciseName(l.exercise), kg: num(l.latest), change: `${l.change >= 0 ? '+' : ''}${num(l.change)}` })}
           onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: l.exercise.id } })}
           style={{ borderTopWidth: 1, borderTopColor: p.border }}
         >
           <Row style={{ minHeight: 60 }}>
             <Body numberOfLines={2} style={{ flex: 1 }}>
-              {l.exercise.name}
+              {exerciseName(l.exercise)}
             </Body>
             <Spark points={l.points} />
             <View style={{ width: 72, alignItems: 'flex-end' }}>

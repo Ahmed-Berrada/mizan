@@ -15,6 +15,7 @@ import { TRAINING_TYPES } from '@/lib/training';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
 import { locale, msg, num, t } from '@/lib/i18n';
+import { foodName } from '@/lib/names';
 
 /** The profile and weigh-ins give the expected intake before any target is set. */
 const DAY_TYPES = [...LOG_TYPES, ...TRAINING_TYPES, 'profile', 'weight', 'health_day'] as const;
@@ -108,7 +109,7 @@ export default function Today() {
                 <Tap key={e.entryId} onPress={() => router.push({ pathname: '/entry/[id]', params: { id: e.entryId } })}>
                   <Row style={{ minHeight: 44 }}>
                     <Body numberOfLines={1} style={{ flex: 1 }}>
-                      {e.food.name}
+                      {foodName(e.food.name)}
                     </Body>
                     <Body muted>{num(e.grams)} g</Body>
                     <Body muted>{Math.round(entryTotals(e).kcal)} kcal</Body>

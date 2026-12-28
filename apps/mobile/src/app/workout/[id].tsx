@@ -4,7 +4,6 @@ import {
   currentUnit,
   differsFromRoutine,
   dropStepsLeft,
-  exerciseById,
   hardSets,
   livePlan,
   MAX_LIVE_EXERCISES,
@@ -48,8 +47,8 @@ import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { t, tn } from '@/lib/i18n';
+import { nameOfExercise, routineName } from '@/lib/names';
 
-const nameOf = (exerciseId: string) => exerciseById(exerciseId)?.name ?? exerciseId;
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/train'));
 const restOf = (seconds: number) => (seconds > 0 ? { endsAt: Date.now() + seconds * 1000, seconds } : null);
 
@@ -170,7 +169,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
 
   const remove = async (x: PlannedExercise) => {
     const sets = workout?.sets.filter((s) => s.exerciseId === x.exerciseId) ?? [];
-    if (sets.length > 0 && !(await confirm(t('Remove {name}?', { name: nameOf(x.exerciseId) }), tn(sets.length, 'Its {n} logged set will be deleted.', 'Its {n} logged sets will be deleted.'), t('Remove')))) return;
+    if (sets.length > 0 && !(await confirm(t('Remove {name}?', { name: nameOfExercise(x.exerciseId) }), tn(sets.length, 'Its {n} logged set will be deleted.', 'Its {n} logged sets will be deleted.'), t('Remove')))) return;
     // Sets first: an exercise with sets would come back into the list.
     for (const s of sets) await save({ type: 'set_delete', payload: { setId: s.setId } });
     await savePlan(removeExercise(plan, plan.findIndex((y) => y.exerciseId === x.exerciseId)));
@@ -187,7 +186,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     // Both before the finish is saved: closing the app then loses neither the question nor the state.
     if (ask) saveAsk({ workoutId: id, exercises });
     patch({ rest: null, drop: null });
-    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? t('Workout'), routineId: derived.routineId } });
+    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId } });
     if (ask) return setQuestion(exercises);
     notify(t('Saved'));
     leave();
@@ -223,7 +222,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         followed={routine}
         routines={routines}
         exercises={question}
-        names={question.map((x) => nameOf(x.exerciseId)).join(', ')}
+        names={question.map((x) => nameOfExercise(x.exerciseId)).join(', ')}
         onAdd={(name) => keep(randomUUID(), name, question)}
         onReplace={(r) => keep(r.routineId, r.name, question)}
         onKeep={() => {
@@ -260,7 +259,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   }
 
   const header = (x: PlannedExercise, mark: string | null, past: boolean) => {
-    const name = nameOf(x.exerciseId);
+    const name = nameOfExercise(x.exerciseId);
     return (
       <Row style={{ gap: space.sm }}>
         {mark ? <Text style={{ color: x.exerciseId === active ? p.accent : p.muted, fontSize: 18, fontWeight: '700' }}>{mark}</Text> : null}
@@ -314,7 +313,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
 
   return (
     <Screen footer={live.rest && !finished ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
-      <Stack.Screen options={{ title: routine?.name ?? workout?.name ?? t('Workout') }} />
+      <Stack.Screen options={{ title: routineName(routine?.name ?? workout?.name ?? 'Workout') }} />
       {plan.length === 0 ? <Body muted>{t('Add your first exercise.')}</Body> : null}
       {units.map((group) => {
         const members = group.flatMap((i) => plan[i] ?? []);
@@ -324,16 +323,16 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         const split = paired && !finished ? (
           <Row style={{ justifyContent: 'space-between' }}>
             <Body muted>{t('Superset: A then B')}</Body>
-            <TextAction label={t('Split superset {name}', { name: nameOf(first.exerciseId) })} text={t('Split')} onPress={() => savePlan(splitSuperset(plan, group[0] ?? 0))} />
+            <TextAction label={t('Split superset {name}', { name: nameOfExercise(first.exerciseId) })} text={t('Split')} onPress={() => savePlan(splitSuperset(plan, group[0] ?? 0))} />
           </Row>
         ) : null;
         if (unit?.[0] !== group[0]) {
           return (
             <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.border }}>
               {members.map((x, j) => (
-                <Tap key={x.exerciseId} accessibilityLabel={t('Show {name}', { name: nameOf(x.exerciseId) })} onPress={() => { setChosen(x.exerciseId); setMenu(null); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                <Tap key={x.exerciseId} accessibilityLabel={t('Show {name}', { name: nameOfExercise(x.exerciseId) })} onPress={() => { setChosen(x.exerciseId); setMenu(null); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
                   {paired ? <Body muted>{j === 0 ? 'A' : 'B'}</Body> : null}
-                  <Body style={{ flex: 1 }} numberOfLines={1}>{nameOf(x.exerciseId)}</Body>
+                  <Body style={{ flex: 1 }} numberOfLines={1}>{nameOfExercise(x.exerciseId)}</Body>
                   <Body muted style={done(x.exerciseId) >= x.sets ? { color: p.done } : undefined}>
                     {done(x.exerciseId)}/{x.sets}
                   </Body>
@@ -347,7 +346,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         const figure = figureId ? figureOf(figureId) : null;
         return (
           <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.accent, paddingTop: space.sm, gap: space.md }}>
-            {figure ? <Figure name={figure} label={t('{name}, animated', { name: nameOf(figureId ?? first.exerciseId) })} style={{ height: 120, alignSelf: 'center' }} /> : null}
+            {figure ? <Figure name={figure} label={t('{name}, animated', { name: nameOfExercise(figureId ?? first.exerciseId) })} style={{ height: 120, alignSelf: 'center' }} /> : null}
             {split}
             {members.map((x, j) => (
               <View key={x.exerciseId} style={{ gap: space.xs }}>

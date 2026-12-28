@@ -1,4 +1,4 @@
-import { searchExercises, type Exercise } from '@mizan/core';
+import { exerciseName, searchExercises, type Exercise } from '@mizan/core';
 import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -30,7 +30,7 @@ export function ExercisePicker({ onPick, onCancel }: { onPick: (e: Exercise) => 
         <Tap key={e.id} onPress={() => onPick(e)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 6 }}>
           <Thumb id={e.id} />
           <View style={{ flex: 1 }}>
-            <Body>{e.name}</Body>
+            <Body>{exerciseName(e)}</Body>
             <Body muted>
               {t(e.equipment)} · {e.primary.map((m) => t(m)).join(', ')}
             </Body>

@@ -25,6 +25,7 @@ import { LIMITS } from '@/lib/limits';
 import { checkNumber } from '@/lib/number';
 import { space } from '@/lib/theme';
 import { num, t } from '@/lib/i18n';
+import { nameOfExercise } from '@/lib/names';
 
 export type SetInput = Omit<WorkoutSet, 'at' | 'workoutId' | 'routineId'>;
 export type Draft = { weight?: string; reps?: string };
@@ -63,7 +64,7 @@ interface Props {
 export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDraft, drop, onDrop, onLog, onEdit, onDelete, onAddSet, warmup, onCancelWarmup, turn, finished, onWarmup, onReopenDrop }: Props) {
   const exercise = exerciseById(plan.exerciseId);
   const equipment = exercise?.equipment ?? null;
-  const name = exercise?.name ?? plan.exerciseId;
+  const name = nameOfExercise(plan.exerciseId);
   const bodyweight = equipment === 'body only';
   const kgRules = { ...LIMITS.setKg, optional: bodyweight };
   const mine = workout?.sets.filter((s) => s.exerciseId === plan.exerciseId) ?? [];

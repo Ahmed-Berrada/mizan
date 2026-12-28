@@ -11,6 +11,7 @@ import { usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents } from '@/lib/useEvents';
 import { language, locale, msg, num, t } from '@/lib/i18n';
+import { nameOfExercise } from '@/lib/names';
 
 const LEVEL_TEXT: Record<Level, string> = { 3: msg('works most'), 2: msg('works'), 1: msg('helps') };
 
@@ -25,10 +26,10 @@ export default function ExerciseScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: exercise?.name ?? id }} />
+      <Stack.Screen options={{ title: nameOfExercise(id) }} />
       {figure ? (
         <>
-          <Figure name={figure} label={t('{name}, animated', { name: exercise?.name ?? id })} style={{ width: '100%' }} />
+          <Figure name={figure} label={t('{name}, animated', { name: nameOfExercise(id) })} style={{ width: '100%' }} />
           {isExactFigure(id) ? null : <Body muted>{t('Closest movement: the grip, the angle or the machine differs.')}</Body>}
           <View style={{ gap: 6 }}>
             {FIGURES[figure].muscles.map(([name, level]) => (

@@ -1,5 +1,7 @@
 import { casNumbers, inciKey, splitNames, type ListEntry, type ListId } from '@mizan/core';
 
+import { ANNEX_NAMES, ED_NAMES } from './listnames';
+
 /**
  * Readers for the official lists: CosIng annexes (CSV) and edlists.org (HTML tables). Pure: text in,
  * entries out. Used for the snapshot shipped with the app and for the weekly refresh. They throw
@@ -32,7 +34,7 @@ const annex = (n: string, min: number): SourceSpec => ({ url: `${ANNEX_API}/${n}
 const ed = (path: string, min: number): SourceSpec => ({ url: `${ED}/the-ed-lists/${path}`, page: `${ED}/the-ed-lists/${path}`, min });
 
 export const LIST_SOURCES: Record<ListId, SourceSpec> = {
-  'annex-II': annex('II', 1500),
+  'annex-II': annex('II', 1650),
   'annex-III': annex('III', 300),
   'annex-IV': annex('IV', 120),
   'annex-V': annex('V', 45),
@@ -104,9 +106,9 @@ const COLUMN = {
 
 /** Names of the ingredients of one line. `mixture`: the line is only about them together. */
 function namesOf(...cells: string[]): { names: string[]; mixture: boolean } {
-  const names = cells.flatMap((cell) => splitNames(cell.replace(/\s+\/\s+/g, ';'))).map((n) => clean(n, 150));
+  const names = cells.flatMap((cell) => splitNames(cell.replace(/\s+/g, ' ').replace(/ \/ /g, ';'))).map((n) => clean(n, 150));
   // "CITRIC ACID (AND) SILVER CITRATE" rules the mixture, not citric acid on its own.
-  const mixed = new Set(names.filter((n) => /\(and\)/i.test(n)).flatMap((n) => n.split(/\s*\(and\)\s*/i).map(inciKey)));
+  const mixed = new Set(names.filter((n) => /\(and\)/i.test(n)).flatMap((n) => n.split(/ ?\(and\) ?/i).map(inciKey)));
   const kept = names.filter((n) => /[A-Za-z]{2}|\d{5}/.test(n) && n.length >= 3 && !mixed.has(inciKey(n)));
   return { names: [...new Set(kept)].slice(0, 400), mixture: mixed.size > 0 };
 }
@@ -148,7 +150,7 @@ export function parseAnnex(id: Extract<ListId, `annex-${string}`>, csv: string):
     const cmr = cmrOf(row[iCmr] ?? '');
     // The name a fragrance allergen must have on the label can differ: "Jasmine Oil/Extract".
     const allergen = id === 'annex-III' ? /presence of the substance.{0,60}?(?:must|shall) be indicated(?:\s*(?:as\s*)?[‘'“]([^’'”]{3,60})[’'”])?/i.exec(other) : null;
-    const { names, mixture } = namesOf(row[iIngredients] ?? '', cell(iGlossary, 2000), allergen?.[1] ?? '');
+    const { names, mixture } = namesOf(row[iIngredients] ?? '', cell(iGlossary, 2000), allergen?.[1] ?? '', (ANNEX_NAMES[id]?.[ref] ?? []).join(';'));
     entries.push({
       list: id,
       ref,
@@ -172,7 +174,7 @@ const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', 
 /** Text of a piece of HTML: tags dropped, entities decoded once. Never used as HTML again. */
 export function htmlText(html: string): string {
   return html
-    .replace(/<[^>]{0,2000}>/g, ' ')
+    .replace(/<[^<>]{0,2000}>/g, ' ')
     .replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w{2,6}));/gi, (all, dec: string | undefined, hex: string | undefined, name: string | undefined) => {
       if (name) return ENTITY[name.toLowerCase()] ?? all;
       const code = dec ? Number(dec) : parseInt(hex ?? '', 16);
@@ -211,7 +213,7 @@ export function parseEdList(id: Extract<ListId, `ed-${string}`>, html: string): 
       list: id,
       ref,
       name,
-      names: [],
+      names: [...(ED_NAMES[ref] ?? [])],
       cas: casNumbers(htmlText(cas)),
       ...(path ? { page: `${ED}${path}` } : {}),
       health: false,

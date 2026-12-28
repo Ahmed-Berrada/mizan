@@ -104,6 +104,13 @@ describe('file errors are not wrong passphrases', () => {
     expect((await t.json('/api/unlock', 'POST', { passphrase: PASS })).status).toBe(200);
   });
 
+  it.skipIf(process.getuid?.() === 0)('refuses a read-only database', async () => {
+    const t = await paired();
+    t.vault.lock();
+    chmodSync(join(t.dataDir, 'mizan.db'), 0o400);
+    expect(await open(t.dataDir).unlock(PASS)).toEqual({ ok: false, reason: 'storage_error' });
+  });
+
   it('reports a broken vault.json as damaged', async () => {
     const t = await paired();
     t.vault.lock();

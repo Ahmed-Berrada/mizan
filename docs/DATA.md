@@ -61,7 +61,9 @@ pnpm --filter @mizan/server care-data <saved-glossary.html>
 | Not listed | On none of them. Not a proof of safety |
 | Not recognised | Not an official name. Never counted as fine |
 
-A list that is missing, cut short, or with more than a third of unknown names gets no verdict. There is no score. Names are matched by official name first, then by CAS number.
+A list that is missing, cut short, or with more than a third of unknown names gets no verdict; a long text that can't be split counts as one unknown name for every three words. A serious finding in such a list is still said. When the list goes on after a footnote, a pack code or a second heading, that part is read too. There is no score. Names are matched by official name first, then by CAS number.
+
+Two names in three have no CAS number in the glossary, and edlists.org never gives the name printed on a pack. `apps/server/src/listnames.ts` holds the label names of those lines, reviewed by hand, or the reason why a line has none; a test fails when a shipped line has neither.
 
 Known limits: the quantity in the product is never printed, so "limited" does not mean "over the limit"; the glossary dates from 2022, so a newer name can be "not recognised"; IARC classes are not shown (no open file to read them from).
 

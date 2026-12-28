@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   buildCareIndex,
@@ -15,6 +15,7 @@ import {
   type ListEntry,
 } from './cosmetics';
 import type { CareProduct } from './events';
+import { setLanguageSource } from './i18n';
 
 const names = (text: string) => parseIngredients(text).items.map((i) => i.candidates[0]);
 
@@ -64,7 +65,7 @@ describe('reading a label', () => {
 
   it('stays quick and bounded on hostile text', () => {
     const started = Date.now();
-    for (const text of ['('.repeat(50_000), ','.repeat(50_000), 'a, '.repeat(20_000), '* '.repeat(20_000), '1,'.repeat(30_000), ' '.repeat(50_000) + 'x', 'F.I.L'.repeat(9000)]) {
+    for (const text of ['('.repeat(50_000), ','.repeat(50_000), 'a, '.repeat(20_000), '* '.repeat(20_000), '1,'.repeat(30_000), ' '.repeat(50_000) + 'x', 'F.I.L'.repeat(9000), `a,${'*'.repeat(800)}${' '.repeat(800)}`, `a,${'* '.repeat(5000)}`, '9'.repeat(10_000), `1${"'".repeat(9000)}`, '-'.repeat(10_000), '\n '.repeat(5000), 'ingredients '.repeat(900), '+ '.repeat(5000)]) {
       expect(parseIngredients(text).items.length).toBeLessThanOrEqual(300);
     }
     expect(Date.now() - started).toBeLessThan(2000);
@@ -98,6 +99,13 @@ const glossary: Glossary = [
   ['CYCLOMETHICONE', ['556-67-2', '541-02-6']],
   ['CI 77891', []],
   ['SELENIUM DISULFIDE', ['7488-56-4']],
+  ['CYCLOTETRASILOXANE', ['556-67-2', '293-51-6']],
+  ['QUATERNIUM-15', ['4080-31-3', '51229-78-8']],
+  ['STYRENE', ['100-42-5']],
+  ['TITANIUM DIOXIDE', ['13463-67-7']],
+  ['PEG-4', []],
+  ['PEG-42', []],
+  ...Array.from({ length: 30 }, (_, i) => [`FILLER ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.charAt(i % 26)}${i}`, []] as const),
 ];
 const data: ListData = {
   sources: [
@@ -109,6 +117,9 @@ const data: ListData = {
     entry({ list: 'annex-II', ref: '358', name: 'Furocoumarines except for normal content in natural essences used', names: ['CITRUS LIMON PEEL EXTRACT'], cas: ['298-81-7'], conditional: true }),
     entry({ list: 'annex-II', ref: '1726', name: 'Copper (nano)', cas: ['7440-50-8'], nano: true }),
     entry({ list: 'annex-II', ref: '1388', name: 'Octamethylcyclotetrasiloxane; D4', names: ['CYCLOMETHICONE'], cas: ['556-67-2'] }),
+    entry({ list: 'annex-II', ref: '1385', name: 'cis-CTAC', names: ['QUATERNIUM-15'], cas: ['51229-78-8'] }),
+    entry({ list: 'annex-II', ref: '1386', name: 'cis-CTAC, quaternium-15', cas: ['51229-78-8'] }),
+    entry({ list: 'annex-II', ref: '1700', name: 'Styrene', names: ['STYRENE'], cas: ['100-42-5'] }),
     entry({ list: 'annex-II', ref: '297', name: 'Selenium and its compounds', names: ['SELENIUM DISULFIDE'] }),
     entry({ list: 'annex-III', ref: '49', name: 'Selenium disulphide', names: ['SELENIUM DISULFIDE'], cas: ['7488-56-4'], where: 'Antidandruff shampoos', max: '1%' }),
     entry({ list: 'annex-III', ref: '84', name: 'Linalool', names: ['LINALOOL'], cas: ['78-70-6'], allergen: true }),
@@ -158,7 +169,7 @@ describe('the sheet', () => {
 
   it('shows unknown names and never counts them as fine', () => {
     const sheet = careSheet('Aqua, Glycerin, Parfum, Blurbifol', index);
-    expect(sheet.headline).toBe('None of its ingredients is on the lists we read. That is not a proof of safety. One name was not recognised.');
+    expect(sheet.headline).toBe('None of the names read is on the lists we read. That is not a proof of safety. One name was not recognised.');
     expect(sheet.ingredients.at(-1)).toMatchObject({ label: 'Blurbifol', name: null, status: 'unknown' });
   });
 
@@ -171,6 +182,50 @@ describe('the sheet', () => {
 
   it('finds names in several languages, glued together or misread by a camera', () => {
     expect(careSheet('EAU/WATER/AQUA, GLYCERIN DIMETHICONE, Cl 77891, LlNALOOL', index).ingredients.map((i) => i.name)).toEqual(['AQUA', 'GLYCERIN', 'DIMETHICONE', 'CI 77891', 'LINALOOL']);
+  });
+
+  it('compares a name with all the bans together', () => {
+    expect(statusOf('Aqua, Quaternium-15', 'QUATERNIUM-15')?.status).toBe('banned');
+    expect(statusOf('Aqua, Cyclotetrasiloxane', 'CYCLOTETRASILOXANE')?.status).toBe('banned');
+  });
+
+  it('never loses a name on the way', () => {
+    const many = Array.from({ length: 30 }, (_, i) => `FILLER ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.charAt(i % 26)}${i}`).join(' ');
+    // Thirty known names with no separator, then a disruptor.
+    expect(careSheet(`${many} BUTYLPARABEN`, index)).toMatchObject({ verdict: 'disruptor' });
+    // One known name, then a text nothing can split.
+    expect(careSheet('Aqua, Glycerin, Parfum, Linalool, blurb flarn quux wibble zorp gnarl plugh xyzzy frob snark', index)).toMatchObject({ state: 'partial', verdict: null });
+    // What brackets hold is read too, and a translation isn't another ingredient.
+    expect(careSheet('Aqua, Parfum (Butylphenyl Methylpropional)', index).verdict).toBe('banned');
+    expect(careSheet('Aqua, Parfum (Blurbifol)', index).ingredients.map((i) => i.status)).toEqual(['unlisted', 'unlisted', 'unknown']);
+    expect(careSheet('Aqua (Water), CI 77891 (Titanium dioxide)', index).ingredients.map((i) => i.name)).toEqual(['AQUA', 'CI 77891']);
+    expect(careSheet('Aqua, CI 77891 Butylparaben', index).verdict).toBe('disruptor');
+    expect(careSheet('Aqua, Linalool (and) Butylparaben', index).verdict).toBe('disruptor');
+    // A footnote mark isn't part of a number.
+    expect(careSheet('Aqua, PEG-4²', index).ingredients[1]?.name).toBe('PEG-4');
+  });
+
+  it('goes on after a footnote or a pack code when the list does', () => {
+    for (const text of [
+      "Aqua, Glycerin* (*issu de l'agriculture biologique), Butylparaben",
+      "Aqua, Glycerin*, *issu de l'agriculture biologique, Butylparaben",
+      'Masque 1 : Aqua, Glycerin, Parfum (F.I.L. C12345/1). Masque 2 : Aqua, Butylparaben, Glycerin (F.I.L. C12346/1)',
+      'Aqua, Butylparaben. Ingredients: Aqua, Glycerin, Parfum',
+    ]) {
+      expect(careSheet(text, index).ingredients.map((i) => i.name), text).toContain('BUTYLPARABEN');
+    }
+    expect(careSheet("Aqua, Glycerin*. *issu de l'agriculture biologique. Fabriqué en France, 1 rue du Parfum, 75000 Paris", index)).toMatchObject({ state: 'complete', ingredients: [{ name: 'AQUA' }, { name: 'GLYCERIN' }] });
+  });
+
+  it('never reads a polymer as what it is made of, nor half a name as the whole', () => {
+    expect(careSheet('Aqua, Glycerin, Parfum, Styrene/Acrylate Copolymer', index).ingredients.at(-1)).toMatchObject({ name: null, status: 'unknown' });
+    expect(careSheet('Aqua, Parfum, Linalool, Unreadable/Glycerin', index).ingredients.slice(-2)).toMatchObject([{ label: 'Unreadable', status: 'unknown' }, { name: 'GLYCERIN' }]);
+    expect(careSheet('Aqua, Lilial/Butylphenyl Methylpropional', index).ingredients.map((i) => i.status)).toEqual(['unlisted', 'unknown', 'banned']);
+  });
+
+  it('says that a verdict without alarm is about the names read', () => {
+    expect(careSheet('Aqua, Glycerin, Linalool, Blurbifol', index).headline).toBe('Nothing banned and no known disruptor among the names read. One ingredient has a legal limit. One name was not recognised.');
+    expect(careSheet('Aqua, Butylphenyl Methylpropional, Sod…', index)).toMatchObject({ verdict: null, headline: 'The list is cut short, so no verdict. The part read has an ingredient banned in the EU.' });
   });
 
   it('counts an ingredient once', () => {
@@ -218,5 +273,19 @@ describe('list changes', () => {
       { ingredient: 'LINALOOL', message: 'Added to the EU list of banned substances.', reason: 'Banned in cosmetics sold in the EU.', products: [{ name: 'Product 1' }] },
     ]);
     expect(shelfAlerts(changes, shelf.slice(1), changed)).toEqual([]);
+  });
+});
+
+describe('in French', () => {
+  afterEach(() => setLanguageSource(() => 'en'));
+
+  it('uses the words of the law', () => {
+    setLanguageSource(() => 'fr');
+    const said = (text: string) => careSheet(text, index);
+    expect(said('Aqua, Butylparaben, Propylparaben')).toMatchObject({ headline: 'Contient un ingrédient reconnu perturbateur endocrinien.' });
+    expect(said('Aqua, Butylparaben').ingredients[1]?.findings.map((f) => f.reason)).toEqual(['Reconnu perturbateur endocrinien dans l’UE.', 'Conservateur. Limité par la loi\u00a0: 0,14\u00a0% au maximum.']);
+    expect(said('Aqua, Propylparaben').headline).toMatch(/en cours d’évaluation/);
+    expect(said('Aqua, Butylphenyl Methylpropional').headline).toMatch(/interdit/);
+    expect(said('Aqua, Glycerin').headline).toBe('Ses ingrédients ne sont sur aucune des listes lues, ce qui ne prouve pas qu’il est sûr.');
   });
 });

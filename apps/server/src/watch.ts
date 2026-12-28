@@ -6,6 +6,7 @@ import {
   listChanges,
   shelfAlerts,
   shelfSubstances,
+  t,
   type CareIndex,
   type CareProduct,
   type Glossary,
@@ -35,7 +36,7 @@ import { htmlText, LIST_SOURCES, ListFormatError, parseList } from './substances
  */
 
 /** Raise it when the readers change what they extract: the next copy is then a silent baseline. */
-const FORMAT = 1;
+const FORMAT = 2;
 const WEEK_MS = 7 * 24 * 3600_000;
 const RETRY_MS = 24 * 3600_000;
 const KEEP_CHANGES = 1000;
@@ -66,6 +67,8 @@ interface SourceState {
   readAt: string | null;
   triedAt: string | null;
   problem: WatchSource['problem'];
+  /** Lines the last reading no longer had: they only go once a second reading agrees. */
+  missing?: string[];
 }
 
 interface State {
@@ -77,18 +80,18 @@ interface State {
   studies: Study[];
 }
 
-const SOURCE_NAME: Record<SourceId, string> = {
-  'annex-II': 'EU banned substances (annex II)',
-  'annex-III': 'EU restricted substances (annex III)',
-  'annex-IV': 'EU allowed colours (annex IV)',
-  'annex-V': 'EU allowed preservatives (annex V)',
-  'annex-VI': 'EU allowed UV filters (annex VI)',
-  'ed-I': 'Endocrine disruptors, list I',
-  'ed-II': 'Endocrine disruptors, list II',
-  'ed-III': 'Endocrine disruptors, list III',
-  sccs: 'EU scientific committee (SCCS)',
-  pubmed: 'Reviews of studies (PubMed)',
-};
+const sourceNames = (): Record<SourceId, string> => ({
+  'annex-II': t('EU banned substances (annex II)'),
+  'annex-III': t('EU restricted substances (annex III)'),
+  'annex-IV': t('EU allowed colours (annex IV)'),
+  'annex-V': t('EU allowed preservatives (annex V)'),
+  'annex-VI': t('EU allowed UV filters (annex VI)'),
+  'ed-I': t('Endocrine disruptors, list I'),
+  'ed-II': t('Endocrine disruptors, list II'),
+  'ed-III': t('Endocrine disruptors, list III'),
+  sccs: t('EU scientific committee (SCCS)'),
+  pubmed: t('Reviews of studies (PubMed)'),
+});
 
 export const SCCS_URL = 'https://health.ec.europa.eu/scientific-committees/scientific-committee-consumer-safety-sccs/sccs-opinions_en';
 const PUBMED = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
@@ -137,6 +140,7 @@ const studySchema = z.object({
 });
 /** Best evidence first. */
 const REVIEW_TYPES = ['Meta-Analysis', 'Systematic Review', 'Review'];
+const reviewNames = (): Record<string, string> => ({ 'Meta-Analysis': t('Meta-Analysis'), 'Systematic Review': t('Systematic Review'), Review: t('Review') });
 
 async function readStudies(fetchText: FetchText, names: readonly string[], pause: () => Promise<void>): Promise<Study[]> {
   const read = async (url: string): Promise<unknown> => {
@@ -164,7 +168,7 @@ async function readStudies(fetchText: FetchText, names: readonly string[], pause
       const item = studySchema.safeParse(summary.data.result[id]);
       if (!item.success) continue;
       const title = htmlText(item.data.title).slice(0, 300);
-      const type = REVIEW_TYPES.find((t) => item.data.pubtype.includes(t));
+      const type = REVIEW_TYPES.find((name) => item.data.pubtype.includes(name));
       const inTitle = asWords(title);
       const about = words.filter(([, w]) => inTitle.includes(w)).map(([name]) => name);
       if (type && about.length) studies.push({ id, title, journal: htmlText(item.data.source), date: item.data.pubdate, type, about });
@@ -223,7 +227,7 @@ export class CareWatch {
       for (const source of this.options.lists.sources) {
         const stored = state.lists.sources.find((s) => s.id === source.id);
         if (stored && stored.readAt < source.readAt) {
-          this.replace(state, source, this.options.lists.entries.filter((e) => e.list === source.id), true);
+          this.replace(state, source, this.options.lists.entries.filter((e) => e.list === source.id), { alert: true, reviewed: true });
         }
       }
       return state;
@@ -247,17 +251,30 @@ export class CareWatch {
     renameSync(draft, this.file);
   }
 
-  private replace(state: State, source: ListSource, entries: ListEntry[], alert: boolean): void {
+  /**
+   * Take a new reading of a list. New and changed lines count at once; a line that is gone stays
+   * until the next reading confirms it, because a file cut short looks just like a removal.
+   * `reviewed`: the copy shipped with the app, checked by hand.
+   */
+  private replace(state: State, source: ListSource, entries: ListEntry[], { alert, reviewed = false }: { alert: boolean; reviewed?: boolean }): void {
     const before = state.lists.entries.filter((e) => e.list === source.id);
     const changes = listChanges(before, entries, source.readAt);
-    if (before.length > 0 && (entries.length < before.length * 0.8 || changes.length > Math.max(12, before.length * 0.25))) {
+    const removed = changes.filter((c) => c.kind === 'removed');
+    const share = (part: number, least: number) => Math.max(least, before.length * part);
+    // The real lists lose a line or two a year, and gain a few dozen at most.
+    if (before.length > 0 && !reviewed && (removed.length > share(0.02, 3) || changes.length > share(0.1, 12))) {
       throw new ListFormatError(`${source.id}: ${changes.length} changes, ${before.length} lines before, ${entries.length} now`);
     }
+    // The key of a line: its change id without the kind and the date.
+    const key = (c: ListChange) => c.id.replace(/:removed:[\d-]+$/, '');
+    const known = new Set(state.sources[source.id].missing);
+    const waiting = reviewed ? [] : removed.filter((c) => !known.has(key(c)));
+    state.sources[source.id].missing = waiting.map(key);
     state.lists = {
       sources: [...state.lists.sources.filter((s) => s.id !== source.id), source],
-      entries: [...state.lists.entries.filter((e) => e.list !== source.id), ...entries],
+      entries: [...state.lists.entries.filter((e) => e.list !== source.id), ...entries, ...waiting.map((c) => c.entry)],
     };
-    if (alert) state.changes = [...changes, ...state.changes].slice(0, KEEP_CHANGES);
+    if (alert) state.changes = [...changes.filter((c) => !waiting.includes(c)), ...state.changes].slice(0, KEEP_CHANGES);
   }
 
   get index(): CareIndex {
@@ -274,9 +291,9 @@ export class CareWatch {
   }
 
   private due(id: SourceId): boolean {
-    const { readAt, triedAt, problem } = this.state.sources[id];
+    const { readAt, triedAt, problem, missing } = this.state.sources[id];
     const since = (iso: string | null) => (iso ? this.now().getTime() - Date.parse(iso) : Infinity);
-    return since(readAt) >= WEEK_MS && (!problem || since(triedAt) >= RETRY_MS);
+    return since(readAt) >= (missing?.length ? RETRY_MS : WEEK_MS) && (!problem || since(triedAt) >= RETRY_MS);
   }
 
   /** Refresh what is older than a week. Never rejects. */
@@ -320,7 +337,7 @@ export class CareWatch {
     } else {
       const { entries, updated } = parseList(id, await fetchText(LIST_SOURCES[id].url));
       // The very first reading is the starting point: it raises no alert.
-      this.replace(this.state, { id, url: LIST_SOURCES[id].page, readAt: at, updated }, entries, this.state.sources[id].readAt !== null);
+      this.replace(this.state, { id, url: LIST_SOURCES[id].page, readAt: at, updated }, entries, { alert: this.state.sources[id].readAt !== null });
       this.cachedIndex = null;
     }
   }
@@ -330,6 +347,8 @@ export class CareWatch {
     const { lists, changes, opinions, studies, sources } = this.state;
     const mine = shelfSubstances(shelf, this.index);
     const names = new Set(mine.map((s) => s.name));
+    const sourceName = sourceNames();
+    const types = reviewNames();
     const concerns = (o: Opinion): Substance[] => {
       const title = asWords(o.title);
       return mine.filter((s) => s.cas.some((c) => o.cas.includes(c)) || (inciKey(s.name).length >= 6 && title.includes(asWords(s.name))));
@@ -341,7 +360,7 @@ export class CareWatch {
       }),
       ...studies.flatMap((s): WatchReading[] => {
         const about = s.about.filter((name) => names.has(name));
-        return about.length ? [{ kind: 'study', title: s.title, url: `https://pubmed.ncbi.nlm.nih.gov/${s.id}/`, date: s.date, detail: `${s.type}, ${s.journal}`, about }] : [];
+        return about.length ? [{ kind: 'study', title: s.title, url: `https://pubmed.ncbi.nlm.nih.gov/${s.id}/`, date: s.date, detail: `${types[s.type] ?? s.type}, ${s.journal}`, about }] : [];
       }),
     ];
     return {
@@ -350,7 +369,7 @@ export class CareWatch {
       readings: [...readings.filter((r) => r.kind === 'opinion').slice(0, 20), ...readings.filter((r) => r.kind === 'study').slice(0, 20)],
       sources: SOURCE_IDS.map((id) => {
         const list = lists.sources.find((s) => s.id === id);
-        return { id, name: SOURCE_NAME[id], readAt: list?.readAt ?? sources[id].readAt, updated: list?.updated ?? null, problem: sources[id].problem };
+        return { id, name: sourceName[id], readAt: list?.readAt ?? sources[id].readAt, updated: list?.updated ?? null, problem: sources[id].problem };
       }),
     };
   }

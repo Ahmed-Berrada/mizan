@@ -12,6 +12,7 @@ import { Paired } from '@/components/Paired';
 import { Body, Button, Card, ConfidencePill, Field, LabelText, Row, Screen, ScoreBadge, Section, Title } from '@/components/ui';
 import { useConnection } from '@/lib/connection';
 import { defaultGrams } from '@/lib/food';
+import { t } from '@/lib/i18n';
 import { LIMITS } from '@/lib/limits';
 import { eventsOfType } from '@/lib/localdb';
 import { checkNumber } from '@/lib/number';
@@ -131,7 +132,9 @@ function ProductScreen() {
   const { sync } = useConnection();
   // Not a food, or one without any energy: thousands of cosmetics are filed among the foods too.
   // Maybe a cosmetic then, known to the server or already mine.
-  const care = useCareByCode(code, Boolean(error) || (data !== undefined && (data.data?.product.per100g.kcal ?? null) === null));
+  // With energy it may still be one: some cosmetics carry invented values, so a link offers it.
+  const notFood = Boolean(error) || (data !== undefined && (data.data?.product.per100g.kcal ?? null) === null);
+  const care = useCareByCode(code, notFood || data !== undefined);
   const fit = useMemo(() => {
     const targets = currentTargets(events);
     const product = data?.data?.product;
@@ -143,9 +146,9 @@ function ProductScreen() {
     return result ? { ...result, grams } : null;
   }, [events, data]);
 
-  if (care.known) return <Redirect href={{ pathname: '/care/[id]', params: { id: code } }} />;
+  if (notFood && care.known) return <Redirect href={{ pathname: '/care/[id]', params: { id: code } }} />;
 
-  if (isLoading || care.isLoading) {
+  if (isLoading || (notFood && care.isLoading)) {
     return (
       <Screen>
         <ActivityIndicator />
@@ -204,6 +207,11 @@ function ProductScreen() {
         <View style={{ flex: 1, gap: space.xs }}>
           <Title>{product.name}</Title>
           <Body muted>{[product.brand, product.quantity].filter(Boolean).join(' · ')}</Body>
+          {care.known ? (
+            <Tap accessibilityRole="link" onPress={() => router.push({ pathname: '/care/[id]', params: { id: code } })} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Body style={{ color: p.accent }}>{t('This is a cosmetic')}</Body>
+            </Tap>
+          ) : null}
         </View>
       </Row>
 

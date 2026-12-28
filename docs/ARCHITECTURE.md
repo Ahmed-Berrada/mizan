@@ -49,7 +49,7 @@ A web app can't read Apple Health, so an iPhone Shortcut posts the last 7 days t
 The phone shrinks a photo to 1440 px and draws it again, saves the `body_photo` event, then sends the picture to `PUT /api/photos/:id`. In that order, a lost answer never leaves a picture that no list shows. The picture lives only in the vault; the event holds its id and date. The `body_photo_delete` event erases it, so deleting works offline too.
 
 ## Weekly watch
-The server checks every hour what is due. Each source is read once a week, and tried again a day later when it failed. A list goes through its reader and its sanity checks, is compared with the last copy, and the differences are kept. The first reading is a silent starting point. `GET /api/care/watch` crosses the differences with the products on my shelf, so only what concerns me becomes an alert; `watch_read` events hide the ones I read.
+The server checks every hour what is due. Each source is read once a week, and tried again a day later when it failed. A list goes through its reader and its sanity checks, is compared with the last copy, and the differences are kept. A line that disappears only counts as removed when the next reading, a day later, agrees; a list that loses more than 2% of its lines is refused. The first reading is a silent starting point. `GET /api/care/watch` crosses the differences with the products on my shelf, so only what concerns me becomes an alert; `watch_read` events hide the ones I read.
 
 ## Key decisions
 - [0001 Local-first with an offline food pack](adr/0001-local-first-offline-food-pack.md) (superseded)

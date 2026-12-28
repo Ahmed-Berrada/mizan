@@ -12,7 +12,6 @@ export interface Exercise {
   mechanic: string | null;
   primary: string[];
   secondary: string[];
-  image: string | null;
 }
 
 export const EXERCISES = exerciseLibrary as Exercise[];

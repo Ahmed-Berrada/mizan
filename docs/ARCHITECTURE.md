@@ -44,7 +44,7 @@ A web app can't read Apple Health, so an iPhone Shortcut posts the last 7 days t
 `weeklyReview` in `packages/core/src/weight.ts` holds the "Bulk" rules of the [spec](superpowers/specs/2026-12-28-bulk-body-care.md): it returns what is missing, when the next check-in is, or a proposal. Only a tap writes the `targets` and `goal` events. The band on the chart runs from half to 1.5 × the goal's rate, and starts again from the real weight every 4 weeks at most, so a slow month is never to be caught up.
 
 ## Progress photos
-The phone shrinks a photo to 1440 px and draws it again, then sends it to `PUT /api/photos/:id`. The picture lives only in the vault; the `body_photo` event holds its id and date. The `body_photo_delete` event erases it, so deleting works offline too.
+The phone shrinks a photo to 1440 px and draws it again, saves the `body_photo` event, then sends the picture to `PUT /api/photos/:id`. In that order, a lost answer never leaves a picture that no list shows. The picture lives only in the vault; the event holds its id and date. The `body_photo_delete` event erases it, so deleting works offline too.
 
 ## Key decisions
 - [0001 Local-first with an offline food pack](adr/0001-local-first-offline-food-pack.md) (superseded)

@@ -1,0 +1,46 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AccessibilityInfo } from 'react-native';
+
+/** Until the phone answers, assume it wants less motion, so nothing moves by mistake. */
+let reduced = true;
+const listeners = new Set<() => void>();
+const update = (on: boolean) => {
+  reduced = on;
+  listeners.forEach((fn) => fn());
+};
+void AccessibilityInfo.isReduceMotionEnabled().then(update, () => undefined);
+AccessibilityInfo.addEventListener('reduceMotionChanged', update);
+
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+
+export const useReducedMotion = (): boolean => useSyncExternalStore(subscribe, () => reduced, () => true);
+
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+/** Moves to `target` in `ms`, starting at `from` the first time; jumps there with reduced motion. */
+export function useTween(target: number, { ms = 400, from = target }: { ms?: number; from?: number } = {}): number {
+  const still = useReducedMotion();
+  const [value, setValue] = useState(from);
+  const shown = useRef(from);
+  useEffect(() => {
+    const start = shown.current;
+    if (still || start === target) {
+      shown.current = target;
+      return;
+    }
+    let frame = 0;
+    const began = Date.now();
+    const step = () => {
+      const t = Math.min((Date.now() - began) / ms, 1);
+      shown.current = start + (target - start) * easeOut(t);
+      setValue(shown.current);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target, ms, still]);
+  return still ? target : value;
+}

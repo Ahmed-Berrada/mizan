@@ -15,10 +15,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
+import { Figure } from '@/components/Figure';
 import { NumberField } from '@/components/NumberField';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Card, Row, Screen, Section } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
+import { figureOf } from '@/lib/figures';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
@@ -77,6 +79,7 @@ interface BlockProps {
 function ExerciseBlock({ plan, workout, history, onSet, onEdit, onDelete }: BlockProps) {
   const p = usePalette();
   const exercise = exerciseById(plan.exerciseId);
+  const figure = figureOf(plan.exerciseId);
   const sets = workout?.sets.filter((s) => s.exerciseId === plan.exerciseId) ?? [];
   const past = exerciseHistory(history, plan.exerciseId).filter((s) => s.workoutId !== workout?.workoutId);
   const suggestion = suggestNext(past[0], plan);
@@ -105,6 +108,7 @@ function ExerciseBlock({ plan, workout, history, onSet, onEdit, onDelete }: Bloc
     <Section title={exercise?.name ?? plan.exerciseId}>
       <Card>
         <Tap accessibilityLabel={`History of ${exercise?.name ?? plan.exerciseId}`} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: plan.exerciseId } })}>
+          {figure ? <Figure name={figure} label="" style={{ width: '100%', maxWidth: 300, alignSelf: 'center' }} /> : null}
           <Body muted>
             {past[0] ? `Last: ${past[0].sets.map((s) => `${s.weightKg}×${s.reps}`).join(', ')}` : 'First time'} · target {plan.sets}×{plan.repMin}–{plan.repMax}
           </Body>

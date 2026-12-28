@@ -2,14 +2,22 @@ import { buildWorkouts, exerciseById, exerciseHistory, personalRecords } from '@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
+import { View } from 'react-native';
 
+import { Figure } from '@/components/Figure';
 import { Body, Card, Row, Screen, Section } from '@/components/ui';
+import { FIGURE_CREDIT, figureOf, FIGURES, type Level } from '@/lib/figures';
+import { usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents } from '@/lib/useEvents';
 
+const LEVEL_TEXT: Record<Level, string> = { 3: 'works most', 2: 'works', 1: 'helps' };
+
 export default function ExerciseScreen() {
+  const p = usePalette();
   const { id } = useLocalSearchParams<{ id: string }>();
   const exercise = exerciseById(id);
+  const figure = figureOf(id);
   const { data: events = [] } = useEvents(TRAINING_TYPES);
   const history = useMemo(() => exerciseHistory(buildWorkouts(events), id), [events, id]);
   const pr = useMemo(() => personalRecords(history), [history]);
@@ -17,8 +25,21 @@ export default function ExerciseScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: exercise?.name ?? id }} />
-      {exercise?.image ? <Image source={exercise.image} style={{ width: '100%', aspectRatio: 1.4, borderRadius: 12 }} contentFit="contain" accessibilityLabel={exercise.name} /> : null}
-      {exercise ? (
+      {figure ? (
+        <>
+          <Figure name={figure} label={`${exercise?.name ?? id}, animated`} style={{ width: '100%' }} />
+          <View style={{ gap: 6 }}>
+            {FIGURES[figure].muscles.map(([name, level]) => (
+              <Row key={name}>
+                <View style={{ width: 28 * level, height: 10, backgroundColor: p.muscle[level] }} />
+                <Body>{name}</Body>
+                <Body muted>{LEVEL_TEXT[level]}</Body>
+              </Row>
+            ))}
+          </View>
+        </>
+      ) : exercise?.image ? <Image source={exercise.image} style={{ width: '100%', aspectRatio: 1.4, borderRadius: 12 }} contentFit="contain" accessibilityLabel={exercise.name} /> : null}
+      {exercise && !figure ? (
         <Body muted>
           {exercise.equipment} · {exercise.primary.join(', ')}
           {exercise.secondary.length ? ` (+ ${exercise.secondary.join(', ')})` : ''}
@@ -60,6 +81,7 @@ export default function ExerciseScreen() {
         </Section>
       ) : null}
       <Body muted>Exercise library: free-exercise-db (public domain).</Body>
+      {figure ? <Body muted>How hard each muscle works is my own estimate. {FIGURE_CREDIT}</Body> : null}
     </Screen>
   );
 }

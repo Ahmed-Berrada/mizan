@@ -12,9 +12,9 @@ def gpu(sc):
                 for x in p.devices:x.use=x.type==k
                 sc.cycles.device='GPU';print('GPU',k,d[0].name);return True
     except Exception as e:print('GPU non',e)
-DATA,out=sys.argv[1:3];names=list(M) if sys.argv[3]=='all' else [k for k in sys.argv[3].split(',') if k];N,W,H=map(int,sys.argv[4:7]);SA=int(sys.argv[7]) if len(sys.argv)>7 else 20;AZ=float(sys.argv[8]) if len(sys.argv)>8 else None
+DATA,out=sys.argv[1:3];names=list(M) if sys.argv[3]=='all' else [k for k in sys.argv[3].split(',') if k];N,W,H=map(int,sys.argv[4:7]);SA=int(sys.argv[7]) if len(sys.argv)>7 else 36;AZ=float(sys.argv[8]) if len(sys.argv)>8 else None
 b=Body(DATA+'/body-light.npz');bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;r=sc.render
-r.engine='CYCLES';r.threads_mode='FIXED';r.threads=4;r.use_persistent_data=True;gpu(sc);sc.cycles.use_denoising=True;r.resolution_x=W;r.resolution_y=H;r.film_transparent=True;sc.view_settings.view_transform='Standard';r.image_settings.color_mode='RGBA'
+r.engine='CYCLES';r.threads_mode='FIXED';r.threads=4;r.use_persistent_data=True;gpu(sc);sc.cycles.use_denoising=False;r.resolution_x=W;r.resolution_y=H;r.film_transparent=True;sc.view_settings.view_transform='Standard';r.image_settings.color_mode='RGBA'
 def mat(k):
     m=bpy.data.materials.new(k);m.use_nodes=True;return m
 MT=[mat(k) for k in('m0','m1','m2','m3','skin','short','gear')]
@@ -54,9 +54,10 @@ for name in names:
     view(name);lv=np.array([LV[name].get(g,0) for g in b.names]+[0,0]);me.polygons.foreach_set('material_index',np.where(fa==-1,4,lv[fa]).astype('i'))
     for i in range(N):
         t=i/max(1,N-1)
+        if os.path.exists(f'{out}/{name}-{i:02d}-i.png'):continue  # goes on after a stop; delete the images to redo them
         for o in [o for o in bpy.data.objects if 'gear' in o]:bpy.data.objects.remove(o)
         V,g=(breathe(b,t),[]) if name=='body' else M[name](b,t).go();me.vertices.foreach_set('co',V.astype('f').ravel());me.update()
         for x in g:(cyl if x[0]=='cyl' else pad)(*x[1:])
         if i in(0,N-1) and name!='body':print('ANGLES',name,round(t,2),'elbow',[round(b.out[q][4]) for q in(1,-1)],'knee',[round(b.out[('L',q)][3]) for q in(1,-1)])
         setm('clay');sc.cycles.samples=SA;r.filepath=f'{out}/{name}-{i:02d}-s.png';bpy.ops.render.render(write_still=True)
-        setm('id');sc.cycles.samples=8;sc.cycles.use_denoising=False;r.filepath=f'{out}/{name}-{i:02d}-i.png';sc.view_settings.view_transform='Raw';bpy.ops.render.render(write_still=True);sc.view_settings.view_transform='Standard';sc.cycles.use_denoising=True
+        setm('id');sc.cycles.samples=8;r.filepath=f'{out}/{name}-{i:02d}-i.png';sc.view_settings.view_transform='Raw';bpy.ops.render.render(write_still=True);sc.view_settings.view_transform='Standard'

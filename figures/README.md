@@ -19,7 +19,7 @@ Add a movement: write it in `moves.py`, map exercises to it in `exercises.py`, t
 
 ```sh
 uv run --with numpy --with pytest pytest figures     # joints, floor, jumps between images
-python render.py <data dir> <out dir> <name> 3 320 240 8   # quick look, with Blender's Python
-python render.py <data dir> <out dir> <name> 16 720 540 16
-uv run --with pillow --with numpy python figures/export.py <out dir>
+python render.py <data dir> <out dir> <name> 3 320 240 12   # quick look, with Blender's Python
+python render.py <data dir> <out dir> <name> 16 720 540 36
+uv run --with pillow --with numpy --with opencv-python-headless python figures/export.py <out dir>
 ```

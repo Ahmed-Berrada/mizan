@@ -1,8 +1,8 @@
 import { additiveInfo, buildDays, currentTargets, fitScore, localDate, offImageUrl, type ScorePart } from '@mizan/core';
 import { Image } from 'expo-image';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { Alternatives } from '@/components/Alternatives';
 import { NumberField } from '@/components/NumberField';
@@ -14,10 +14,11 @@ import { useConnection } from '@/lib/connection';
 import { defaultGrams } from '@/lib/food';
 import { LIMITS } from '@/lib/limits';
 import { eventsOfType } from '@/lib/localdb';
-import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
+import { useCareByCode } from '@/lib/useCare';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
+import { openSource } from '@/lib/source';
 import { space, usePalette } from '@/lib/theme';
 
 const LABEL_FIELDS = [
@@ -85,15 +86,6 @@ function ReportProblem({ code, onSaved }: { code: string; onSaved: (eventId: str
   );
 }
 
-/** Sources come from product data (untrusted): only open plain https links. */
-function openSource(url: string): void {
-  try {
-    if (new URL(url).protocol === 'https:') Linking.openURL(url).catch(() => notify('Couldn’t open the source.', 'error'));
-  } catch {
-    notify('This source isn’t a valid link.', 'error');
-  }
-}
-
 const PART_TITLE: Record<ScorePart['key'], string> = {
   nutrition: 'Nutrition',
   additives: 'Additives',
@@ -134,6 +126,9 @@ function ProductScreen() {
   const p = usePalette();
   const { data: events = [] } = useEvents(LOG_TYPES);
   const { sync } = useConnection();
+  // Not a food, or one without any energy: thousands of cosmetics are filed among the foods too.
+  // Maybe a cosmetic then, known to the server or already mine.
+  const care = useCareByCode(code, Boolean(error) || (data !== undefined && (data.data?.product.per100g.kcal ?? null) === null));
   const fit = useMemo(() => {
     const targets = currentTargets(events);
     const product = data?.data?.product;
@@ -145,7 +140,9 @@ function ProductScreen() {
     return result ? { ...result, grams } : null;
   }, [events, data]);
 
-  if (isLoading) {
+  if (care.known) return <Redirect href={{ pathname: '/care/[id]', params: { id: code } }} />;
+
+  if (isLoading || care.isLoading) {
     return (
       <Screen>
         <ActivityIndicator />
@@ -178,9 +175,10 @@ function ProductScreen() {
     return (
       <Screen>
         <Title>Unknown product</Title>
-        <Body muted>The code {code} was read correctly, but it isn’t in the food database. Milon only knows food and drinks, not cosmetics or household products.</Body>
+        <Body muted>The code {code} was read correctly, but it is in neither the food nor the cosmetics database.</Body>
         <Button label="Search" onPress={() => router.push('/search')} />
-        <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} />
+        <Button label="Add a cosmetic" kind="secondary" onPress={() => router.push({ pathname: '/care/edit', params: { code } })} />
+        <Button label="Quick add food" kind="secondary" onPress={() => router.push('/add')} />
       </Screen>
     );
   }

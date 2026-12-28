@@ -2,10 +2,12 @@
  * Texts are written in English in the code; French comes from a dictionary keyed by the English
  * text. `t` is called while rendering or answering, never when a module loads.
  */
+import { FR, WORDS } from './fr';
+
 export type Language = 'en' | 'fr';
 
 let source: () => Language = () => 'en';
-const french = new Map<string, string>();
+const french = new Map<string, string>(Object.entries({ ...WORDS, ...FR }));
 
 /** The app reads the phone's language; the server the one of the request. */
 export const setLanguageSource = (read: () => Language): void => {
@@ -14,6 +16,8 @@ export const setLanguageSource = (read: () => Language): void => {
 export const language = (): Language => source();
 /** For numbers and dates. */
 export const locale = (): string => (language() === 'fr' ? 'fr-FR' : 'en-GB');
+/** A number inside a sentence: as it is in English, the French way in French. */
+export const num = (value: number): string => (language() === 'fr' ? value.toLocaleString('fr-FR', { maximumFractionDigits: 6 }) : String(value));
 
 export function addFrench(dictionary: Readonly<Record<string, string>>): void {
   for (const [en, fr] of Object.entries(dictionary)) french.set(en, fr);

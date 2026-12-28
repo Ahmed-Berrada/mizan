@@ -1,3 +1,4 @@
+import { language, num, t } from './i18n';
 import additivesTable from './data/additives.json';
 import type { Per100g, Product } from './product';
 import { checkProduct, type CategoryStats, type Confidence, type QualityReport } from './quality';
@@ -73,12 +74,12 @@ const GRADE_POINTS: Record<string, number> = { a: 60, b: 45, c: 30, d: 15, e: 0 
 /** Highest total score allowed per Nutri-Score grade. */
 const GRADE_CAP: Record<string, number> = { d: 49, e: 24 };
 const NOVA_POINTS: Record<number, number> = { 1: 15, 2: 12, 3: 8, 4: 0 };
-const NOVA_NAMES: Record<number, string> = {
-  1: 'unprocessed or minimally processed',
-  2: 'processed culinary ingredient',
-  3: 'processed food',
-  4: 'ultra-processed food',
-};
+function novaName(nova: number): string {
+  if (nova === 1) return t('unprocessed or minimally processed');
+  if (nova === 2) return t('processed culinary ingredient');
+  if (nova === 3) return t('processed food');
+  return t('ultra-processed food');
+}
 
 function nutritionPart(product: Product): ScorePart {
   const grade = product.nutriscore?.grade;
@@ -109,22 +110,22 @@ function additivesPart(product: Product): ScorePart {
   let anyHigh = false;
   for (const code of product.additives) {
     const info = additiveInfo(code);
-    const label = info?.name ?? code.toUpperCase();
+    const label = (language() === 'fr' ? (info?.nameFr ?? info?.name) : info?.name) ?? code.toUpperCase();
     const source = info?.efsaUrl ?? undefined;
     const risk = info?.risk ?? 'unknown';
     if (risk === 'high') {
       anyHigh = true;
-      deductions.push({ points: 15, reason: `${label}: high risk of overexposure (EFSA)`, source });
+      deductions.push({ points: 15, reason: t('{label}: high risk of overexposure (EFSA)', { label }), source });
     } else if (risk === 'moderate') {
-      deductions.push({ points: 6, reason: `${label}: moderate risk of overexposure (EFSA)`, source });
+      deductions.push({ points: 6, reason: t('{label}: moderate risk of overexposure (EFSA)', { label }), source });
     } else if (risk === 'unknown' && unknownLost < 5) {
       unknownLost += 1;
-      deductions.push({ points: 1, reason: `${label}: no EFSA overexposure assessment` });
+      deductions.push({ points: 1, reason: t('{label}: no EFSA overexposure assessment', { label }) });
     }
   }
   let points = Math.max(0, 25 - deductions.reduce((s, d) => s + d.points, 0));
   if (anyHigh && points > 10) {
-    deductions.push({ points: points - 10, reason: 'Capped: contains a high-risk additive' });
+    deductions.push({ points: points - 10, reason: t('Capped: contains a high-risk additive') });
     points = 10;
   }
   return { key: 'additives', max: 25, points, deductions };
@@ -139,20 +140,20 @@ function processingPart(product: Product): ScorePart {
     key: 'processing',
     max: 15,
     points,
-    deductions: lost > 0 ? [{ points: lost, reason: `NOVA ${nova}: ${NOVA_NAMES[nova]}`, source: NOVA_SOURCE }] : [],
+    deductions: lost > 0 ? [{ points: lost, reason: t('NOVA {nova}: {name}', { nova, name: novaName(nova) }), source: NOVA_SOURCE }] : [],
   };
 }
 
-/** Nutrients used by the Nutri-Score (fat counts for oils, fats and nuts). */
-const NUTRISCORE_INPUTS: Partial<Record<keyof Per100g, string>> = {
-  kcal: 'energy',
-  sugars: 'sugars',
-  fat: 'fat',
-  satFat: 'saturated fat',
-  salt: 'salt',
-  protein: 'protein',
-  fiber: 'fibre',
-  fvl: 'fruit and vegetables',
+/** Nutrients used by the Nutri-Score (fat counts for oils, fats and nuts), as named to me. */
+const NUTRISCORE_INPUTS: Partial<Record<keyof Per100g, () => string>> = {
+  kcal: () => t('energy'),
+  sugars: () => t('sugars'),
+  fat: () => t('fat'),
+  satFat: () => t('saturated fat'),
+  salt: () => t('salt'),
+  protein: () => t('protein'),
+  fiber: () => t('fibre'),
+  fvl: () => t('fruit and vegetables'),
 };
 
 /**
@@ -162,22 +163,22 @@ const NUTRISCORE_INPUTS: Partial<Record<keyof Per100g, string>> = {
 function staleScore(product: Product): StaleScore | null {
   const nutrients = (product.corrected ?? []).filter((k) => NUTRISCORE_INPUTS[k]);
   if (!product.nutriscore || nutrients.length === 0) return null;
-  const names = nutrients.map((k) => NUTRISCORE_INPUTS[k]).join(', ');
-  return { nutrients, reason: `You corrected ${names}: the Nutri-Score behind this score still uses the old values.` };
+  const names = nutrients.map((k) => NUTRISCORE_INPUTS[k]?.()).join(', ');
+  return { nutrients, reason: t('You corrected {names}: the Nutri-Score behind this score still uses the old values.', { names }) };
 }
 
 function highlights(product: Product): string[] {
   const n = product.per100g;
   const out: string[] = [];
-  const high = (v: number | null, limit: number, what: string) => {
-    if (v !== null && v > limit) out.push(`High in ${what} (${v} g/100 g)`);
+  const high = (v: number | null, limit: number, what: () => string) => {
+    if (v !== null && v > limit) out.push(t('High in {what} ({v} g/100 g)', { what: what(), v: num(v) }));
   };
-  high(n.sugars, 22.5, 'sugars');
-  high(n.satFat, 5, 'saturated fat');
-  high(n.fat, 17.5, 'fat');
-  high(n.salt, 1.5, 'salt');
-  if (n.fiber !== null && n.fiber >= 6) out.push(`High in fibre (${n.fiber} g/100 g)`);
-  if (n.protein !== null && n.kcal && n.protein * 4 >= 0.2 * n.kcal) out.push(`High in protein (${n.protein} g/100 g)`);
+  high(n.sugars, 22.5, () => t('sugars'));
+  high(n.satFat, 5, () => t('saturated fat'));
+  high(n.fat, 17.5, () => t('fat'));
+  high(n.salt, 1.5, () => t('salt'));
+  if (n.fiber !== null && n.fiber >= 6) out.push(t('High in fibre ({v} g/100 g)', { v: num(n.fiber) }));
+  if (n.protein !== null && n.kcal && n.protein * 4 >= 0.2 * n.kcal) out.push(t('High in protein ({v} g/100 g)', { v: num(n.protein) }));
   return out;
 }
 
@@ -205,7 +206,7 @@ export function healthScore(product: Product, stats?: CategoryStats): HealthScor
   const grade = product.nutriscore?.grade;
   const cap = grade ? GRADE_CAP[grade] : undefined;
   if (cap !== undefined && score > cap) {
-    parts[0]?.deductions.push({ points: score - cap, reason: `Capped: Nutri-Score ${grade?.toUpperCase()} can't score above ${cap}` });
+    parts[0]?.deductions.push({ points: score - cap, reason: t("Capped: Nutri-Score {grade} can't score above {cap}", { grade: grade?.toUpperCase() ?? '', cap }) });
     score = cap;
   }
   const guaranteed = Math.min(score, earned);

@@ -2,32 +2,23 @@ import { currentFavourites, entryTotals, foodKey, learnedPortions, localDate, me
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { Paired } from '@/components/Paired';
-import { Body, Button, Card, Field, Row, Screen, Title } from '@/components/ui';
+import { Chips } from '@/components/Chips';
+import { NumberField } from '@/components/NumberField';
+import { Body, Button, Card, Screen, Title } from '@/components/ui';
 import { defaultGrams, toLoggedFood } from '@/lib/food';
+import { LIMITS } from '@/lib/limits';
+import { notify } from '@/lib/notify';
+import { checkNumber } from '@/lib/number';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
-import { usePalette } from '@/lib/theme';
 
 import { MEAL_NAME } from '../(tabs)/journal';
 
 export function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
-  const p = usePalette();
-  return (
-    <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-      {MEALS.map((m) => (
-        <Pressable
-          key={m}
-          onPress={() => onChange(m)}
-          style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: m === value ? p.accent : p.border, backgroundColor: m === value ? p.accent : 'transparent' }}
-        >
-          <Text style={{ color: m === value ? p.accentText : p.text, fontWeight: '600' }}>{MEAL_NAME[m]}</Text>
-        </Pressable>
-      ))}
-    </Row>
-  );
+  return <Chips options={MEALS.map((m) => ({ value: m, label: MEAL_NAME[m] }))} value={value} onChange={onChange} />;
 }
 
 /** Log a product: amount + meal. Reached from the product page, search or recent foods. */
@@ -41,7 +32,7 @@ export default function GuardedLogProduct() {
 
 function LogProduct() {
   const params = useLocalSearchParams<{ code: string; meal?: Meal; date?: string }>();
-  const { data, isLoading } = useProduct(params.code);
+  const { data, error, refetch } = useProduct(params.code);
   const save = useRecord();
   const [typed, setGrams] = useState<string | null>(null);
   const [meal, setMeal] = useState<Meal>(params.meal ?? mealForTime(new Date()));
@@ -54,26 +45,55 @@ function LogProduct() {
   );
 
 
-  if (isLoading) return <Screen><ActivityIndicator /></Screen>;
+  const elsewhere = (
+    <>
+      <Button label="Search" kind="secondary" onPress={() => router.push('/search')} />
+      <Button label="Quick add" kind="secondary" onPress={() => router.push({ pathname: '/add', params: { meal, date: params.date ?? localDate(new Date()) } })} />
+    </>
+  );
+
+  if (error) {
+    return (
+      <Screen>
+        <Body>
+          {error.locked
+            ? 'The server is locked after a restart.'
+            : error.offline
+              ? 'Can’t reach the server, and this product isn’t saved on the phone.'
+              : 'The server couldn’t load this product.'}
+        </Body>
+        {error.locked ? <Button label="Unlock" onPress={() => router.push('/unlock')} /> : null}
+        <Button label="Retry" onPress={() => refetch()} />
+        {elsewhere}
+      </Screen>
+    );
+  }
+  if (!data) return <Screen><ActivityIndicator accessibilityLabel="Loading" /></Screen>;
   if (!food) {
     return (
       <Screen>
-        <Body>This product has no usable energy value, so it can’t be logged. Use quick add instead.</Body>
+        <Body>
+          {data.data
+            ? 'This product has no usable energy value, so it can’t be logged. Use quick add instead.'
+            : `Barcode ${params.code} isn’t in the database yet.`}
+        </Body>
+        {elsewhere}
       </Screen>
     );
   }
 
   // My usual amount first, then the product's serving, then 100 g.
   const grams = typed ?? String(learned ?? defaultGrams(data?.data?.product.servingG ?? null));
-  const amount = Number(grams.replace(',', '.'));
-  const valid = amount > 0 && amount <= 5000;
-  const totals = valid ? entryTotals({ grams: amount, food }) : null;
+  const amount = checkNumber(grams, LIMITS.grams).value;
+  const totals = amount !== null ? entryTotals({ grams: amount, food }) : null;
 
   const log = async () => {
+    if (amount === null) return;
     await save({
       type: 'food_entry',
       payload: { entryId: randomUUID(), date: params.date ?? localDate(new Date()), meal, grams: amount, food },
     });
+    notify('Saved');
     router.dismissTo('/journal');
   };
 
@@ -82,19 +102,21 @@ function LogProduct() {
       <Title>{food.name}</Title>
       {food.brand ? <Body muted>{food.brand}</Body> : null}
       <Card>
-        <Field label="Amount (g or ml)" value={grams} onChangeText={setGrams} keyboardType="decimal-pad" autoFocus />
+        <NumberField label="Amount (g or ml)" rules={LIMITS.grams} value={grams} onChangeText={setGrams} autoFocus />
         <MealPicker value={meal} onChange={setMeal} />
         {totals ? (
           <Body muted>
             {totals.kcal} kcal · P {totals.protein} g · C {totals.carbs} g · F {totals.fat} g
           </Body>
         ) : null}
-        <Button label="Add to journal" onPress={log} disabled={!valid} />
+        <Button label="Add to journal" onPress={log} disabled={amount === null} />
         <Button
           kind="secondary"
           label={starred ? '★ In favourites (remove)' : '☆ Add to favourites'}
-          disabled={!valid}
-          onPress={() => void save({ type: 'favourite', payload: { food, grams: amount, on: !starred } })}
+          disabled={amount === null}
+          onPress={async () => {
+            if (amount !== null) await save({ type: 'favourite', payload: { food, grams: amount, on: !starred } });
+          }}
         />
       </Card>
     </Screen>

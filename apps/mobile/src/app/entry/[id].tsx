@@ -1,8 +1,14 @@
 import { buildDays, entryTotals, type Entry, type Meal } from '@mizan/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { ActivityIndicator } from 'react-native';
 
-import { Body, Button, Card, Field, Screen, Title } from '@/components/ui';
+import { NumberField } from '@/components/NumberField';
+import { Body, Button, Card, Screen, Title } from '@/components/ui';
+import { confirm } from '@/lib/confirm';
+import { LIMITS } from '@/lib/limits';
+import { notify } from '@/lib/notify';
+import { checkNumber } from '@/lib/number';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 
 import { MealPicker } from '../log/[code]';
@@ -10,7 +16,7 @@ import { MealPicker } from '../log/[code]';
 /** Edit or delete a journal entry. Edits are new events with the same entryId. */
 export default function EditEntry() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: events = [] } = useEvents(LOG_TYPES);
+  const { data: events = [], isPending } = useEvents(LOG_TYPES);
   const save = useRecord();
   const entry = useMemo(() => {
     for (const day of buildDays(events).values()) {
@@ -19,7 +25,15 @@ export default function EditEntry() {
     }
     return null;
   }, [events, id]);
-  if (!entry) return <Screen><Body muted>Entry not found.</Body></Screen>;
+  if (isPending) return <Screen><ActivityIndicator accessibilityLabel="Loading" /></Screen>;
+  if (!entry) {
+    return (
+      <Screen>
+        <Body muted>Entry not found.</Body>
+        <Button label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/journal'))} />
+      </Screen>
+    );
+  }
   return <EntryForm key={`${entry.entryId}:${entry.loggedAt}`} entry={entry} save={save} />;
 }
 
@@ -27,22 +41,23 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
   const [grams, setGrams] = useState(String(entry.grams));
   const [meal, setMeal] = useState<Meal>(entry.meal);
 
-  const amount = Number(grams.replace(',', '.'));
-  const valid = amount > 0 && amount <= 5000;
-  const totals = valid ? entryTotals({ grams: amount, food: entry.food }) : null;
+  const amount = checkNumber(grams, LIMITS.grams).value;
+  const totals = amount !== null ? entryTotals({ grams: amount, food: entry.food }) : null;
 
   return (
     <Screen>
       <Title>{entry.food.name}</Title>
       <Card>
-        <Field label="Amount (g or ml)" value={grams} onChangeText={setGrams} keyboardType="decimal-pad" />
+        <NumberField label="Amount (g or ml)" rules={LIMITS.grams} value={grams} onChangeText={setGrams} />
         <MealPicker value={meal} onChange={setMeal} />
         {totals ? <Body muted>{totals.kcal} kcal · P {totals.protein} g · C {totals.carbs} g · F {totals.fat} g</Body> : null}
         <Button
           label="Save"
-          disabled={!valid}
+          disabled={amount === null}
           onPress={async () => {
+            if (amount === null) return;
             await save({ type: 'food_entry', payload: { entryId: entry.entryId, date: entry.date, meal, grams: amount, food: entry.food } });
+            notify('Saved');
             router.back();
           }}
         />
@@ -50,6 +65,7 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
           label="Delete"
           kind="danger"
           onPress={async () => {
+            if (!(await confirm('Delete entry?', `“${entry.food.name}” will be removed from your journal.`, 'Delete'))) return;
             await save({ type: 'food_entry_delete', payload: { entryId: entry.entryId } });
             router.back();
           }}

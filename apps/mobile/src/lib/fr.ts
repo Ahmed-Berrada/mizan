@@ -40,7 +40,8 @@ export const FR: Record<string, string> = {
   'Connect': 'Connexion',
   'My products': 'Mes produits',
   'Cosmetic': 'Cosmétique',
-  'Scan history': 'Historique des scans',
+  'Start Date;End Date;Value;Source': 'Date de début;Date de fin;Valeur;Source',
+  'Scan history': 'Historique',
   'Add food': 'Ajouter un aliment',
   'Log': 'Au journal',
   'Entry': 'Saisie',
@@ -55,6 +56,7 @@ export const FR: Record<string, string> = {
   'Train': 'Séances',
   'Progress': 'Progrès',
   // Today
+  'Today{tab}': 'Jour{tab}',
   'Add breakfast': 'Ajouter le petit-déj',
   'Add lunch': 'Ajouter le déjeuner',
   'Add dinner': 'Ajouter le dîner',

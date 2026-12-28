@@ -74,7 +74,7 @@ export default function AppleWatch() {
           <Step n={1}>{t('Find Health Samples. Type is Sleep. Start Date is in the last 7 days. Limit off.')}</Step>
           <Step n={2}>{t('Repeat with Each, on Health Samples.')}</Step>
           <Step n={3}>{t('Inside the loop: Text, with four values of Repeat Item separated by semicolons.')}</Step>
-          <Copyable label={t('Pattern')} text="Start Date;End Date;Value;Source" copyable={false} />
+          <Copyable label={t('Pattern')} text={t('Start Date;End Date;Value;Source')} copyable={false} />
           <Step n={4}>{t('In that Text, tap Start Date, then Date Format: ISO 8601, with Include ISO 8601 Time on. Same for End Date.')}</Step>
           <Step n={5}>{t('After End Repeat: Set Variable, named sleep, to Repeat Results.')}</Step>
         </Card>

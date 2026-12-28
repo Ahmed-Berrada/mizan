@@ -29,7 +29,7 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 14, fontWeight: '600', marginBottom: 10 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t('Today') }} />
+      <Tabs.Screen name="index" options={{ title: t('Today{tab}', { tab: '' }) }} />
       <Tabs.Screen name="scan" options={{ title: t('Scan') }} />
       <Tabs.Screen name="train" options={{ title: t('Train') }} />
       <Tabs.Screen name="progress" options={{ title: t('Progress') }} />

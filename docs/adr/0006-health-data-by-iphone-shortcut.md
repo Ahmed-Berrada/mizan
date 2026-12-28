@@ -1,7 +1,7 @@
 # 0006. Health data sent by an iPhone Shortcut
 
 - Date: 2026-12-28
-- Status: proposed (completes [0003](0003-installable-web-app-for-iphone.md))
+- Status: accepted (completes [0003](0003-installable-web-app-for-iphone.md))
 
 ## Context
 A web app can't read Apple Health, where the watch writes sleep, steps and resting heart rate.

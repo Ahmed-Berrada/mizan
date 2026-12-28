@@ -3,9 +3,13 @@ export interface Notice {
   id: number;
   message: string;
   kind: 'success' | 'error' | 'info';
+  /** One thing that can be done about it, such as "Undo". */
+  action?: { label: string; run: () => unknown };
 }
 
 const DURATION_MS = { success: 2500, info: 5000, error: 6000 };
+/** Long enough to read the message and reach the button. */
+const ACTION_MS = 8000;
 
 let current: Notice | null = null;
 let nextId = 1;
@@ -17,10 +21,10 @@ function set(notice: Notice | null): void {
   for (const l of listeners) l();
 }
 
-export function notify(message: string, kind: Notice['kind'] = 'success'): void {
+export function notify(message: string, kind: Notice['kind'] = 'success', action?: Notice['action']): void {
   clearTimeout(timer);
-  set({ id: nextId++, message, kind });
-  timer = setTimeout(() => set(null), DURATION_MS[kind]);
+  set({ id: nextId++, message, kind, ...(action ? { action } : {}) });
+  timer = setTimeout(() => set(null), action ? ACTION_MS : DURATION_MS[kind]);
 }
 
 export function clearNotice(): void {

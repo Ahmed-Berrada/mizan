@@ -1,0 +1,56 @@
+import { addDays, type Entry, type Meal } from '@mizan/core';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { Tap } from './Tap';
+import { Body, Button, Card, Row } from './ui';
+import { useCopy } from '@/lib/copy';
+import { dayName } from '@/lib/days';
+import { MEAL_NAME } from '@/lib/food';
+import { space, usePalette } from '@/lib/theme';
+import { useToday } from '@/lib/useToday';
+
+import { MealPicker } from '@/app/log/[code]';
+
+/** Repeat an entry: in one tap to today, or on a chosen day and meal. */
+export function CopyEntry({ entry, grams }: { entry: Entry; grams: number | null }) {
+  const p = usePalette();
+  const copy = useCopy();
+  const today = useToday();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(today);
+  const [meal, setMeal] = useState<Meal>(entry.meal);
+
+  const send = async (to: { date: string; meal?: Meal }) => {
+    if (grams === null) return;
+    const where = `${dayName(to.date, today)}, ${MEAL_NAME[to.meal ?? entry.meal]}`;
+    if (!(await copy([{ ...entry, grams }], to, where))) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+  const arrow = (label: string, sign: string, next: string, disabled: boolean) => (
+    <Tap accessibilityLabel={label} onPress={() => setDate(next)} disabled={disabled} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Body style={{ color: disabled ? p.border : p.accent, fontSize: 24 }}>{sign}</Body>
+    </Tap>
+  );
+
+  return (
+    <Card>
+      {entry.date !== today ? <Button kind="secondary" label="Copy to today" disabled={grams === null} onPress={() => send({ date: today })} /> : null}
+      {open ? (
+        <View style={{ gap: space.md }}>
+          <Row style={{ justifyContent: 'center' }}>
+            {arrow('Copy to an earlier day', '‹', addDays(date, -1), false)}
+            <Body style={{ fontWeight: '600', minWidth: 110, textAlign: 'center' }}>{dayName(date, today).replace(/^./, (c) => c.toUpperCase())}</Body>
+            {arrow('Copy to a later day', '›', addDays(date, 1), date >= today)}
+          </Row>
+          <MealPicker value={meal} onChange={setMeal} />
+          <Button label={`Copy to ${dayName(date, today)}, ${MEAL_NAME[meal]}`} disabled={grams === null} onPress={() => send({ date, meal })} />
+        </View>
+      ) : (
+        <Button kind="secondary" label="Copy to another meal or day" onPress={() => setOpen(true)} />
+      )}
+    </Card>
+  );
+}

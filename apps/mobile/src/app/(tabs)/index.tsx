@@ -1,4 +1,4 @@
-import { addDays, buildDays, currentTargets, dayStatusFor, entryTotals, mealForTime, MEALS } from '@mizan/core';
+import { addDays, buildDays, currentTargets, dayStatusFor, entryTotals, lastMeal, mealForTime, MEALS, type Entry } from '@mizan/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -7,6 +7,8 @@ import { BodyToday } from '@/components/BodyToday';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Card, Row, Screen } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
+import { useCopy } from '@/lib/copy';
+import { dayName } from '@/lib/days';
 import { MEAL_NAME } from '@/lib/food';
 import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
@@ -31,6 +33,7 @@ export default function Today() {
   const setDate = (next: string) => setPicked(next >= today ? null : next);
   const { data: events = [] } = useEvents([...DAY_TYPES]);
   const save = useRecord();
+  const copy = useCopy();
   const days = useMemo(() => buildDays(events), [events]);
   const targets = useMemo(() => currentTargets(events), [events]);
   const day = days.get(date) ?? { date, entries: [], totals: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }, explicitStatus: null };
@@ -51,6 +54,11 @@ export default function Today() {
 
   const add = (meal: (typeof MEALS)[number]) => router.push({ pathname: '/add', params: { meal, date } });
   const nextMeal = mealForTime(new Date());
+
+  /** From a past day to today, then show today so the result and its Undo are in view. */
+  const copyToToday = async (entries: Entry[]) => {
+    if (await copy(entries, { date: today }, 'today')) setPicked(null);
+  };
 
   return (
     <Screen>
@@ -74,12 +82,16 @@ export default function Today() {
       {targets ? null : <Button label="Set my goal" onPress={() => router.push('/profile')} />}
       {date === today ? (
         <Button label={`Add ${nextMeal === 'snack' ? 'a snack' : MEAL_NAME[nextMeal].toLowerCase()}`} kind={targets ? 'primary' : 'secondary'} onPress={() => add(nextMeal)} />
+      ) : day.entries.length ? (
+        <Button label="Copy this day to today" kind="secondary" onPress={() => copyToToday(day.entries)} />
       ) : null}
 
       <View>
         {MEALS.map((meal) => {
           const entries = day.entries.filter((e) => e.meal === meal);
           const kcal = Math.round(entries.reduce((s, e) => s + entryTotals(e).kcal, 0));
+          const before = entries.length ? null : lastMeal(days, meal, date);
+          const same = before ? `Same as ${dayName(before.date, today)}` : '';
           return (
             <View key={meal} style={{ borderTopWidth: 1, borderTopColor: p.border, paddingVertical: space.xs }}>
               <Tap accessibilityLabel={`Add food to ${MEAL_NAME[meal]}`} onPress={() => add(meal)}>
@@ -100,6 +112,24 @@ export default function Today() {
                   </Row>
                 </Tap>
               ))}
+              {before ? (
+                <Tap
+                  accessibilityLabel={`${same}, ${before.kcal} kcal, add to ${MEAL_NAME[meal]}`}
+                  onPress={() => copy(before.entries, { date, meal }, `${dayName(date, today)}, ${MEAL_NAME[meal]}`)}
+                >
+                  <Row style={{ minHeight: 44, gap: space.sm }}>
+                    <Body style={{ color: p.accent, fontWeight: '600' }}>{same}</Body>
+                    <Body muted>{before.kcal} kcal</Body>
+                  </Row>
+                </Tap>
+              ) : null}
+              {date !== today && entries.length ? (
+                <Tap accessibilityLabel={`Copy ${MEAL_NAME[meal]} to today`} onPress={() => copyToToday(entries)}>
+                  <Row style={{ minHeight: 44 }}>
+                    <Body style={{ color: p.accent, fontWeight: '600' }}>Copy to today</Body>
+                  </Row>
+                </Tap>
+              ) : null}
             </View>
           );
         })}

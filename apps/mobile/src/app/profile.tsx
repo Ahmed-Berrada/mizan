@@ -1,4 +1,4 @@
-import { addDays, currentTargets, planFor, startingTargets, weeksToTarget, type Goal, type Plan, type Profile } from '@mizan/core';
+import { addDays, currentTargets, initialExpenditure, planFor, startingTargets, weeksToTarget, type Goal, type Plan, type Profile } from '@mizan/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -53,11 +53,21 @@ export default function ProfileScreen() {
   const today = useToday();
   const { data: events = [], isPending } = useEvents([...LOG_TYPES, 'profile', 'goal', 'weight']);
   const plan = useMemo(() => planFor(events, today), [events, today]);
+  // A sync that brings another profile or goal restarts the form; its own save doesn't.
+  const fresh = JSON.stringify([plan.profile, plan.goal]);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
   if (isPending) return <Screen>{null}</Screen>;
-  return <ProfileForm plan={plan} hasTargets={currentTargets(events) !== null} today={today} />;
+  return <ProfileForm key={savingKey ?? fresh} onSaving={() => setSavingKey(fresh)} plan={plan} hasTargets={currentTargets(events) !== null} today={today} />;
 }
 
-function ProfileForm({ plan, hasTargets, today }: { plan: Plan; hasTargets: boolean; today: string }) {
+interface FormProps {
+  plan: Plan;
+  hasTargets: boolean;
+  today: string;
+  onSaving: () => void;
+}
+
+function ProfileForm({ plan, hasTargets, today, onSaving }: FormProps) {
   const { profile, goal, trendKg, estimate } = plan;
   const save = useRecord();
   const [sex, setSex] = useState<Profile['sex']>(profile?.sex ?? 'male');
@@ -85,11 +95,24 @@ function ProfileForm({ plan, hasTargets, today }: { plan: Plan; hasTargets: bool
       ? { profile: { sex, birthYear: year, heightCm: cm, activity }, goal: goalOf(rate, kg, targetKg), kg }
       : null;
   // My own data beats the formula as soon as it counts.
-  const known = estimate.dataWeight > 0 ? estimate.kcal : null;
-  const targets = next ? startingTargets(next.profile, next.goal, next.kg, Number(today.slice(0, 4)), known) : null;
+  const thisYear = Number(today.slice(0, 4));
+  const guess = next ? initialExpenditure(next.profile, next.kg, thisYear) : 0;
+  const known = estimate.dataWeight > 0 && estimate.kcal ? Math.round(estimate.kcal + (1 - estimate.dataWeight) * (guess - (plan.prior ?? guess))) : guess;
+  const targets = next ? startingTargets(next.profile, next.goal, next.kg, thisYear, known) : null;
   const weeks = next && !wrongWay ? weeksToTarget(next.goal, next.kg) : null;
   const goalChanged = !goal || rate !== rateOf(goal) || (targetKg ?? undefined) !== goal.targetKg;
   const setsTargets = !hasTargets || goalChanged;
+
+  const submit = async (withTargets: boolean) => {
+    if (!next || !targets) return;
+    onSaving();
+    if (trendKg === null) await save({ type: 'weight', payload: { kg: Math.round(next.kg * 10) / 10 } });
+    await save({ type: 'profile', payload: next.profile });
+    if (goalChanged) await save({ type: 'goal', payload: next.goal });
+    if (withTargets) await save({ type: 'targets', payload: { ...targets, reason: 'new goal' } });
+    notify('Saved');
+    router.back();
+  };
 
   return (
     <Screen>
@@ -148,16 +171,9 @@ function ProfileForm({ plan, hasTargets, today }: { plan: Plan; hasTargets: bool
       <Button
         label={setsTargets ? 'Use these targets' : 'Save'}
         disabled={!next}
-        onPress={async () => {
-          if (!next || !targets) return;
-          if (trendKg === null) await save({ type: 'weight', payload: { kg: Math.round(next.kg * 10) / 10 } });
-          await save({ type: 'profile', payload: next.profile });
-          await save({ type: 'goal', payload: next.goal });
-          if (setsTargets) await save({ type: 'targets', payload: { ...targets, reason: 'new goal' } });
-          notify('Saved');
-          router.back();
-        }}
+        onPress={() => submit(setsTargets)}
       />
+      {hasTargets && goalChanged ? <Button label="Save, keep my targets" kind="secondary" disabled={!next} onPress={() => submit(false)} /> : null}
     </Screen>
   );
 }

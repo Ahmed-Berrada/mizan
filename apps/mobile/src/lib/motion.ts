@@ -29,7 +29,9 @@ export function useTween(target: number, { ms = 400, from = target }: { ms?: num
     const start = shown.current;
     if (still || start === target) {
       shown.current = target;
-      return;
+      // Kept in step, for the day reduced motion is switched off with this screen open.
+      const frame = requestAnimationFrame(() => setValue(target));
+      return () => cancelAnimationFrame(frame);
     }
     let frame = 0;
     const began = Date.now();

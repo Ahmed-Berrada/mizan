@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Toji: a back in V, each bar wider than the one below</title>
+  <rect width="512" height="512" fill="#05080d"/>
+  <g id="mark" transform="translate(0 -31)">
+    <path fill="#62d9ff" d="M264 176L432 150V206L264 232ZM248 176L80 150V206L248 232Z"/>
+    <path fill="#edf4fb" d="M264 248L406 222V262L264 288ZM248 248L106 222V262L248 288ZM264 304L378 278V310L264 336ZM248 304L134 278V310L248 336ZM264 352L348 326V352L264 378ZM248 352L164 326V352L248 378ZM264 394L316 368V388L264 414ZM248 394L196 368V388L248 414Z"/>
+  </g>
+</svg>

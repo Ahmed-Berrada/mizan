@@ -11,25 +11,29 @@ Mizan stores health data (meals, weight, training), so it's handled as sensitive
 | Threat | Control |
 |---|---|
 | Internet scanning, exploitation of the API | Not published to the internet: tailnet only via `tailscale serve`; container bound to 127.0.0.1 |
-| A lost or stolen phone | Revocable per-device token; the Tailscale device can be removed from the admin console; app lock (biometrics) planned |
+| A lost or stolen phone | Revocable per-device token; the Tailscale device can be removed from the admin console; optional app lock (biometrics) |
 | Another device on the tailnet | Tailnet ACLs limited to my devices + identity allowlist + device token |
 | Malformed or hostile input (including product data) | Zod schemas on every request, body-size limits, parameterized SQL, output encoding |
 | Bugs in the service reaching the host | Non-root container, read-only filesystem, no capabilities, CPU/memory limits, food DB mounted read-only |
-| Data loss | Nightly backups of the user database, restore tested in M1 |
-| Secrets leaking into this public repo | Tokens only in environment files (gitignored), hostnames kept out of the repo, secret scanning in CI |
+| Data loss | Encrypted snapshots (below), copied off the server every night by a job outside this repo; restore covered by automated tests, including after a crash |
+| Secrets leaking into this public repo | Tokens only in environment files (gitignored), hostnames kept out of the repo, GitHub secret scanning and push protection on the repo (no scan in `ci.yml`) |
 
 ## How the layers are implemented
 - **Identity:** `tailscale serve` adds `Tailscale-User-Login` to requests from tailnet users. The server only accepts logins listed in `MIZAN_ALLOWED_LOGINS`. A process already running on the server could fake the header by talking to 127.0.0.1 directly, which is why the device token is required as well.
 - **Vault:** the user database is SQLCipher-encrypted with a 256-bit key derived from my passphrase (Argon2id, 64 MiB, 3 passes). The passphrase is never stored; after a restart the server is locked (data routes answer 423) until it is unlocked again. Wrong passphrases lock it out for 1 s, 2 s, 4 s… up to an hour.
 - **Devices:** pairing and revoking need the passphrase; tokens (`mzn_…`, 256 random bits) are shown once and stored as SHA-256.
-- **Backups:** an encrypted snapshot (`VACUUM INTO`) every 6 h and on shutdown, newest 3 kept. Restore = copy a snapshot to `mizan.db` next to `vault.json` and unlock. Covered by tests.
+- **Snapshots:** while unlocked, the server writes an encrypted snapshot (`VACUUM INTO`) every 6 h and on shutdown, unless nothing changed. Kept: the newest 3, one per day for 14 days, one per week for 8 weeks (days and weeks without a snapshot don't count).
+- **Restore:** stop the server, then `scripts/restore-snapshot.sh <snapshot>`. It refuses to run while the server is up, checks the snapshot with the passphrase, moves the current `mizan.db`, `-wal` and `-shm` to `set-aside/` (never deleted), and puts the snapshot in place. A snapshot is useless without the `vault.json` it was made with (it holds the salt): back up both.
+  - Copying a snapshot over `mizan.db` by hand also works: an old `-wal` left next to it would corrupt it, so the server tests the log on a copy at unlock and moves it aside when it doesn't belong to the database.
+  - A restore gives the database a new id. Phones see it at the next sync and send everything they hold again, so what was recorded after the snapshot comes back from them. What no phone still holds is lost.
+- **Missing or broken files:** a missing or empty `mizan.db`, or data without `vault.json`, answers `vault_damaged`; nothing is created or deleted. Unreadable or read-only files answer `storage_error`. Only a key that doesn't decrypt the database counts as a wrong passphrase. (A destroyed first page looks the same as a wrong key: if a phrase you are sure of is refused, restore a snapshot.)
 - Tests: `apps/server/test/`.
 
 ## Review 2026-11-30
 An independent review of server, app and git history found no critical issues. Fixed afterwards:
 - Unlock attempts and vault creation are serialised (parallel guesses can't bypass the lockout; two concurrent inits can't corrupt the vault), and the lockout survives restarts (`lockout.json`).
 - The server refuses to start without `MIZAN_ALLOWED_LOGINS` (explicit `MIZAN_DEV_NO_IDENTITY=1` for local development).
-- The app only talks to `https://` servers (http only for localhost), opens only `https://` source links from product data, keeps the token and the lock flag in the keychain with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, wipes its local data on unpairing, and hides content in the app switcher when the lock is on.
+- The app only talks to `https://` servers (http only for localhost), opens only `https://` source links from product data, keeps the token and the lock flag in the keychain with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, wipes its local data on unpairing (after a last sync, and not if events would be lost without confirmation), and covers the screen in the app switcher when the lock is on.
 - The container runs with `init: true`.
 
 Accepted: the local phone database isn't encrypted (protected by the OS sandbox, no cloud backup, optional biometric lock); the rate limiter is keyed per user (single user).

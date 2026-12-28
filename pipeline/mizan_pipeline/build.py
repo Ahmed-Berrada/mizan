@@ -1,5 +1,8 @@
 """Build Mizan's offline food pack (one SQLite file) from the Open Food Facts parquet dump.
 
+The pack is built and checked under a temporary name, then renamed over the current one: the
+server keeps answering from the old file meanwhile, and picks up the new one by itself.
+
 Usage:
     uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet \
         [--out ~/.cache/mizan/out/foods.sqlite] [--limit 10000]
@@ -8,6 +11,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
+import os
 import sqlite3
 import time
 from datetime import UTC, datetime
@@ -170,6 +175,55 @@ def build(parquet: Path, out: Path, limit: int | None = None) -> int:
     return count
 
 
+class BadPackError(Exception):
+    """The file isn't a usable food pack."""
+
+
+def check_pack(path: Path) -> int:
+    """Check that the server can use this pack. Returns its product count, also saved in `meta`."""
+    try:
+        with contextlib.closing(sqlite3.connect(path)) as db, db:
+            problem = db.execute("PRAGMA quick_check(1)").fetchone()[0]
+            if problem != "ok":
+                raise BadPackError(f"{path}: {problem}")
+            count = db.execute("SELECT count(*) FROM products").fetchone()[0]
+            if count == 0:
+                raise BadPackError(f"{path}: no products")
+            for table in ("category_stats", "product_consensus"):
+                db.execute(f"SELECT 1 FROM {table} LIMIT 1")
+            name = db.execute("SELECT name FROM products LIMIT 1").fetchone()[0]
+            word = max(
+                "".join(c if c.isalnum() else " " for c in name).split(), key=len, default=""
+            )
+            search = "SELECT 1 FROM products_fts WHERE products_fts MATCH ? LIMIT 1"
+            if word and not db.execute(search, (f'"{word}"',)).fetchone():
+                raise BadPackError(f"{path}: full-text search finds nothing")
+            db.execute("INSERT OR REPLACE INTO meta VALUES ('product_count', ?)", (str(count),))
+            return count
+    except sqlite3.Error as error:
+        raise BadPackError(f"{path}: {error}") from error
+
+
+def publish(draft: Path, out: Path, *, allow_smaller: bool = False) -> int:
+    """Check a finished draft and put it in place of the current pack in one step."""
+    count = check_pack(draft)
+    if out.exists() and not allow_smaller:
+        try:
+            with contextlib.closing(sqlite3.connect(out)) as db:
+                current = db.execute("SELECT count(*) FROM products").fetchone()[0]
+        except sqlite3.Error:
+            current = 0  # The current file is broken: anything valid is better.
+        if count < current / 2:
+            raise BadPackError(
+                f"{count} products, {current} in the current pack: kept the current one "
+                "(--allow-smaller to replace it anyway)"
+            )
+    with draft.open("rb") as f:
+        os.fsync(f.fileno())
+    draft.replace(out)
+    return count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parquet", type=Path, required=True)
@@ -179,18 +233,30 @@ def main() -> None:
     parser.add_argument(
         "--ciqual", type=Path, default=None, help="folder with CIQUAL alim.xml and compo.xml"
     )
+    parser.add_argument(
+        "--allow-smaller",
+        action="store_true",
+        help="replace the current pack even with less than half its products",
+    )
     args = parser.parse_args()
-    count = build(args.parquet.expanduser(), args.out.expanduser(), args.limit)
-    out = args.out.expanduser()
-    if args.usda:
-        count += add_usda(args.usda.expanduser(), out)
-    if args.ciqual:
-        folder = args.ciqual.expanduser()
-        count += add_ciqual(folder / "alim.xml", folder / "compo.xml", out)
-    print("consistency groups...", flush=True)
-    add_consensus(out)
-    size_mb = args.out.expanduser().stat().st_size / 1e6
-    print(f"done: {count:,} products, {size_mb:,.0f} MB -> {args.out.expanduser()}")
+    out: Path = args.out.expanduser()
+    draft = out.with_name(f"{out.name}.building")
+    try:
+        build(args.parquet.expanduser(), draft, args.limit)
+        if args.usda:
+            add_usda(args.usda.expanduser(), draft)
+        if args.ciqual:
+            folder = args.ciqual.expanduser()
+            add_ciqual(folder / "alim.xml", folder / "compo.xml", draft)
+        print("consistency groups...", flush=True)
+        add_consensus(draft)
+        print("checking...", flush=True)
+        count = publish(draft, out, allow_smaller=args.allow_smaller)
+    except BadPackError as error:
+        raise SystemExit(f"not published: {error}") from error
+    finally:
+        draft.unlink(missing_ok=True)
+    print(f"done: {count:,} products, {out.stat().st_size / 1e6:,.0f} MB -> {out}")
 
 
 if __name__ == "__main__":

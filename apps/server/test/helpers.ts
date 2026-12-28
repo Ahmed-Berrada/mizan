@@ -11,8 +11,8 @@ export const PASS = 'correct horse battery staple';
 export const LOGIN = 'me@example.com';
 
 /** A tiny food database with the same schema as the pipeline output. */
-export function makeFoodsDb(dir: string): string {
-  const path = join(dir, 'foods.sqlite');
+export function makeFoodsDb(dir: string, name = 'foods.sqlite'): string {
+  const path = join(dir, name);
   const db = new Database(path);
   db.exec(`
     CREATE TABLE products (
@@ -31,6 +31,12 @@ export function makeFoodsDb(dir: string): string {
   insert.run('3017620422003', 'Nutella', 'Ferrero', 539, 6.3, 'e', 26, 4, 'e322', 'cocoa-and-hazelnuts-spreads', 'carrefour auchan', 'front_fr', 12, 5000);
   insert.run('3033490004743', 'Skyr nature', 'Danone', 57, 10, 'a', -4, 1, null, 'skyrs', 'lidl', null, null, 900);
   insert.run('2000000000001', 'Skyr à la fraise', 'Milbona', 80, 9, 'b', 1, 3, 'e412', 'skyrs', 'lidl', null, null, 300);
+  for (const code of ['0013000006408', '0042100005264', '20000001', '01234565', '0012345000065']) {
+    db.prepare('INSERT INTO products (code, name, category) VALUES (?, ?, ?)').run(code, `Item ${code}`, 'items');
+  }
+  db.exec(`CREATE TABLE product_consensus (code TEXT PRIMARY KEY, n INTEGER NOT NULL, kcal REAL, sugars REAL, fat REAL,
+      sat_fat REAL, salt REAL, protein REAL);
+    INSERT INTO product_consensus VALUES ('3017620422003', 4, 539, 56.3, 30.9, 10.6, 0.107, 6.3);`);
   db.exec(`UPDATE products SET carbs = 4, sugars = 4, fat = 0.2, sat_fat = 0.1, fiber = 0, salt = 0.1 WHERE code = '3033490004743';
     UPDATE products SET carbs = 11, sugars = 10, fat = 0.5, sat_fat = 0.3, fiber = 0, salt = 0.1 WHERE code = '2000000000001';
     UPDATE products SET carbs = 57.5, sugars = 56.3, fat = 30.9, sat_fat = 10.6, fiber = 0, salt = 0.1 WHERE code = '3017620422003';`);
@@ -68,6 +74,7 @@ export function setup(allowedLogins: string[] = [LOGIN]) {
 
   return {
     dir,
+    foods,
     releasesDir,
     vault,
     request,

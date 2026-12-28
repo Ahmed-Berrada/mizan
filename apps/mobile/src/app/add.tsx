@@ -3,11 +3,19 @@ import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ProductRow } from '@/components/ProductRow';
 import { Paired } from '@/components/Paired';
+import { NumberField } from '@/components/NumberField';
+import { SearchStatus } from '@/components/SearchStatus';
+import { Tap } from '@/components/Tap';
 import { Body, Button, Card, Field, Row, Screen, Section } from '@/components/ui';
+import { LIMITS } from '@/lib/limits';
+import { notify } from '@/lib/notify';
+import { checkNumber } from '@/lib/number';
+import { recentFoods } from '@/lib/recent';
+import { useAction } from '@/lib/useAction';
 import { useApi } from '@/lib/connection';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { space, usePalette } from '@/lib/theme';
@@ -41,29 +49,25 @@ function AddFood() {
   const favourites = useMemo(() => currentFavourites(events), [events]);
   const usual = useMemo(() => usualFoods(events, meal, localDate(new Date())), [events, meal]);
 
-  // Recent distinct foods, most recent first, with the amount last used.
-  const recent = useMemo(() => {
-    const seen = new Map<string, { food: LoggedFood; grams: number }>();
-    for (const e of [...events].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))) {
-      if (e.type !== 'food_entry') continue;
-      const key = e.payload.food.code ?? `custom:${e.payload.food.name}`;
-      if (!seen.has(key)) seen.set(key, { food: e.payload.food, grams: e.payload.grams });
-      if (seen.size >= 15) break;
-    }
-    return [...seen.values()];
-  }, [events]);
+  const recent = useMemo(() => recentFoods(events), [events]);
 
-  const relog = async (food: LoggedFood, grams: number) => {
-    await save({ type: 'food_entry', payload: { entryId: randomUUID(), date, meal, grams, food } });
-    router.back();
-  };
+  // One entry at a time across every "+" on the screen.
+  const { run } = useAction();
+  const relog = (food: LoggedFood, grams: number) =>
+    run(async () => {
+      await save({ type: 'food_entry', payload: { entryId: randomUUID(), date, meal, grams, food } });
+      notify('Saved');
+      router.back();
+    });
 
   // Quick add: just numbers, for restaurant meals or anything without data.
   const [qa, setQa] = useState({ name: '', kcal: '', protein: '', carbs: '', fat: '' });
-  const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
-  const qaKcal = num(qa.kcal);
+  const qaKcal = checkNumber(qa.kcal, LIMITS.quickKcal).value;
+  const macros = [qa.protein, qa.carbs, qa.fat].map((t) => checkNumber(t, LIMITS.quickMacro));
+  const qaValid = qaKcal !== null && macros.every((m) => m.error === null);
   const quickAdd = async () => {
-    if (qaKcal === null || qaKcal <= 0) return;
+    if (qaKcal === null || !qaValid) return;
+    const [protein = null, carbs = null, fat = null] = macros.map((m) => m.value);
     // Stored as a pseudo-portion: per-100 g values stay within limits even for a 1,500 kcal meal.
     const grams = Math.max(100, Math.ceil(qaKcal / 500) * 100);
     const per100 = (v: number | null) => (v === null ? null : Math.round((v * 100 * 10) / grams) / 10);
@@ -72,7 +76,7 @@ function AddFood() {
         code: null,
         name: qa.name.trim() || 'Quick add',
         brand: null,
-        per100g: { kcal: per100(qaKcal) ?? 0, protein: per100(num(qa.protein)), carbs: per100(num(qa.carbs)), fat: per100(num(qa.fat)), fiber: null, sugars: null, satFat: null, salt: null },
+        per100g: { kcal: per100(qaKcal) ?? 0, protein: per100(protein), carbs: per100(carbs), fat: per100(fat), fiber: null, sugars: null, satFat: null, salt: null },
         nova: null,
         score: null,
       },
@@ -86,15 +90,19 @@ function AddFood() {
     <Screen>
       <Field label="Search foods" value={q} onChangeText={setQ} placeholder="skyr, banana, chicken breast…" />
       {search.data?.products.map((hit) => (
-        <Pressable key={hit.product.code} onPress={() => openProduct(hit.product.code)}>
-          <View pointerEvents="none">
-            <ProductRow product={hit.product} health={hit.health} detail={hit.product.quantity ?? undefined} />
-          </View>
-        </Pressable>
+        <ProductRow
+          key={hit.product.code}
+          product={hit.product}
+          health={hit.health}
+          detail={hit.product.quantity ?? undefined}
+          onPress={() => openProduct(hit.product.code)}
+        />
       ))}
-      {search.error ? <Body muted>Search needs the server; recent foods and quick add work offline.</Body> : null}
+      <SearchStatus query={debounced} isFetching={search.isFetching} error={search.error} count={search.data?.products.length} onRetry={search.refetch} />
+      {search.error ? <Body muted>Recent foods and quick add work offline.</Body> : null}
+      {search.data?.products.length === 0 ? <Body muted>Use Quick add below to log it by its numbers.</Body> : null}
 
-      {!debounced && favourites.length > 0 ? (
+      {debounced.length < 2 && favourites.length > 0 ? (
         <Section title="Favourites">
           <Card>
             {favourites.map(({ food, grams }) => (
@@ -105,16 +113,16 @@ function AddFood() {
                     {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                   </Body>
                 </View>
-                <Pressable onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
                   <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
-                </Pressable>
+                </Tap>
               </Row>
             ))}
           </Card>
         </Section>
       ) : null}
 
-      {!debounced && usual.length > 0 ? (
+      {debounced.length < 2 && usual.length > 0 ? (
         <Section title={`Usual for ${meal}`}>
           <Card>
             {usual.map(({ food, grams }) => (
@@ -125,36 +133,36 @@ function AddFood() {
                     {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                   </Body>
                 </View>
-                <Pressable onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
                   <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
-                </Pressable>
+                </Tap>
               </Row>
             ))}
           </Card>
         </Section>
       ) : null}
 
-      {!debounced && recent.length > 0 ? (
+      {debounced.length < 2 && recent.length > 0 ? (
         <Section title="Recent">
           <Card>
             {recent.map(({ food, grams }) => (
               <Row key={`${food.code ?? food.name}`} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-                <Pressable style={{ flex: 1 }} onPress={() => (food.code ? openProduct(food.code) : relog(food, grams))}>
+                <Tap style={{ flex: 1 }} onPress={() => (food.code ? openProduct(food.code) : relog(food, grams))}>
                   <Body numberOfLines={1}>{food.name}</Body>
                   <Body muted>
                     {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                   </Body>
-                </Pressable>
-                <Pressable onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                </Tap>
+                <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
                   <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
-                </Pressable>
+                </Tap>
               </Row>
             ))}
           </Card>
         </Section>
       ) : null}
 
-      {!debounced ? (
+      {debounced.length < 2 ? (
         <Section title="Recipes">
           <Card>
             {recipes.map((r) => {
@@ -162,45 +170,46 @@ function AddFood() {
               const grams = servingGrams(r);
               return (
                 <Row key={r.recipeId} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-                  <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.recipeId } })}>
+                  <Tap style={{ flex: 1 }} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.recipeId } })}>
                     <Body numberOfLines={1}>{r.name}</Body>
                     <Body muted>
                       1 serving · {grams} g · {Math.round((food.per100g.kcal * grams) / 100)} kcal
                     </Body>
-                  </Pressable>
-                  <Pressable onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
+                  </Tap>
+                  <Tap accessibilityLabel={`Add ${food.name}`} onPress={() => relog(food, grams)} hitSlop={10} style={{ paddingHorizontal: space.sm }}>
                     <Body style={{ color: p.accent, fontWeight: '700', fontSize: 20 }}>+</Body>
-                  </Pressable>
+                  </Tap>
                 </Row>
               );
             })}
-            <Pressable onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: 'new' } })} style={{ paddingVertical: space.xs }}>
+            <Tap onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: 'new' } })} style={{ paddingVertical: space.xs }}>
               <Body style={{ color: p.accent, fontWeight: '600' }}>+ New recipe</Body>
-            </Pressable>
+            </Tap>
           </Card>
         </Section>
       ) : null}
 
       <Section title="Quick add">
         <Card>
-          <Field label="Name (optional)" value={qa.name} onChangeText={(name) => setQa({ ...qa, name })} />
-          <Row>
+          <Field label="Name (optional)" value={qa.name} onChangeText={(name) => setQa({ ...qa, name })} maxLength={200} />
+          <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
-              <Field label="kcal" value={qa.kcal} onChangeText={(kcal) => setQa({ ...qa, kcal })} keyboardType="decimal-pad" />
+              <NumberField label="kcal" rules={LIMITS.quickKcal} value={qa.kcal} onChangeText={(kcal) => setQa({ ...qa, kcal })} />
             </View>
             <View style={{ flex: 1 }}>
-              <Field label="Protein g" value={qa.protein} onChangeText={(protein) => setQa({ ...qa, protein })} keyboardType="decimal-pad" />
-            </View>
-          </Row>
-          <Row>
-            <View style={{ flex: 1 }}>
-              <Field label="Carbs g" value={qa.carbs} onChangeText={(carbs) => setQa({ ...qa, carbs })} keyboardType="decimal-pad" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field label="Fat g" value={qa.fat} onChangeText={(fat) => setQa({ ...qa, fat })} keyboardType="decimal-pad" />
+              <NumberField label="Protein g" rules={LIMITS.quickMacro} value={qa.protein} onChangeText={(protein) => setQa({ ...qa, protein })} />
             </View>
           </Row>
-          <Button label="Add" onPress={quickAdd} disabled={qaKcal === null || !(qaKcal > 0) || qaKcal > 5000} />
+          <Row style={{ alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <NumberField label="Carbs g" rules={LIMITS.quickMacro} value={qa.carbs} onChangeText={(carbs) => setQa({ ...qa, carbs })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <NumberField label="Fat g" rules={LIMITS.quickMacro} value={qa.fat} onChangeText={(fat) => setQa({ ...qa, fat })} />
+            </View>
+          </Row>
+          {qaKcal === null ? <Body muted>Enter the kcal to add.</Body> : null}
+          <Button label="Add" onPress={quickAdd} disabled={!qaValid} />
         </Card>
       </Section>
     </Screen>

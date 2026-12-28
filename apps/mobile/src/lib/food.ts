@@ -1,6 +1,7 @@
 import type { LoggedFood, Meal } from '@mizan/core';
 
 import type { ProductResponse } from './api';
+import { msg } from './i18n';
 
 /** Snapshot of a product for the log; uses the quality-corrected energy when there is one. */
 export function toLoggedFood({ product, health }: ProductResponse): LoggedFood | null {
@@ -22,4 +23,4 @@ export function defaultGrams(servingG: number | null): number {
   return servingG && servingG > 0 && servingG <= 1000 ? Math.round(servingG) : 100;
 }
 
-export const MEAL_NAME: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' };
+export const MEAL_NAME: Record<Meal, string> = { breakfast: msg('Breakfast'), lunch: msg('Lunch'), dinner: msg('Dinner'), snack: msg('Snacks') };

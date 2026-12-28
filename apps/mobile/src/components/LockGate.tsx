@@ -6,6 +6,7 @@ import { FullWindowOverlay } from 'react-native-screens';
 import { Body, Button, Title } from './ui';
 import { lockEnabled, setLockEnabled } from '@/lib/settings';
 import { usePalette } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 /** Re-lock after this long in the background. */
 const RELOCK_AFTER_MS = 60_000;
@@ -50,7 +51,7 @@ export function LockGate({ children }: { children: ReactNode }) {
   const backgroundAt = useRef<number | null>(null);
 
   const unlock = useCallback(async () => {
-    const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Milon' });
+    const result = await LocalAuthentication.authenticateAsync({ promptMessage: t('Unlock Milon') });
     if (result.success) setLocked(false);
   }, []);
 
@@ -112,9 +113,9 @@ export function LockGate({ children }: { children: ReactNode }) {
         <Cover>
           {asking ? (
             <>
-              <Title>Milon is locked</Title>
-              <Body muted>Your health data is hidden until you unlock.</Body>
-              <Button label="Unlock" onPress={unlock} />
+              <Title>{t('Milon is locked')}</Title>
+              <Body muted>{t('Your health data is hidden until you unlock.')}</Body>
+              <Button label={t('Unlock')} onPress={unlock} />
             </>
           ) : null}
         </Cover>

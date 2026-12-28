@@ -5,6 +5,7 @@ import { useCallback, useEffect } from 'react';
 
 import { eventsOfType } from './localdb';
 import { exportToHealth } from './health/sync';
+import { t } from './i18n';
 import { notify } from './notify';
 import { record } from './record';
 
@@ -23,7 +24,7 @@ export function useEvents(types: EventType[]) {
     }, [refetch]),
   );
   useEffect(() => {
-    if (isError) notify('Couldn’t read the data on this phone.', 'error');
+    if (isError) notify(t('Couldn’t read the data on this phone.'), 'error');
   }, [isError]);
   return query;
 }
@@ -34,7 +35,7 @@ export function useRecord() {
   return useCallback(
     async (event: Parameters<typeof record>[0], at?: Date) => {
       const saved = await record(event, at);
-      Promise.resolve(exportToHealth(saved)).catch(() => notify('Saved, but not written to the health app.', 'info'));
+      Promise.resolve(exportToHealth(saved)).catch(() => notify(t('Saved, but not written to the health app.'), 'info'));
       await queryClient.invalidateQueries({ queryKey: ['events'] });
       return saved;
     },

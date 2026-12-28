@@ -12,6 +12,7 @@ import { space, usePalette } from '@/lib/theme';
 import { useToday } from '@/lib/useToday';
 
 import { MealPicker } from '@/app/log/[code]';
+import { t } from '@/lib/i18n';
 
 /** Repeat an entry, as the form shows it: in one tap to today, or on a chosen day and meal. */
 export function CopyEntry({ entry, grams, meal: chosen }: { entry: Entry; grams: number | null; meal: Meal }) {
@@ -26,7 +27,7 @@ export function CopyEntry({ entry, grams, meal: chosen }: { entry: Entry; grams:
 
   const send = async (to: { date: string; meal: Meal }) => {
     if (grams === null) return;
-    const where = `${dayName(to.date, today)}, ${MEAL_NAME[to.meal]}`;
+    const where = t('{day}, {meal}', { day: dayName(to.date, today), meal: t(MEAL_NAME[to.meal]) });
     if (!(await copy([{ ...entry, grams }], to, where))) return;
     if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -39,22 +40,22 @@ export function CopyEntry({ entry, grams, meal: chosen }: { entry: Entry; grams:
 
   return (
     <Card>
-      {entry.date !== today ? <Button kind="secondary" label="Copy to today" disabled={grams === null} onPress={() => send({ date: today, meal: chosen })} /> : null}
+      {entry.date !== today ? <Button kind="secondary" label={t('Copy to today')} disabled={grams === null} onPress={() => send({ date: today, meal: chosen })} /> : null}
       {open ? (
         <View style={{ gap: space.md }}>
           <Row style={{ justifyContent: 'center' }}>
-            {arrow('Earlier day', '‹', addDays(date, -1), false)}
+            {arrow(t('Earlier day'), '‹', addDays(date, -1), false)}
             <View accessibilityLiveRegion="polite">
               <Body style={{ fontWeight: '600', minWidth: 110, textAlign: 'center' }}>{dayName(date, today).replace(/^./, (c) => c.toUpperCase())}</Body>
             </View>
-            {arrow('Later day', '›', addDays(date, 1), date >= today)}
+            {arrow(t('Later day'), '›', addDays(date, 1), date >= today)}
           </Row>
-          <Body muted>Copy to meal</Body>
+          <Body muted>{t('Copy to meal')}</Body>
           <MealPicker value={meal} onChange={setPicked} />
-          <Button label={`Copy to ${dayName(date, today)}, ${MEAL_NAME[meal]}`} disabled={grams === null} onPress={() => send({ date, meal })} />
+          <Button label={t('Copy to {day}, {meal}', { day: dayName(date, today), meal: t(MEAL_NAME[meal]) })} disabled={grams === null} onPress={() => send({ date, meal })} />
         </View>
       ) : (
-        <Button kind="secondary" label="Copy to another meal or day" onPress={() => setOpen(true)} />
+        <Button kind="secondary" label={t('Copy to another meal or day')} onPress={() => setOpen(true)} />
       )}
     </Card>
   );

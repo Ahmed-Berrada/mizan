@@ -11,18 +11,19 @@ import { FIGURE_CREDIT } from '@/lib/figures';
 import { notify } from '@/lib/notify';
 import { lockEnabled } from '@/lib/settings';
 import { setAppearance, useAppearance, type Appearance } from '@/lib/theme';
+import { locale, msg, t, tn } from '@/lib/i18n';
 
 const APPEARANCES: { value: Appearance; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' },
-  { value: 'phone', label: 'Like the phone' },
+  { value: 'dark', label: msg('Dark') },
+  { value: 'light', label: msg('Light') },
+  { value: 'phone', label: msg('Like the phone') },
 ];
 
 const SYNC_TEXT = {
-  offline: "Server unreachable: is Tailscale on? Everything is kept on the phone until it’s back.",
-  locked: 'The server is locked after a restart.',
-  unauthorized: 'This phone was unpaired from the server.',
-  error: 'Last sync failed.',
+  offline: msg("Server unreachable: is Tailscale on? Everything is kept on the phone until it’s back."),
+  locked: msg('The server is locked after a restart.'),
+  unauthorized: msg('This phone was unpaired from the server.'),
+  error: msg('Last sync failed.'),
 } as const;
 
 export default function Settings() {
@@ -36,13 +37,13 @@ export default function Settings() {
   }, []);
 
   const unpair = async () => {
-    if (!(await confirm('Unpair this phone?', 'My data is erased from this phone. The server keeps everything it has received.', 'Unpair'))) return;
+    if (!(await confirm(t('Unpair this phone?'), t('My data is erased from this phone. The server keeps everything it has received.'), t('Unpair')))) return;
     try {
       await disconnect();
     } catch (error) {
       if (!(error instanceof UnsyncedEventsError)) throw error;
-      const lost = `${error.count} ${error.count === 1 ? 'entry was' : 'entries were'} never sent to the server and will be lost for good.`;
-      if (!(await confirm('Erase unsent data?', lost, 'Erase and unpair'))) return;
+      const lost = tn(error.count, '{n} entry was never sent to the server and will be lost for good.', '{n} entries were never sent to the server and will be lost for good.');
+      if (!(await confirm(t('Erase unsent data?'), lost, t('Erase and unpair')))) return;
       await disconnect({ force: true });
     }
     router.replace('/setup');
@@ -50,80 +51,80 @@ export default function Settings() {
 
   return (
     <Screen>
-      <Section title="Goal">
+      <Section title={t('Goal')}>
         <Card>
-          <Button label="Profile and goal" kind="secondary" onPress={() => router.push('/profile')} />
+          <Button label={t('Profile and goal')} kind="secondary" onPress={() => router.push('/profile')} />
         </Card>
       </Section>
-      <Section title="Colours">
-        <Chips options={APPEARANCES} value={appearance} onChange={(v) => void setAppearance(v).catch(() => notify('Couldn’t save this choice.', 'error'))} />
+      <Section title={t('Colours')}>
+        <Chips options={APPEARANCES.map((o) => ({ ...o, label: t(o.label) }))} value={appearance} onChange={(v) => void setAppearance(v).catch(() => notify(t('Couldn’t save this choice.'), 'error'))} />
       </Section>
-      <Section title="Sync">
+      <Section title={t('Sync')}>
         <Card>
-          <Body>{pending === 0 ? (rejected === 0 ? 'Everything is synced.' : 'Nothing left to send.') : `${pending} change${pending > 1 ? 's' : ''} waiting to sync.`}</Body>
+          <Body>{pending === 0 ? (rejected === 0 ? t('Everything is synced.') : t('Nothing left to send.')) : tn(pending, '{n} change waiting to sync.', '{n} changes waiting to sync.')}</Body>
           {rejected > 0 ? (
-            <Body>{rejected} {rejected === 1 ? 'entry was' : 'entries were'} refused by the server. Kept on this phone and retried after a server update.</Body>
+            <Body>{tn(rejected, '{n} entry was refused by the server. Kept on this phone and retried after a server update.', '{n} entries were refused by the server. Kept on this phone and retried after a server update.')}</Body>
           ) : null}
           {lastSync ? (
             <Body muted>
               {lastSync.ok
-                ? `Last sync ${lastSync.at.toLocaleTimeString()}`
-                : SYNC_TEXT[lastSync.reason]}
+                ? t('Last sync {time}', { time: lastSync.at.toLocaleTimeString(locale()) })
+                : t(SYNC_TEXT[lastSync.reason])}
             </Body>
           ) : null}
           {lastSync && !lastSync.ok && lastSync.reason === 'locked' ? (
-            <Button label="Unlock server" onPress={() => router.push('/unlock')} />
+            <Button label={t('Unlock server')} onPress={() => router.push('/unlock')} />
           ) : null}
           {lastSync && !lastSync.ok && lastSync.reason === 'unauthorized' ? (
-            <Button label="Pair again" onPress={() => router.push('/setup')} />
+            <Button label={t('Pair again')} onPress={() => router.push('/setup')} />
           ) : null}
-          <Button label="Sync now" kind="secondary" onPress={sync} />
+          <Button label={t('Sync now')} kind="secondary" onPress={sync} />
         </Card>
       </Section>
       {/* Face ID and Apple Health need the native app: a web page can't reach them. */}
       {Platform.OS === 'web' ? (
-        <Section title="Health">
+        <Section title={t('Health')}>
           <Card>
-            <Button label="Apple Watch" kind="secondary" onPress={() => router.push('/apple-watch')} />
+            <Button label={t('Apple Watch')} kind="secondary" onPress={() => router.push('/apple-watch')} />
           </Card>
         </Section>
       ) : (
         <>
-          <Section title="Security">
+          <Section title={t('Security')}>
             <Card>
               <Row style={{ justifyContent: 'space-between' }}>
-                <Body style={{ flex: 1 }}>Lock with Face ID / fingerprint</Body>
+                <Body style={{ flex: 1 }}>{t('Lock with Face ID / fingerprint')}</Body>
                 <Switch
-                  accessibilityLabel="Lock with Face ID / fingerprint"
+                  accessibilityLabel={t('Lock with Face ID / fingerprint')}
                   value={lock}
                   disabled={!canLock}
                   onValueChange={(v) => {
                     setLock(v);
                     changeLock(v).catch(() => {
                       setLock(!v);
-                      notify('Couldn’t change the lock setting.', 'error');
+                      notify(t('Couldn’t change the lock setting.'), 'error');
                     });
                   }}
                 />
               </Row>
-              {!canLock ? <Body muted>Set up Face ID or a fingerprint on the phone to use this.</Body> : null}
+              {!canLock ? <Body muted>{t('Set up Face ID or a fingerprint on the phone to use this.')}</Body> : null}
             </Card>
           </Section>
-          <Section title="Health">
+          <Section title={t('Health')}>
             <Card>
-              <Button label="Apple Health / Health Connect" kind="secondary" onPress={() => router.push('/health')} />
+              <Button label={t('Apple Health / Health Connect')} kind="secondary" onPress={() => router.push('/health')} />
             </Card>
           </Section>
         </>
       )}
-      <Section title="Server">
+      <Section title={t('Server')}>
         <Card>
           <Body muted>{conn?.serverUrl}</Body>
-          <Button label="Unpair this phone" kind="danger" onPress={unpair} />
+          <Button label={t('Unpair this phone')} kind="danger" onPress={unpair} />
         </Card>
       </Section>
-      <Body muted>Food data © Open Food Facts contributors (ODbL). Scores are information, not medical advice.</Body>
-      <Body muted>{FIGURE_CREDIT}</Body>
+      <Body muted>{t('Food data © Open Food Facts contributors (ODbL). Scores are information, not medical advice.')}</Body>
+      <Body muted>{t(FIGURE_CREDIT)}</Body>
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-import { addFrench, setLanguageSource, type Language } from '@mizan/core';
+import { addFrench, language, setLanguageSource, type Language } from '@mizan/core';
 
 import { FR } from './fr';
 
@@ -7,4 +7,10 @@ const phone: Language = (globalThis.navigator?.language ?? Intl.DateTimeFormat()
 setLanguageSource(() => phone);
 addFrench(FR);
 
-export { locale, t, tn } from '@mizan/core';
+export { language, locale, t, tn } from '@mizan/core';
+
+/** Marks an English text kept in a table: it is passed to `t` when shown, not when the module loads. */
+export const msg = <T extends string>(en: T): T => en;
+
+/** A number as written: French puts a comma before the decimals. */
+export const num = (value: number | string): string => (language() === 'fr' ? String(value).replace('.', ',') : String(value));

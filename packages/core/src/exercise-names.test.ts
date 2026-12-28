@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import names from './data/exercise-names.fr.json';
 import { setLanguageSource } from './i18n';
-import { UPPER_LOWER } from './programme';
 import { EXERCISES, exerciseById, exerciseName, searchExercises } from './training';
 
 afterEach(() => setLanguageSource(() => 'en'));
@@ -11,15 +10,14 @@ const BENCH = 'Barbell_Bench_Press_-_Medium_Grip';
 const ids = (query: string, limit = 30) => searchExercises(query, limit).map((e) => e.id);
 
 describe('French exercise names', () => {
-  it('names known exercises, each differently, the whole programme included', () => {
-    expect(Object.keys(names).filter((id) => !exerciseById(id))).toEqual([]);
+  it('names every exercise, each differently', () => {
+    expect(Object.keys(names).sort()).toEqual(EXERCISES.map((e) => e.id).sort());
     expect(new Set(Object.values(names)).size).toBe(Object.keys(names).length);
-    expect(UPPER_LOWER.flatMap((s) => s.exercises).filter((x) => !(x.exerciseId in names))).toEqual([]);
   });
 
   it('is shown in French only, and the original when there is no French name', () => {
     const bench = exerciseById(BENCH)!;
-    const other = EXERCISES.find((e) => !(e.id in names))!;
+    const other = { id: 'unknown', name: 'Unknown' };
     expect(exerciseName(bench)).toBe(bench.name);
     setLanguageSource(() => 'fr');
     expect(exerciseName(bench)).toBe('Développé couché à la barre');

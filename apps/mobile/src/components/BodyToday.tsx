@@ -13,7 +13,7 @@ import { useTween } from '@/lib/motion';
 import { space, usePalette } from '@/lib/theme';
 
 /** Where each line ends on the body, as a share of the figure's box. */
-const ANCHOR = { head: [0.47, 0.06], chest: [0.38, 0.25], belly: [0.46, 0.39], feet: [0.4, 0.965] } as const;
+const ANCHOR = { head: [0.47, 0.06], chest: [0.38, 0.25], belly: [0.46, 0.345], feet: [0.4, 0.965] } as const;
 
 /** Top of each item in the left column, and the height of its line below that top. */
 const PLACE = { head: [0, 12], chest: [70, 12], belly: [146, 36], feet: [0, 12] } as const;

@@ -34,3 +34,8 @@
 - iPhone: installable web app served by the home server (ADR 0003), tested offline with the Chromium and WebKit engines. Not tested yet on a real iPhone.
 - Plan for the bulk accepted (spec 2026-12-28, ADR 0004 to 0006). The app is now called Milon.
 - Slice 1: lean bulk as a share of body weight with a target weight and an end date (old goals still read); Today on a breathing anatomical body, calories and protein left; black and ice blue, dark by default; Settings on their own screen; bench press, incline press, row and squat animated from an open anatomical model, still images with reduced motion.
+- Slices 2 and 9: Milon, a neutral anatomical mannequin, performs 65 movements that cover about 250 library exercises; an exercise without its own movement says it shows the closest one. Body map front and back on every exercise, thumbnails in the picker, kept for offline use. Tests check that knees and elbows only bend the human way.
+- Slice 3: live session with previous values, one-tap sets, rest timer that survives a reload, superset, drop set, upper/lower programme, and a question at the end about keeping the changes.
+- Slice 10: same as yesterday, copy a meal or a day, undo. Copies are written all together or not at all.
+- Slice 6: an iPhone Shortcut sends sleep, steps and resting heart rate with its own revocable token. Not tried yet on a real iPhone.
+- Slice 7: weight against the goal band, waist, photos kept in the vault, strength, sleep, weekly check-in.

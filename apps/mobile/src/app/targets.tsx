@@ -3,7 +3,12 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Body, Button, Card, Field, Row, Screen } from '@/components/ui';
+import { NumberField } from '@/components/NumberField';
+import { Body, Button, Card, Row, Screen } from '@/components/ui';
+import { LIMITS } from '@/lib/limits';
+import { macroGapText } from '@/lib/macros';
+import { notify } from '@/lib/notify';
+import { checkNumber } from '@/lib/number';
 import { useEvents, useRecord } from '@/lib/useEvents';
 
 /** Manual targets. The weekly check-in (Progress tab) proposes new ones from real data. */
@@ -21,31 +26,39 @@ function TargetsForm({ current, save }: { current: Targets | null; save: ReturnT
       : { kcal: '', protein: '', carbs: '', fat: '' },
   );
 
-  const n = { kcal: Number(v.kcal), protein: Number(v.protein), carbs: Number(v.carbs), fat: Number(v.fat) };
-  const macroKcal = n.protein * 4 + n.carbs * 4 + n.fat * 9;
-  const valid = n.kcal >= 800 && n.kcal <= 6000 && [n.protein, n.carbs, n.fat].every((x) => Number.isInteger(x) && x >= 0);
+  const kcal = checkNumber(v.kcal, LIMITS.targetKcal).value;
+  const protein = checkNumber(v.protein, LIMITS.targetProtein).value;
+  const carbs = checkNumber(v.carbs, LIMITS.targetCarbs).value;
+  const fat = checkNumber(v.fat, LIMITS.targetFat).value;
+  const valid = kcal !== null && protein !== null && carbs !== null && fat !== null;
 
   return (
     <Screen>
       <Card>
-        <Field label="Calories (kcal)" value={v.kcal} onChangeText={(kcal) => setV({ ...v, kcal })} keyboardType="number-pad" />
-        <Row>
+        <NumberField label="Calories (kcal)" rules={LIMITS.targetKcal} value={v.kcal} onChangeText={(t) => setV({ ...v, kcal: t })} />
+        <Row style={{ alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
-            <Field label="Protein g" value={v.protein} onChangeText={(protein) => setV({ ...v, protein })} keyboardType="number-pad" />
+            <NumberField label="Protein g" rules={LIMITS.targetProtein} value={v.protein} onChangeText={(t) => setV({ ...v, protein: t })} />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Carbs g" value={v.carbs} onChangeText={(carbs) => setV({ ...v, carbs })} keyboardType="number-pad" />
+            <NumberField label="Carbs g" rules={LIMITS.targetCarbs} value={v.carbs} onChangeText={(t) => setV({ ...v, carbs: t })} />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Fat g" value={v.fat} onChangeText={(fat) => setV({ ...v, fat })} keyboardType="number-pad" />
+            <NumberField label="Fat g" rules={LIMITS.targetFat} value={v.fat} onChangeText={(t) => setV({ ...v, fat: t })} />
           </View>
         </Row>
-        {valid ? <Body muted>Macros add up to {Math.round(macroKcal)} kcal.</Body> : null}
+        {valid ? (
+          <Body muted>{macroGapText(kcal, protein, carbs, fat)}</Body>
+        ) : (
+          <Body muted>Fill in calories and all three macros to save.</Body>
+        )}
         <Button
           label="Save targets"
           disabled={!valid}
           onPress={async () => {
-            await save({ type: 'targets', payload: { ...n, reason: 'manual' } });
+            if (!valid) return;
+            await save({ type: 'targets', payload: { kcal, protein, carbs, fat, reason: 'manual' } });
+            notify('Saved');
             router.back();
           }}
         />

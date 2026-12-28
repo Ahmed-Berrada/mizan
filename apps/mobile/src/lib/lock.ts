@@ -28,3 +28,13 @@ export function createLock(cooldownMs = 400) {
     }
   };
 }
+
+/** Lets one press through, then none for a moment: a double tap must not count twice. */
+export function createCooldown(ms: number) {
+  let until = 0;
+  return (): boolean => {
+    if (Date.now() < until) return false;
+    until = Date.now() + ms;
+    return true;
+  };
+}

@@ -11,3 +11,5 @@ export * from './habits';
 export * from './personal';
 export * from './health';
 export * from './recipes';
+export * from './health-import';
+export * from './strength';

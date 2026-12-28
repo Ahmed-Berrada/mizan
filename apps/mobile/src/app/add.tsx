@@ -1,4 +1,4 @@
-import { currentFavourites, currentRecipes, localDate, mealForTime, recipeAsFood, servingGrams, usualFoods, type LoggedFood, type Meal } from '@mizan/core';
+import { currentFavourites, currentRecipes, foodKey, localDate, mealForTime, recipeAsFood, servingGrams, usualFoods, type LoggedFood, type Meal } from '@mizan/core';
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -106,7 +106,7 @@ function AddFood() {
         <Section title="Favourites">
           <Card>
             {favourites.map(({ food, grams }) => (
-              <Row key={`fav-${food.code ?? food.name}`} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
+              <Row key={`fav-${foodKey(food)}`} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
                 <View style={{ flex: 1 }}>
                   <Body numberOfLines={1}>★ {food.name}</Body>
                   <Body muted>
@@ -126,7 +126,7 @@ function AddFood() {
         <Section title={`Usual for ${meal}`}>
           <Card>
             {usual.map(({ food, grams }) => (
-              <Row key={`${food.code ?? food.name}`} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
+              <Row key={foodKey(food)} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
                 <View style={{ flex: 1 }}>
                   <Body numberOfLines={1}>{food.name}</Body>
                   <Body muted>
@@ -146,7 +146,7 @@ function AddFood() {
         <Section title="Recent">
           <Card>
             {recent.map(({ food, grams }) => (
-              <Row key={`${food.code ?? food.name}`} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
+              <Row key={foodKey(food)} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
                 <Tap style={{ flex: 1 }} onPress={() => (food.code ? openProduct(food.code) : relog(food, grams))}>
                   <Body numberOfLines={1}>{food.name}</Body>
                   <Body muted>

@@ -7,6 +7,7 @@ import {
   initialExpenditure,
   latestGoal,
   latestProfile,
+  targetsAsOf,
   trendSeries,
   weeklyCheckIn,
   weighIns,
@@ -42,7 +43,15 @@ export default function Progress() {
     const prior = profile && trendKg ? initialExpenditure(profile, trendKg, new Date().getFullYear()) : (targets?.kcal ?? null);
     const estimate = estimateExpenditure(events, today, { prior });
     const checkIn =
-      estimate.kcal && goal && trendKg ? weeklyCheckIn({ expenditure: estimate.kcal, ratePerWeekKg: goal.ratePerWeekKg, trendKg, current: targets }) : null;
+      estimate.kcal && goal && trendKg ? weeklyCheckIn({
+            expenditure: estimate.kcal,
+            ratePerWeekKg: goal.ratePerWeekKg,
+            trendKg,
+            current: targets,
+            weekAgo: targetsAsOf(events, addDays(today, -7)),
+            sex: profile?.sex,
+            startingGuess: prior,
+          }) : null;
     const weekAgo = series.find((p) => p.date === addDays(today, -7))?.trend ?? null;
     const habits = computeHabits(events, today, 28, estimate.kcal);
     const healthStats = healthSummary(events, today, 14);

@@ -1,4 +1,4 @@
-import { currentRecipes, recipeAsFood, recipeWeight, type LoggedFood, type Recipe } from '@mizan/core';
+import { currentRecipes, recipeAsFood, recipeWeight, type LoggedFood, type Recipe, recipeProblem } from '@mizan/core';
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,7 +14,6 @@ import { confirm } from '@/lib/confirm';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
-import { recipeProblem } from '@/lib/recipeCheck';
 import { useApi } from '@/lib/connection';
 import { toLoggedFood } from '@/lib/food';
 import { useEvents, useRecord } from '@/lib/useEvents';

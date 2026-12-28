@@ -2,14 +2,20 @@ import { additiveInfo, buildDays, currentTargets, fitScore, localDate, offImageU
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, View } from 'react-native';
 
 import { Alternatives } from '@/components/Alternatives';
+import { NumberField } from '@/components/NumberField';
 import { NutrientTable } from '@/components/NutrientTable';
+import { Tap } from '@/components/Tap';
 import { Paired } from '@/components/Paired';
 import { Body, Button, Card, ConfidencePill, Field, LabelText, Row, Screen, ScoreBadge, Section, Title } from '@/components/ui';
 import { useConnection } from '@/lib/connection';
 import { defaultGrams } from '@/lib/food';
+import { LIMITS } from '@/lib/limits';
+import { eventsOfType } from '@/lib/localdb';
+import { notify } from '@/lib/notify';
+import { checkNumber } from '@/lib/number';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
 import { space, usePalette } from '@/lib/theme';
@@ -30,45 +36,51 @@ type LabelKey = (typeof LABEL_FIELDS)[number][0];
  * Fix wrong data from the label (per 100 g). Saved as a correction event: the server applies it
  * over the source data for me, and it can be reported upstream later.
  */
-function ReportProblem({ code, onSaved }: { code: string; onSaved: () => void }) {
+function ReportProblem({ code, onSaved }: { code: string; onSaved: (eventId: string) => Promise<boolean> }) {
   const save = useRecord();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [values, setValues] = useState<Partial<Record<LabelKey, string>>>({});
-  const [sent, setSent] = useState(false);
-  if (sent) return <Body muted>Saved. Your values now replace the wrong ones.</Body>;
+  const [sent, setSent] = useState<'applied' | 'waiting' | null>(null);
+  if (sent) {
+    return (
+      <Body muted>
+        {sent === 'applied' ? 'Saved. Your values now replace the wrong ones.' : 'Saved on this phone. It will apply once it has synced.'}
+      </Body>
+    );
+  }
   if (!open) return <Button label="Fix data from the label" kind="secondary" onPress={() => setOpen(true)} />;
 
-  const parsed = Object.fromEntries(
-    Object.entries(values)
-      .filter(([, v]) => v !== undefined && v.trim() !== '')
-      .map(([k, v]) => [k, Number((v as string).replace(',', '.'))]),
-  ) as Partial<Record<LabelKey, number>>;
-  const valid = Object.entries(parsed).every(([k, v]) => Number.isFinite(v) && v >= 0 && v <= (k === 'kcal' ? 1000 : 100));
+  const rules = (key: LabelKey) => (key === 'kcal' ? LIMITS.labelKcal : LIMITS.labelGrams);
+  const checks = LABEL_FIELDS.map(([key]) => [key, checkNumber(values[key] ?? '', rules(key))] as const);
+  const parsed = Object.fromEntries(checks.flatMap(([key, c]) => (c.value === null ? [] : [[key, c.value]]))) as Partial<Record<LabelKey, number>>;
+  const valid = checks.every(([, c]) => c.error === null);
+  const empty = note.trim().length === 0 && Object.keys(parsed).length === 0;
 
   return (
     <Card>
       <Body muted>Type only what’s wrong, per 100 g as printed on the pack.</Body>
-      <Row style={{ flexWrap: 'wrap' }}>
+      <Row style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
         {LABEL_FIELDS.map(([key, label]) => (
           <View key={key} style={{ width: '46%' }}>
-            <Field label={label} value={values[key] ?? ''} onChangeText={(v) => setValues({ ...values, [key]: v })} keyboardType="decimal-pad" />
+            <NumberField label={label} rules={rules(key)} value={values[key] ?? ''} onChangeText={(v) => setValues({ ...values, [key]: v })} />
           </View>
         ))}
       </Row>
-      <Field label="Note" value={note} onChangeText={setNote} placeholder="Label says 12 g sugar, not 1.2 g" multiline />
+      <Field label="Note" value={note} onChangeText={setNote} placeholder="Label says 12 g sugar, not 1.2 g" multiline maxLength={500} />
+      {empty ? <Body muted>Type a value or a note to save.</Body> : null}
       <Button
         label="Save"
-        disabled={!valid || (note.trim().length === 0 && Object.keys(parsed).length === 0)}
+        disabled={!valid || empty}
         onPress={async () => {
-          await save({
+          const saved = await save({
             type: 'correction',
             payload: { code, note: note.trim() || 'Values from the label', ...(Object.keys(parsed).length ? { values: parsed } : {}) },
           });
-          setSent(true);
-          onSaved();
+          setSent((await onSaved(saved.id)) ? 'applied' : 'waiting');
         }}
       />
+      <Button label="Cancel" kind="secondary" onPress={() => setOpen(false)} />
     </Card>
   );
 }
@@ -76,9 +88,9 @@ function ReportProblem({ code, onSaved }: { code: string; onSaved: () => void })
 /** Sources come from product data (untrusted): only open plain https links. */
 function openSource(url: string): void {
   try {
-    if (new URL(url).protocol === 'https:') void Linking.openURL(url);
+    if (new URL(url).protocol === 'https:') Linking.openURL(url).catch(() => notify('Couldn’t open the source.', 'error'));
   } catch {
-    // Not a URL: ignore.
+    notify('This source isn’t a valid link.', 'error');
   }
 }
 
@@ -97,12 +109,12 @@ function Part({ part }: { part: ScorePart }) {
         <Body muted>{part.points === null ? 'no data' : `${part.points} / ${part.max}`}</Body>
       </Row>
       {part.deductions.map((d) => (
-        <Pressable key={d.reason} disabled={!d.source} onPress={() => d.source && openSource(d.source)}>
+        <Tap key={d.reason} disabled={!d.source} accessibilityRole={d.source ? 'link' : 'text'} onPress={() => d.source && openSource(d.source)}>
           <Body muted>
             −{d.points} · {d.reason}
             {d.source ? <Body style={{ color: p.accent }}> · source</Body> : null}
           </Body>
-        </Pressable>
+        </Tap>
       ))}
     </View>
   );
@@ -156,6 +168,8 @@ function ProductScreen() {
       <Screen>
         <Body>{error.offline ? "Can’t reach the server, and this product isn’t cached yet. Your scan is saved and will sync." : 'Something went wrong.'}</Body>
         <Button label="Retry" onPress={() => refetch()} />
+        <Button label="Search" kind="secondary" onPress={() => router.push('/search')} />
+        <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} />
       </Screen>
     );
   }
@@ -165,6 +179,8 @@ function ProductScreen() {
       <Screen>
         <Title>Unknown product</Title>
         <Body muted>Barcode {code} isn’t in the database yet. Your scan is saved.</Body>
+        <Button label="Search" onPress={() => router.push('/search')} />
+        <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} />
       </Screen>
     );
   }
@@ -274,7 +290,16 @@ function ProductScreen() {
       ) : null}
 
       {product.corrected?.length ? <Body muted>You corrected: {product.corrected.join(', ')}.</Body> : null}
-      <ReportProblem code={product.code} onSaved={() => void sync().then(() => refetch())} />
+      <ReportProblem
+        code={product.code}
+        onSaved={async (eventId) => {
+          await sync().catch(() => null);
+          // Only claim it applies if the server really has it (not offline, refused or still queued).
+          const applied = (await eventsOfType(['correction'])).some((e) => e.id === eventId && e.synced);
+          if (applied) await refetch();
+          return applied;
+        }}
+      />
 
       <Body muted>
         Data: Open Food Facts contributors (ODbL). Information, not medical advice.

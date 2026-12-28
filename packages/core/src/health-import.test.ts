@@ -146,7 +146,7 @@ describe('steps, heart and weight', () => {
       weight: ['2026-12-27T20:00:00+01:00;;72,9 kg;Scale', '2026-12-27T07:00:00+01:00;;160 lb;Scale'],
     });
     expect(r.days[0]).toMatchObject({ date: '2026-12-27', restingHr: 56 });
-    expect(r.weights).toEqual([{ date: '2026-12-27', at: '2026-12-27T06:00:00.000Z', kg: 72.57 }]);
+    expect(r.weights).toEqual([{ date: '2026-12-27', at: '2026-12-27T06:00:00.000Z', kg: 72.57, dayStart: Date.parse('2026-12-26T23:00:00Z') }]);
     expect(r.ignored).toHaveLength(1);
   });
 

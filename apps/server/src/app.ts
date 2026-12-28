@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
-import { healthScore, isTimeZone, looseEventBatchSchema, splitValidEvents, rankAlternatives, type Per100g, type Product } from '@mizan/core';
+import { healthScore, isTimeZone, looseEventBatchSchema, splitValidEvents, rankAlternatives, t, type Per100g, type Product } from '@mizan/core';
 
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -14,6 +14,7 @@ import type { BeautyDb } from './beauty';
 import type { FoodDb } from './foods';
 import { createHealthToken, healthLink, healthTokenRow, importHealth, importMessage, MAX_HEALTH_BYTES, revokeHealthToken } from './health';
 import { cleanJpeg, erasePhotos, MAX_PHOTO_BYTES, readPhoto as readStoredPhoto, savePhoto } from './photos';
+import { requestLanguage } from './language';
 import type { PhotoReader } from './ocr';
 import { RateLimiter } from './ratelimit';
 import {
@@ -111,6 +112,7 @@ export function createApp({ vault, foods, beauty, watch, readPhoto, allowedLogin
   const sensitive = new RateLimiter(10, 60_000);
 
   app.use('*', secureHeaders());
+  app.use('*', requestLanguage);
   const limitBody = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => error(c, 413, 'body_too_large') });
   const [bodyMax, photoMax] = [limitBody(256 * 1024), limitBody(MAX_PHOTO_BYTES)];
   app.use('*', (c, next) => {
@@ -342,16 +344,16 @@ export function createApp({ vault, foods, beauty, watch, readPhoto, allowedLogin
       const wait = imports.hit(c.get('identity'));
       if (wait > 0) {
         c.header('Retry-After', String(wait));
-        return refuse(c, 429, 'rate_limited', 'Sent too often. Try again in a minute.');
+        return refuse(c, 429, 'rate_limited', t('Sent too often. Try again in a minute.'));
       }
       await next();
     },
-    bodyLimit({ maxSize: MAX_HEALTH_BYTES, onError: (c) => refuse(c, 413, 'body_too_large', 'Too much data at once. Group the steps by day.') }),
+    bodyLimit({ maxSize: MAX_HEALTH_BYTES, onError: (c) => refuse(c, 413, 'body_too_large', t('Too much data at once. Group the steps by day.')) }),
     async (c) => {
-      if (!vault.unlocked) return refuse(c, 423, 'locked', 'Milon is locked. Open the app and unlock it: the next send catches up.');
+      if (!vault.unlocked) return refuse(c, 423, 'locked', t('Milon is locked. Open the app and unlock it: the next send catches up.'));
       const auth = c.req.header('authorization') ?? '';
       const token = auth.startsWith('Bearer ') ? healthTokenRow(vault.database, auth.slice(7).trim()) : null;
-      if (!token) return refuse(c, 401, 'unauthorized', 'This token is not valid. Make a new one in Milon, Settings, Apple Watch.');
+      if (!token) return refuse(c, 401, 'unauthorized', t('This token is not valid. Make a new one in Milon, Settings, Apple Watch.'));
       const text = await c.req.text();
       let body: unknown = text;
       try {

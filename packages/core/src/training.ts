@@ -1,5 +1,6 @@
 import exerciseLibrary from './data/exercises.json';
 import type { MizanEvent, Routine } from './events';
+import { localDate } from './nutrition';
 
 /** Training maths: workouts, PRs, progression, weekly volume, plates. Pure. */
 
@@ -35,6 +36,8 @@ export interface WorkoutSet {
   reps: number;
   rir: number | null;
   warmup: boolean;
+  /** Routine being followed when the set was logged (absent on older events). */
+  routineId?: string | null;
   at: string;
 }
 
@@ -47,13 +50,21 @@ export interface Workout {
   sets: WorkoutSet[];
 }
 
-/** Estimated one-rep max (Epley), counting reps in reserve as reps that were possible. */
+/** Beyond this many reps (done + in reserve), 1RM formulas are guesswork. */
+const MAX_E1RM_REPS = 12;
+const reliableE1rm = (s: Pick<WorkoutSet, 'weightKg' | 'reps' | 'rir'>) => s.weightKg > 0 && s.reps > 0 && s.reps + (s.rir ?? 0) <= MAX_E1RM_REPS;
+
+/**
+ * Estimated one-rep max (Epley), counting reps in reserve as reps that were possible. Longer
+ * sets count as 12 reps: a safe minimum instead of a wild extrapolation.
+ */
 export function e1rm(weightKg: number, reps: number, rir: number | null = 0): number {
   if (reps <= 0) return 0;
-  const total = reps + (rir ?? 0);
+  const total = Math.min(reps + (rir ?? 0), MAX_E1RM_REPS);
   return Math.round(weightKg * (1 + (total === 1 ? 0 : total / 30)) * 10) / 10;
 }
 
+/** Replay sets into workouts. The same setId again replaces the set and keeps its place. */
 export function buildWorkouts(events: MizanEvent[]): Workout[] {
   const sorted = [...events].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   const sets = new Map<string, WorkoutSet>();
@@ -67,11 +78,12 @@ export function buildWorkouts(events: MizanEvent[]): Workout[] {
   for (const set of [...sets.values()].sort((a, b) => a.at.localeCompare(b.at))) {
     const w = workouts.get(set.workoutId) ?? { workoutId: set.workoutId, name: null, routineId: null, startedAt: set.at, finished: false, sets: [] };
     w.sets.push(set);
+    w.routineId = set.routineId ?? w.routineId;
     workouts.set(set.workoutId, w);
   }
   for (const [id, f] of finishes) {
     const w = workouts.get(id);
-    if (w) Object.assign(w, { name: f.name, routineId: f.routineId, finished: true });
+    if (w) Object.assign(w, { name: f.name, routineId: f.routineId ?? w.routineId, finished: true });
   }
   return [...workouts.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
@@ -89,6 +101,7 @@ export interface ExerciseSession {
   workoutId: string;
   date: string;
   sets: WorkoutSet[];
+  /** From sets of 12 reps or fewer when there are any, else a safe minimum; 0 at bodyweight. */
   bestE1rm: number;
 }
 
@@ -98,31 +111,42 @@ export function exerciseHistory(workouts: Workout[], exerciseId: string): Exerci
   for (const w of workouts) {
     const sets = w.sets.filter((s) => s.exerciseId === exerciseId && !s.warmup && s.reps > 0);
     if (sets.length === 0) continue;
-    out.push({ workoutId: w.workoutId, date: w.startedAt.slice(0, 10), sets, bestE1rm: Math.max(...sets.map((s) => e1rm(s.weightKg, s.reps, s.rir))) });
+    const reliable = sets.filter(reliableE1rm);
+    const best = Math.max(...(reliable.length > 0 ? reliable : sets).map((s) => e1rm(s.weightKg, s.reps, s.rir)));
+    out.push({ workoutId: w.workoutId, date: localDate(new Date(w.startedAt)), sets, bestE1rm: best });
   }
   return out;
 }
 
 export interface Records {
+  /** Weight records are null when only bodyweight sets (0 kg) were logged. */
   heaviest: WorkoutSet | null;
+  /** From sets of 12 reps or fewer only. */
   bestE1rm: { value: number; set: WorkoutSet } | null;
   mostVolumeSession: { volume: number; date: string } | null;
+  /** Longest bodyweight set (0 kg), null when every set had a load. */
+  mostReps: WorkoutSet | null;
 }
 
 export function personalRecords(history: ExerciseSession[]): Records {
   let heaviest: WorkoutSet | null = null;
   let best: Records['bestE1rm'] = null;
   let mostVolume: Records['mostVolumeSession'] = null;
+  let mostReps: WorkoutSet | null = null;
   for (const session of history) {
     const volume = session.sets.reduce((s, x) => s + x.weightKg * x.reps, 0);
-    if (!mostVolume || volume > mostVolume.volume) mostVolume = { volume, date: session.date };
+    if (volume > (mostVolume?.volume ?? 0)) mostVolume = { volume, date: session.date };
     for (const set of session.sets) {
-      if (!heaviest || set.weightKg > heaviest.weightKg) heaviest = set;
+      if (set.weightKg === 0) {
+        if (set.reps > (mostReps?.reps ?? 0)) mostReps = set;
+        continue;
+      }
+      if (set.weightKg > (heaviest?.weightKg ?? 0)) heaviest = set;
       const v = e1rm(set.weightKg, set.reps, set.rir);
-      if (!best || v > best.value) best = { value: v, set };
+      if (reliableE1rm(set) && v > (best?.value ?? 0)) best = { value: v, set };
     }
   }
-  return { heaviest, bestE1rm: best, mostVolumeSession: mostVolume };
+  return { heaviest, bestE1rm: best, mostVolumeSession: mostVolume, mostReps };
 }
 
 export interface Suggestion {
@@ -131,40 +155,68 @@ export interface Suggestion {
   reason: string;
 }
 
-/**
- * Double progression: stay at a weight until every working set reaches the top of the rep
- * range with at least 1 rep in reserve, then add weight and go back to the bottom. If most
- * sets fell short of the range at 0 RIR, drop the weight ~5 %.
- */
-export function suggestNext(last: ExerciseSession | undefined, range: { repMin: number; repMax: number }, increment = 2.5): Suggestion | null {
-  if (!last) return null;
-  const top = last.sets.reduce((a, b) => (b.weightKg > a.weightKg ? b : a));
-  const atWeight = last.sets.filter((s) => s.weightKg === top.weightKg);
-  const allTop = atWeight.every((s) => s.reps >= range.repMax && (s.rir === null || s.rir >= 1));
-  const shortAtFailure = atWeight.filter((s) => s.reps < range.repMin && s.rir === 0).length > atWeight.length / 2;
-  if (allTop) {
-    return { weightKg: top.weightKg + increment, reps: range.repMin, reason: `All sets hit ${range.repMax} reps last time: add ${increment} kg.` };
-  }
-  if (shortAtFailure) {
-    const lower = Math.max(0, Math.round((top.weightKg * 0.95) / increment) * increment);
-    return { weightKg: lower, reps: range.repMin, reason: 'Most sets fell short at failure: lighten ~5% and rebuild.' };
-  }
-  const minReps = Math.min(...atWeight.map((s) => s.reps));
-  return { weightKg: top.weightKg, reps: Math.min(Math.max(minReps + 1, range.repMin), range.repMax), reason: 'Same weight, aim for one more rep.' };
+/** Smallest sensible weight step (kg) for the equipment: light dumbbells go up 1 kg at a time. */
+export function weightStep(equipment: string | null, weightKg: number): number {
+  if (equipment === 'dumbbell') return weightKg < 10 ? 1 : 2;
+  if (equipment === 'kettlebells') return 4;
+  if (equipment === 'medicine ball') return 1;
+  return 2.5;
 }
 
 /**
+ * Double progression: stay at a weight until every planned set reaches the top of the rep range
+ * with at least 1 rep in reserve, then add weight and go back to the bottom. If most sets fell
+ * short of the range at 0 RIR, drop the weight ~5 % (at least one step). At bodyweight (0 kg)
+ * progress is in reps only. `range.sets` is the number of planned sets; without it, the sets
+ * done are taken as the plan. The step comes from the equipment unless `increment` is given.
+ */
+export function suggestNext(last: ExerciseSession | undefined, range: { repMin: number; repMax: number; sets?: number }, increment?: number): Suggestion | null {
+  if (!last || last.sets.length === 0) return null;
+  const top = last.sets.reduce((a, b) => (b.weightKg > a.weightKg ? b : a));
+  const weightKg = top.weightKg;
+  const atWeight = last.sets.filter((s) => s.weightKg === weightKg);
+  const planned = range.sets ?? atWeight.length;
+  const allTop = atWeight.every((s) => s.reps >= range.repMax && (s.rir === null || s.rir >= 1));
+  const allDone = atWeight.length >= planned;
+  const shortAtFailure = atWeight.filter((s) => s.reps < range.repMin && s.rir === 0).length > atWeight.length / 2;
+  const minReps = Math.min(...atWeight.map((s) => s.reps));
+
+  if (allTop && !allDone) {
+    return { weightKg, reps: range.repMax, reason: `Only ${atWeight.length} of ${planned} planned sets last time: do them all before moving up.` };
+  }
+  if (weightKg === 0) {
+    if (shortAtFailure) return { weightKg, reps: minReps + 1, reason: 'Most sets fell short at failure: rest longer or pick an easier variation, and rebuild the reps.' };
+    if (allTop) return { weightKg, reps: minReps + 1, reason: `All sets hit ${range.repMax} reps last time: add a rep, or try a harder variation.` };
+    return { weightKg, reps: Math.max(minReps + 1, range.repMin), reason: 'Aim for one more rep.' };
+  }
+
+  const step = increment ?? weightStep(exerciseById(top.exerciseId)?.equipment ?? null, weightKg);
+  const round = (kg: number) => Math.round(kg * 100) / 100;
+  if (allTop) {
+    return { weightKg: round(weightKg + step), reps: range.repMin, reason: `All sets hit ${range.repMax} reps last time: add ${step} kg.` };
+  }
+  if (shortAtFailure) {
+    const lower = round(weightKg - Math.max(1, Math.round((weightKg * 0.05) / step)) * step);
+    if (lower > 0) return { weightKg: lower, reps: range.repMin, reason: `Most sets fell short at failure: lighten to ${lower} kg and rebuild.` };
+    return { weightKg, reps: minReps + 1, reason: 'Most sets fell short at failure: keep this weight and rebuild the reps.' };
+  }
+  return { weightKg, reps: Math.min(Math.max(minReps + 1, range.repMin), range.repMax), reason: 'Same weight, aim for one more rep.' };
+}
+
+const NOT_HARD_SETS = new Set(['stretching', 'cardio']);
+
+/**
  * Hard sets per muscle in a date range: each working set with RIR ≤ 4 (or not noted) counts 1
- * for primary muscles and 0.5 for secondary ones.
+ * for primary muscles and 0.5 for secondary ones. Stretching and cardio don't count. Days are local.
  */
 export function weeklyVolume(workouts: Workout[], from: string, to: string): Record<string, number> {
   const out: Record<string, number> = {};
   for (const w of workouts) {
     for (const s of w.sets) {
-      const day = s.at.slice(0, 10);
+      const day = localDate(new Date(s.at));
       if (day < from || day > to || s.warmup || s.reps === 0 || (s.rir !== null && s.rir > 4)) continue;
       const ex = exerciseById(s.exerciseId);
-      if (!ex) continue;
+      if (!ex || NOT_HARD_SETS.has(ex.category)) continue;
       for (const m of ex.primary) out[m] = (out[m] ?? 0) + 1;
       for (const m of ex.secondary) out[m] = (out[m] ?? 0) + 0.5;
     }

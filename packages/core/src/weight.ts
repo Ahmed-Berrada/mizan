@@ -112,6 +112,7 @@ export function initialExpenditure(profile: Profile, kg: number, year: number): 
  */
 export function dayStatusFor(events: MizanEvent[]): (date: string) => DayStatus {
   const days = buildDays(events);
+  const targets = events.filter((e) => e.type === 'targets');
   let guess: number | null | undefined;
   const startingGuess = (date: string): number | null => {
     if (guess === undefined) {
@@ -124,7 +125,7 @@ export function dayStatusFor(events: MizanEvent[]): (date: string) => DayStatus 
   return (date) => {
     const day = days.get(date);
     if (!day) return 'incomplete';
-    return dayCompleteness(day, targetsAsOf(events, date)?.kcal ?? startingGuess(date));
+    return dayCompleteness(day, targetsAsOf(targets, date)?.kcal ?? startingGuess(date));
   };
 }
 

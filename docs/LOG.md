@@ -32,5 +32,5 @@
 - Safety: the server never recreates or overwrites a vault whose files are missing, checked restore command, daily and weekly snapshots, resend after a restore, unpairing never drops unsent entries silently.
 - Screens: scan history, targets, sets that can be fixed or deleted, workout resumed with its routine, decimal commas, confirmations, visible errors.
 - iPhone: installable web app served by the home server (ADR 0003), tested offline with the Chromium and WebKit engines. Not tested yet on a real iPhone.
-- Plan for the bulk accepted (spec 2026-12-28, ADR 0004 to 0006). The app is now called Toji.
+- Plan for the bulk accepted (spec 2026-12-28, ADR 0004 to 0006). The app is now called Milon.
 - Slice 1: lean bulk as a share of body weight with a target weight and an end date (old goals still read); Today on a breathing anatomical body, calories and protein left; black and ice blue, dark by default; Settings on their own screen; bench press, incline press, row and squat animated from an open anatomical model, still images with reduced motion.

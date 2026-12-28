@@ -1,10 +1,10 @@
-<img src="design/logo.svg" width="88" align="left" alt="Toji logo: a back in V made of rising bars">
+<img src="design/logo.svg" width="88" align="left" alt="Milon logo: a back in V made of rising bars">
 
-# Toji
+# Milon
 
 **Scan · Eat · Train.** A self-hosted nutrition and training app for iPhone and Android with a built-in product scanner.
 
-*Toji is the name of the app; the repo and its packages keep their first name, Mizan.*
+*Milon is the name of the app; the repo and its packages keep their first name, Mizan.*
 
 - **Scanner:** scan any barcode and get a transparent 0–100 health score (nutrition, additives, processing). Every point taken off says why, with its source. Better alternatives come from the same category, and you can filter them by store: Lidl, Aldi, Carrefour, Auchan, Leclerc, U and more.
 - **Nutrition:** fast food logging from about 4.5M products plus generic foods, with macro targets that adapt to your real weight trend. A lean bulk is set as a share of body weight, with a target weight and an end date.

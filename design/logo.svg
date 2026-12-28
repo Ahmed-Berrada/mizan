@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <title>Toji: a back in V, each bar wider than the one below</title>
+  <title>Milon: a back in V, each bar wider than the one below</title>
   <rect width="512" height="512" fill="#05080d"/>
   <g id="mark" transform="translate(0 -31)">
     <path fill="#62d9ff" d="M264 176L432 150V206L264 232ZM248 176L80 150V206L248 232Z"/>

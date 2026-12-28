@@ -25,7 +25,7 @@ Principles taken from Hevy (set table, previous values, tick) and Yazio (what is
 - One ice blue for actions and for muscles. Green only means done. Light and dark.
 - Four tabs: Today, Scan, Train, Progress. Settings behind the profile.
 - English first, French in its own slice so the app is never half translated.
-- Name: **Toji**, for everything visible. No manga character, image or logo: the repo is public.
+- Name: **Milon**, for the app and for its figure, after Milo of Croton, the Greek wrestler said to have carried a calf every day until it was a bull: progressive overload. (Replaces Toji, 2026-12-28.)
 - Look: the body is the screen (proposal Planche), thin lines tie each number to the part of the body it changes, in black and ice blue (proposal Infini). Dark by default, light available.
 - Logo: our own mark, about strength and growth.
 - The man moves: each exercise is a loop, and the standing body breathes.
@@ -104,7 +104,7 @@ So two scans out of three will need a photo or pasted text at first. The iPhone'
 | | Slice | Visible result | Accepted when | Needs | Likely files | Model |
 |---|---|---|---|---|---|---|
 | [x] | 1. Bulk day | New look, name and logo, Today with calories and protein left, breathing body, first four animated exercises | target follows the rules table in tests; the old vault opens unchanged | – | core `weight.ts`, `nutrition.ts`; mobile theme, tabs, `journal.tsx` | opus |
-| [ ] | 2. Movements | Anatomical man in shorts, first 40 exercises, body map; doubtful photos removed | each movement checked by eye in both poses; a test proves knees and elbows only bend the human way; every exercise has muscles | 1 | `figures/` (Python, Blender engine); core `movements.ts`; mobile `Figure.tsx`, `BodyMap.tsx` | opus |
+| [ ] | 2. Movements | Anatomical man, no clothes and a neutral pelvis like a mannequin, first 40 exercises, body map; doubtful photos removed | each movement checked by eye in both poses; a test proves knees and elbows only bend the human way; every exercise has muscles | 1 | `figures/` (Python, Blender engine); core `movements.ts`; mobile `Figure.tsx`, `BodyMap.tsx` | opus |
 | [ ] | 3. Live session | Sets with previous values, timer, superset, drop set, upper/lower programme, question at the end | superset and drop set within their tap limits; the three end choices tested, also offline; nothing lost when the app closes | 2 | core `training.ts`; mobile `workout/`, `routine/`, `train.tsx` | sonnet |
 | [ ] | 4. Cosmetic scan | Scan a shampoo, get its sheet | banned, disruptor, limited and unknown cases tested on real lists | 1 | pipeline `beauty.py`, `substances.py`; core `cosmetics.ts`; server `beauty.ts` | opus |
 | [ ] | 5. My products | Shelf, ingredient list by pasted text, then by photo read on the server | a photo is corrected by hand before it counts | 4 | core `events.ts`; server OCR; mobile `care/` | sonnet |

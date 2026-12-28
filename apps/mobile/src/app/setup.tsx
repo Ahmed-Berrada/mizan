@@ -84,7 +84,7 @@ export default function Setup() {
 
   return (
     <Screen>
-      <Title>Toji</Title>
+      <Title>Milon</Title>
       <Body muted>Connect to your home server. It’s only reachable over Tailscale, so keep Tailscale on.</Body>
 
       <Card>

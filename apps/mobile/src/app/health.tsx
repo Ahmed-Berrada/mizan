@@ -71,7 +71,7 @@ export default function HealthScreen() {
     <Screen>
       <Card>
         <Body>
-          Toji reads your weight, steps, active energy and sleep from {health.name}, and can write your weigh-ins and meals
+          Milon reads your weight, steps, active energy and sleep from {health.name}, and can write your weigh-ins and meals
           back. Data goes only to your own server.
         </Body>
         <Button label={settings?.enabled ? 'Re-check permissions' : `Connect ${health.name}`} onPress={connect} busy={busy} />

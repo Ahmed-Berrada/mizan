@@ -178,7 +178,7 @@ function ProductScreen() {
     return (
       <Screen>
         <Title>Unknown product</Title>
-        <Body muted>The code {code} was read correctly, but it isn’t in the food database. Toji only knows food and drinks, not cosmetics or household products.</Body>
+        <Body muted>The code {code} was read correctly, but it isn’t in the food database. Milon only knows food and drinks, not cosmetics or household products.</Body>
         <Button label="Search" onPress={() => router.push('/search')} />
         <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} />
       </Screen>

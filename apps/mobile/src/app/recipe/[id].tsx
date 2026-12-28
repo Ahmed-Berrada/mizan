@@ -18,6 +18,7 @@ import { useApi } from '@/lib/connection';
 import { toLoggedFood } from '@/lib/food';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { usePalette } from '@/lib/theme';
+import { num, t } from '@/lib/i18n';
 
 export default function GuardedRecipeScreen() {
   return (
@@ -31,7 +32,7 @@ function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: events = [], isPending } = useEvents(['recipe', 'recipe_delete']);
   const existing = useMemo(() => currentRecipes(events).find((r) => r.recipeId === id) ?? null, [events, id]);
-  if (isPending && id !== 'new') return <Screen><ActivityIndicator accessibilityLabel="Loading" /></Screen>;
+  if (isPending && id !== 'new') return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
   return <RecipeForm key={existing ? JSON.stringify(existing) : id} existing={existing} />;
 }
 
@@ -41,20 +42,20 @@ function IngredientSearch({ onPick, onCancel }: { onPick: (food: LoggedFood) => 
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(q.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(q.trim()), 300);
+    return () => clearTimeout(timer);
   }, [q]);
   const { data, isFetching, error, refetch } = useQuery({ queryKey: ['search', debounced], queryFn: () => api.search(debounced), enabled: debounced.length >= 2 });
 
   const pick = async (code: string) => {
     const food = toLoggedFood(await api.product(code));
     if (food) onPick(food);
-    else notify('This product has no usable energy value.', 'error');
+    else notify(t('This product has no usable energy value.'), 'error');
   };
 
   return (
     <Card>
-      <Field label="Add an ingredient" value={q} onChangeText={setQ} placeholder="riz basmati, poulet, huile d’olive…" autoFocus />
+      <Field label={t('Add an ingredient')} value={q} onChangeText={setQ} placeholder={t('riz basmati, poulet, huile d’olive…')} autoFocus />
       {data?.products.map((hit) => (
         <Tap key={hit.product.code} onPress={() => pick(hit.product.code)} style={{ paddingVertical: 6 }}>
           <Body numberOfLines={1}>{hit.product.name}</Body>
@@ -64,7 +65,7 @@ function IngredientSearch({ onPick, onCancel }: { onPick: (food: LoggedFood) => 
         </Tap>
       ))}
       <SearchStatus query={debounced} isFetching={isFetching} error={error} count={data?.products.length} onRetry={refetch} />
-      <Button label="Cancel" kind="secondary" onPress={onCancel} />
+      <Button label={t('Cancel')} kind="secondary" onPress={onCancel} />
     </Card>
   );
 }
@@ -93,7 +94,7 @@ function RecipeForm({ existing }: { existing: Recipe | null }) {
     ingredients.length > 0 && ingredients.length === rows.length && servingCount !== null && cookedCheck.error === null
       ? {
           recipeId: existing?.recipeId ?? 'draft',
-          name: name.trim() || 'Recipe',
+          name: name.trim() || t('Recipe'),
           ingredients,
           cookedWeightG: cookedCheck.value,
           servings: servingCount,
@@ -103,28 +104,28 @@ function RecipeForm({ existing }: { existing: Recipe | null }) {
   const portion = draft ? Math.round(recipeWeight(draft) / draft.servings) : null;
   const problem = draft ? recipeProblem(draft) : null;
   const missing = !name.trim()
-    ? 'Give the recipe a name.'
+    ? t('Give the recipe a name.')
     : rows.length === 0
-      ? 'Add at least one ingredient.'
+      ? t('Add at least one ingredient.')
       : !draft
-        ? 'Fix the fields shown in red.'
+        ? t('Fix the fields shown in red.')
         : problem;
   const valid = draft !== null && missing === null;
 
   return (
     <Screen>
-      <Field label="Recipe name" maxLength={100} value={name} onChangeText={setName} placeholder="Poulet riz, chili, overnight oats…" />
+      <Field label={t('Recipe name')} maxLength={100} value={name} onChangeText={setName} placeholder={t('Poulet riz, chili, overnight oats…')} />
       <Row style={{ alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
-          <NumberField label="Servings" rules={LIMITS.servings} value={servings} onChangeText={setServings} />
+          <NumberField label={t('Servings')} rules={LIMITS.servings} value={servings} onChangeText={setServings} />
         </View>
         <View style={{ flex: 1.4 }}>
-          <NumberField label="Cooked weight g (optional)" rules={LIMITS.cookedWeight} value={cooked} onChangeText={setCooked} />
+          <NumberField label={t('Cooked weight g (optional)')} rules={LIMITS.cookedWeight} value={cooked} onChangeText={setCooked} />
         </View>
       </Row>
-      <Body muted>Weigh the finished pot for precision: cooking changes the weight, not the calories.</Body>
+      <Body muted>{t('Weigh the finished pot for precision: cooking changes the weight, not the calories.')}</Body>
 
-      <Section title="Ingredients (raw weights)">
+      <Section title={t('Ingredients (raw weights)')}>
         <Card>
           {rows.map((row, i) => (
             <Row key={row.key} style={{ justifyContent: 'space-between' }}>
@@ -135,18 +136,18 @@ function RecipeForm({ existing }: { existing: Recipe | null }) {
               <View style={{ width: 100 }}>
                 <NumberField
                   label="g"
-                  accessibilityLabel={`Grams of ${row.food.name}`}
+                  accessibilityLabel={t('Grams of {name}', { name: row.food.name })}
                   rules={LIMITS.grams}
                   value={row.grams}
                   onChangeText={(grams) => setRows(rows.map((x) => (x.key === row.key ? { ...x, grams } : x)))}
                 />
               </View>
-              <Tap accessibilityLabel={`Remove ${row.food.name}`} onPress={() => setRows(rows.filter((x) => x.key !== row.key))} hitSlop={10}>
+              <Tap accessibilityLabel={t('Remove {name}', { name: row.food.name })} onPress={() => setRows(rows.filter((x) => x.key !== row.key))} hitSlop={10}>
                 <Body style={{ color: p.danger }}>✕</Body>
               </Tap>
             </Row>
           ))}
-          {rows.length === 0 ? <Body muted>No ingredients yet.</Body> : null}
+          {rows.length === 0 ? <Body muted>{t('No ingredients yet.')}</Body> : null}
         </Card>
       </Section>
 
@@ -159,41 +160,48 @@ function RecipeForm({ existing }: { existing: Recipe | null }) {
           }}
         />
       ) : rows.length >= 50 ? (
-        <Body muted>A recipe holds 50 ingredients at most.</Body>
+        <Body muted>{t('A recipe holds 50 ingredients at most.')}</Body>
       ) : (
-        <Button label="Add ingredient" kind="secondary" onPress={() => setAdding(true)} />
+        <Button label={t('Add ingredient')} kind="secondary" onPress={() => setAdding(true)} />
       )}
 
       {preview && portion ? (
         <Card>
           <Body style={{ fontWeight: '600' }}>
-            Per serving ({portion} g): {Math.round((preview.per100g.kcal * portion) / 100)} kcal · P{' '}
-            {Math.round(((preview.per100g.protein ?? 0) * portion) / 100)} g
+            {t('Per serving ({portion} g): {kcal} kcal · P {protein} g', {
+              portion,
+              kcal: Math.round((preview.per100g.kcal * portion) / 100),
+              protein: Math.round(((preview.per100g.protein ?? 0) * portion) / 100),
+            })}
           </Body>
           <Body muted>
-            Per 100 g: {preview.per100g.kcal} kcal · P {preview.per100g.protein ?? '—'} · C {preview.per100g.carbs ?? '—'} · F{' '}
-            {preview.per100g.fat ?? '—'}
+            {t('Per 100 g: {kcal} kcal · P {protein} · C {carbs} · F {fat}', {
+              kcal: preview.per100g.kcal,
+              protein: num(preview.per100g.protein ?? '—'),
+              carbs: num(preview.per100g.carbs ?? '—'),
+              fat: num(preview.per100g.fat ?? '—'),
+            })}
           </Body>
         </Card>
       ) : null}
 
       {missing ? <Body muted>{missing}</Body> : null}
       <Button
-        label="Save recipe"
+        label={t('Save recipe')}
         disabled={!valid}
         onPress={async () => {
           if (!draft) return;
           await save({ type: 'recipe', payload: { ...draft, name: name.trim(), recipeId: existing?.recipeId ?? randomUUID() } });
-          notify('Saved');
+          notify(t('Saved'));
           router.back();
         }}
       />
       {existing ? (
         <Button
-          label="Delete recipe"
+          label={t('Delete recipe')}
           kind="danger"
           onPress={async () => {
-            if (!(await confirm('Delete recipe?', `“${existing.name}” will be removed. Journal entries made from it stay.`, 'Delete'))) return;
+            if (!(await confirm(t('Delete recipe?'), t('“{name}” will be removed. Journal entries made from it stay.', { name: existing.name }), t('Delete')))) return;
             await save({ type: 'recipe_delete', payload: { recipeId: existing.recipeId } });
             router.back();
           }}

@@ -10,8 +10,9 @@ import { FIGURE_CREDIT, figureOf, FIGURES, isExactFigure, mapOf, type Level } fr
 import { usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents } from '@/lib/useEvents';
+import { language, locale, msg, num, t } from '@/lib/i18n';
 
-const LEVEL_TEXT: Record<Level, string> = { 3: 'works most', 2: 'works', 1: 'helps' };
+const LEVEL_TEXT: Record<Level, string> = { 3: msg('works most'), 2: msg('works'), 1: msg('helps') };
 
 export default function ExerciseScreen() {
   const p = usePalette();
@@ -27,14 +28,14 @@ export default function ExerciseScreen() {
       <Stack.Screen options={{ title: exercise?.name ?? id }} />
       {figure ? (
         <>
-          <Figure name={figure} label={`${exercise?.name ?? id}, animated`} style={{ width: '100%' }} />
-          {isExactFigure(id) ? null : <Body muted>Closest movement: the grip, the angle or the machine differs.</Body>}
+          <Figure name={figure} label={t('{name}, animated', { name: exercise?.name ?? id })} style={{ width: '100%' }} />
+          {isExactFigure(id) ? null : <Body muted>{t('Closest movement: the grip, the angle or the machine differs.')}</Body>}
           <View style={{ gap: 6 }}>
             {FIGURES[figure].muscles.map(([name, level]) => (
               <Row key={name}>
                 <View style={{ width: 28 * level, height: 10, backgroundColor: p.muscle[level] }} />
-                <Body>{name}</Body>
-                <Body muted>{LEVEL_TEXT[level]}</Body>
+                <Body>{t(name)}</Body>
+                <Body muted>{t(LEVEL_TEXT[level])}</Body>
               </Row>
             ))}
           </View>
@@ -43,47 +44,51 @@ export default function ExerciseScreen() {
       {exercise ? <BodyMap {...(figure ? mapOf(figure) : exercise)} /> : null}
       {exercise && !figure ? (
         <Body muted>
-          {exercise.equipment} · {exercise.primary.join(', ')}
-          {exercise.secondary.length ? ` (+ ${exercise.secondary.join(', ')})` : ''}
+          {t(exercise.equipment)} · {exercise.primary.map((m) => t(m)).join(', ')}
+          {exercise.secondary.length ? ` (+ ${exercise.secondary.map((m) => t(m)).join(', ')})` : ''}
         </Body>
       ) : null}
 
-      <Section title="Records">
+      <Section title={t('Records')}>
         <Card>
           {pr.mostReps ? (
             <>
               {pr.bestE1rm ? (
                 <Body>
-                  Best estimated 1RM: {pr.bestE1rm.value} kg ({pr.bestE1rm.set.weightKg} kg × {pr.bestE1rm.set.reps})
+                  {t('Best estimated 1RM: {best} kg ({kg} kg × {reps})', { best: num(pr.bestE1rm.value), kg: num(pr.bestE1rm.set.weightKg), reps: pr.bestE1rm.set.reps })}
                 </Body>
               ) : null}
-              {pr.heaviest ? <Body>Heaviest: {pr.heaviest.weightKg} kg × {pr.heaviest.reps}</Body> : null}
-              <Body>Most reps: {pr.mostReps.reps}{pr.mostReps.weightKg > 0 ? ` at ${pr.mostReps.weightKg} kg` : ''}</Body>
-              {pr.mostVolumeSession ? <Body>Most volume: {pr.mostVolumeSession.volume.toLocaleString()} kg on {pr.mostVolumeSession.date}</Body> : null}
+              {pr.heaviest ? <Body>{t('Heaviest: {kg} kg × {reps}', { kg: num(pr.heaviest.weightKg), reps: pr.heaviest.reps })}</Body> : null}
+              <Body>
+                {pr.mostReps.weightKg > 0 ? t('Most reps: {reps} at {kg} kg', { reps: pr.mostReps.reps, kg: num(pr.mostReps.weightKg) }) : t('Most reps: {reps}', { reps: pr.mostReps.reps })}
+              </Body>
+              {pr.mostVolumeSession ? <Body>{t('Most volume: {volume} kg on {date}', { volume: pr.mostVolumeSession.volume.toLocaleString(locale()), date: pr.mostVolumeSession.date })}</Body> : null}
             </>
           ) : (
-            <Body muted>No working sets yet.</Body>
+            <Body muted>{t('No working sets yet.')}</Body>
           )}
         </Card>
       </Section>
 
       {history.length > 0 ? (
-        <Section title="History">
+        <Section title={t('History')}>
           <Card>
             {history.slice(0, 20).map((s) => (
               <Row key={s.workoutId} style={{ justifyContent: 'space-between' }}>
-                <Body style={{ flex: 1 }}>{s.sets.map((x) => `${x.weightKg}×${x.reps}`).join(', ')}</Body>
+                <Body style={{ flex: 1 }}>{s.sets.map((x) => `${num(x.weightKg)}×${x.reps}`).join(language() === 'fr' ? ' · ' : ', ')}</Body>
                 <Body muted>
                   {s.date.slice(5)}
-                  {s.bestE1rm > 0 ? ` · e1RM ${s.bestE1rm}` : ''}
+                  {s.bestE1rm > 0 ? ` · e1RM ${num(s.bestE1rm)}` : ''}
                 </Body>
               </Row>
             ))}
           </Card>
         </Section>
       ) : null}
-      <Body muted>Exercise library: free-exercise-db (public domain).</Body>
-      <Body muted>How hard each muscle works is an estimate. {FIGURE_CREDIT}</Body>
+      <Body muted>{t('Exercise library: free-exercise-db (public domain).')}</Body>
+      <Body muted>
+        {t('How hard each muscle works is an estimate.')} {t(FIGURE_CREDIT)}
+      </Body>
     </Screen>
   );
 }

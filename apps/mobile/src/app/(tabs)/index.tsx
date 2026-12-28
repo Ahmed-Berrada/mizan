@@ -14,14 +14,17 @@ import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
+import { locale, msg, num, t } from '@/lib/i18n';
 
 /** The profile and weigh-ins give the expected intake before any target is set. */
 const DAY_TYPES = [...LOG_TYPES, ...TRAINING_TYPES, 'profile', 'weight', 'health_day'] as const;
 
+const ADD_MEAL = { breakfast: msg('Add breakfast'), lunch: msg('Add lunch'), dinner: msg('Add dinner'), snack: msg('Add a snack') };
+
 function dayTitle(date: string, today: string): string {
-  if (date === today) return 'Today';
-  if (date === addDays(today, -1)) return 'Yesterday';
-  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  if (date === today) return t('Today');
+  if (date === addDays(today, -1)) return t('Yesterday');
+  return new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 export default function Today() {
@@ -45,7 +48,7 @@ export default function Today() {
     const next = status === 'complete' ? 'incomplete' : 'complete';
     const fast = next === 'complete' && day.entries.length === 0;
     if (fast) {
-      const ok = await confirm('Did you really eat nothing?', 'The day will count as 0 kcal in your expenditure estimate.', 'Yes, nothing');
+      const ok = await confirm(t('Did you really eat nothing?'), t('The day will count as 0 kcal in your expenditure estimate.'), t('Yes, nothing'));
       if (!ok) return;
     }
     // `fasted` tells core the empty day really is 0 kcal.
@@ -57,33 +60,33 @@ export default function Today() {
 
   /** From a past day to today, then show today so the result and its Undo are in view. */
   const copyToToday = async (entries: Entry[]) => {
-    if (await copy(entries, { date: today }, 'today')) setPicked(null);
+    if (await copy(entries, { date: today }, t('today'))) setPicked(null);
   };
 
   return (
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row>
-          <Tap accessibilityLabel="Previous day" onPress={() => setDate(addDays(date, -1))} hitSlop={14}>
+          <Tap accessibilityLabel={t('Previous day')} onPress={() => setDate(addDays(date, -1))} hitSlop={14}>
             <Body style={{ color: p.accent, fontSize: 24 }}>‹</Body>
           </Tap>
           <Body style={{ fontWeight: '600' }}>{dayTitle(date, today)}</Body>
-          <Tap accessibilityLabel="Next day" onPress={() => setDate(addDays(date, 1))} hitSlop={14} disabled={date >= today}>
+          <Tap accessibilityLabel={t('Next day')} onPress={() => setDate(addDays(date, 1))} hitSlop={14} disabled={date >= today}>
             <Body style={{ color: date >= today ? p.border : p.accent, fontSize: 24 }}>›</Body>
           </Tap>
         </Row>
         <Tap onPress={() => router.push('/settings')} hitSlop={14}>
-          <Body muted>Settings</Body>
+          <Body muted>{t('Settings')}</Body>
         </Tap>
       </Row>
 
       <BodyToday events={events} date={date} totals={day.totals} targets={targets} />
 
-      {targets ? null : <Button label="Set my goal" onPress={() => router.push('/profile')} />}
+      {targets ? null : <Button label={t('Set my goal')} onPress={() => router.push('/profile')} />}
       {date === today ? (
-        <Button label={`Add ${nextMeal === 'snack' ? 'a snack' : MEAL_NAME[nextMeal].toLowerCase()}`} kind={targets ? 'primary' : 'secondary'} onPress={() => add(nextMeal)} />
+        <Button label={t(ADD_MEAL[nextMeal])} kind={targets ? 'primary' : 'secondary'} onPress={() => add(nextMeal)} />
       ) : day.entries.length ? (
-        <Button label="Copy this day to today" kind="secondary" onPress={() => copyToToday(day.entries)} />
+        <Button label={t('Copy this day to today')} kind="secondary" onPress={() => copyToToday(day.entries)} />
       ) : null}
 
       <View>
@@ -91,12 +94,12 @@ export default function Today() {
           const entries = day.entries.filter((e) => e.meal === meal);
           const kcal = Math.round(entries.reduce((s, e) => s + entryTotals(e).kcal, 0));
           const before = entries.length ? null : lastMeal(days, meal, date);
-          const same = before ? `Same as ${dayName(before.date, today)}` : '';
+          const same = before ? t('Same as {day}', { day: dayName(before.date, today) }) : '';
           return (
             <View key={meal} style={{ borderTopWidth: 1, borderTopColor: p.border, paddingVertical: space.xs }}>
-              <Tap accessibilityLabel={`Add food to ${MEAL_NAME[meal]}`} onPress={() => add(meal)}>
+              <Tap accessibilityLabel={t('Add food to {meal}', { meal: t(MEAL_NAME[meal]) })} onPress={() => add(meal)}>
                 <Row style={{ minHeight: 48 }}>
-                  <Body style={{ flex: 1, fontWeight: '600', fontSize: 17 }}>{MEAL_NAME[meal]}</Body>
+                  <Body style={{ flex: 1, fontWeight: '600', fontSize: 17 }}>{t(MEAL_NAME[meal])}</Body>
                   {kcal ? <Body style={{ fontWeight: '600' }}>{kcal} kcal</Body> : null}
                   <Body style={{ color: p.accent, fontSize: 26, lineHeight: 28 }}>+</Body>
                 </Row>
@@ -107,15 +110,15 @@ export default function Today() {
                     <Body numberOfLines={1} style={{ flex: 1 }}>
                       {e.food.name}
                     </Body>
-                    <Body muted>{e.grams} g</Body>
+                    <Body muted>{num(e.grams)} g</Body>
                     <Body muted>{Math.round(entryTotals(e).kcal)} kcal</Body>
                   </Row>
                 </Tap>
               ))}
               {before ? (
                 <Tap
-                  accessibilityLabel={`${same}, ${before.kcal} kcal, add to ${MEAL_NAME[meal]}`}
-                  onPress={() => copy(before.entries, { date, meal }, `${dayName(date, today)}, ${MEAL_NAME[meal]}`)}
+                  accessibilityLabel={t('{same}, {kcal} kcal, add to {meal}', { same, kcal: before.kcal, meal: t(MEAL_NAME[meal]) })}
+                  onPress={() => copy(before.entries, { date, meal }, t('{day}, {meal}', { day: dayName(date, today), meal: t(MEAL_NAME[meal]) }))}
                 >
                   <Row style={{ minHeight: 44, gap: space.sm }}>
                     <Body style={{ color: p.accent, fontWeight: '600' }}>{same}</Body>
@@ -124,9 +127,9 @@ export default function Today() {
                 </Tap>
               ) : null}
               {date !== today && entries.length ? (
-                <Tap accessibilityLabel={`Copy ${MEAL_NAME[meal]} to today`} onPress={() => copyToToday(entries)}>
+                <Tap accessibilityLabel={t('Copy {meal} to today', { meal: t(MEAL_NAME[meal]) })} onPress={() => copyToToday(entries)}>
                   <Row style={{ minHeight: 44 }}>
-                    <Body style={{ color: p.accent, fontWeight: '600' }}>Copy to today</Body>
+                    <Body style={{ color: p.accent, fontWeight: '600' }}>{t('Copy to today')}</Body>
                   </Row>
                 </Tap>
               ) : null}
@@ -138,12 +141,12 @@ export default function Today() {
       <Card>
         <Body muted>
           {status === 'complete'
-            ? 'This day counts in your expenditure estimate.'
-            : 'This day looks incomplete, so it’s left out of your expenditure estimate.'}
+            ? t('This day counts in your expenditure estimate.')
+            : t('This day looks incomplete, so it’s left out of your expenditure estimate.')}
         </Body>
         <Button
           kind="secondary"
-          label={status === 'complete' ? 'Mark as incomplete' : day.entries.length === 0 ? 'I ate nothing' : 'I logged everything'}
+          label={status === 'complete' ? t('Mark as incomplete') : day.entries.length === 0 ? t('I ate nothing') : t('I logged everything')}
           onPress={toggleStatus}
         />
       </Card>

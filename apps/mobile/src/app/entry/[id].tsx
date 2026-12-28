@@ -11,6 +11,7 @@ import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
+import { num, t } from '@/lib/i18n';
 
 import { MealPicker } from '../log/[code]';
 
@@ -26,12 +27,12 @@ export default function EditEntry() {
     }
     return null;
   }, [events, id]);
-  if (isPending) return <Screen><ActivityIndicator accessibilityLabel="Loading" /></Screen>;
+  if (isPending) return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
   if (!entry) {
     return (
       <Screen>
-        <Body muted>Entry not found.</Body>
-        <Button label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <Body muted>{t('Entry not found.')}</Body>
+        <Button label={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </Screen>
     );
   }
@@ -49,24 +50,24 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
     <Screen>
       <Title>{entry.food.name}</Title>
       <Card>
-        <NumberField label="Amount (g or ml)" rules={LIMITS.grams} value={grams} onChangeText={setGrams} />
+        <NumberField label={t('Amount (g or ml)')} rules={LIMITS.grams} value={grams} onChangeText={setGrams} />
         <MealPicker value={meal} onChange={setMeal} />
-        {totals ? <Body muted>{totals.kcal} kcal · P {totals.protein} g · C {totals.carbs} g · F {totals.fat} g</Body> : null}
+        {totals ? <Body muted>{t('{kcal} kcal · P {protein} g · C {carbs} g · F {fat} g', { kcal: totals.kcal, protein: num(totals.protein), carbs: num(totals.carbs), fat: num(totals.fat) })}</Body> : null}
         <Button
-          label="Save"
+          label={t('Save')}
           disabled={amount === null}
           onPress={async () => {
             if (amount === null) return;
             await save({ type: 'food_entry', payload: { entryId: entry.entryId, date: entry.date, meal, grams: amount, food: entry.food } });
-            notify('Saved');
+            notify(t('Saved'));
             router.back();
           }}
         />
         <Button
-          label="Delete"
+          label={t('Delete')}
           kind="danger"
           onPress={async () => {
-            if (!(await confirm('Delete entry?', `“${entry.food.name}” will be removed from your journal.`, 'Delete'))) return;
+            if (!(await confirm(t('Delete entry?'), t('“{name}” will be removed from your journal.', { name: entry.food.name }), t('Delete')))) return;
             await save({ type: 'food_entry_delete', payload: { entryId: entry.entryId } });
             router.back();
           }}

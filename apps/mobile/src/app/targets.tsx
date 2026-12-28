@@ -10,6 +10,7 @@ import { macroGapText } from '@/lib/macros';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { useEvents, useRecord } from '@/lib/useEvents';
+import { t } from '@/lib/i18n';
 
 /** Manual targets. The weekly check-in (Progress tab) proposes new ones from real data. */
 export default function TargetsScreen() {
@@ -35,30 +36,30 @@ function TargetsForm({ current, save }: { current: Targets | null; save: ReturnT
   return (
     <Screen>
       <Card>
-        <NumberField label="Calories (kcal)" rules={LIMITS.targetKcal} value={v.kcal} onChangeText={(t) => setV({ ...v, kcal: t })} />
+        <NumberField label={t('Calories (kcal)')} rules={LIMITS.targetKcal} value={v.kcal} onChangeText={(typed) => setV({ ...v, kcal: typed })} />
         <Row style={{ alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
-            <NumberField label="Protein g" rules={LIMITS.targetProtein} value={v.protein} onChangeText={(t) => setV({ ...v, protein: t })} />
+            <NumberField label={t('Protein g')} rules={LIMITS.targetProtein} value={v.protein} onChangeText={(typed) => setV({ ...v, protein: typed })} />
           </View>
           <View style={{ flex: 1 }}>
-            <NumberField label="Carbs g" rules={LIMITS.targetCarbs} value={v.carbs} onChangeText={(t) => setV({ ...v, carbs: t })} />
+            <NumberField label={t('Carbs g')} rules={LIMITS.targetCarbs} value={v.carbs} onChangeText={(typed) => setV({ ...v, carbs: typed })} />
           </View>
           <View style={{ flex: 1 }}>
-            <NumberField label="Fat g" rules={LIMITS.targetFat} value={v.fat} onChangeText={(t) => setV({ ...v, fat: t })} />
+            <NumberField label={t('Fat g')} rules={LIMITS.targetFat} value={v.fat} onChangeText={(typed) => setV({ ...v, fat: typed })} />
           </View>
         </Row>
         {valid ? (
           <Body muted>{macroGapText(kcal, protein, carbs, fat)}</Body>
         ) : (
-          <Body muted>Fill in calories and all three macros to save.</Body>
+          <Body muted>{t('Fill in calories and all three macros to save.')}</Body>
         )}
         <Button
-          label="Save targets"
+          label={t('Save targets')}
           disabled={!valid}
           onPress={async () => {
             if (!valid) return;
             await save({ type: 'targets', payload: { kcal, protein, carbs, fat, reason: 'manual' } });
-            notify('Saved');
+            notify(t('Saved'));
             router.back();
           }}
         />

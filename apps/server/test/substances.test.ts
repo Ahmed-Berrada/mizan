@@ -1,8 +1,10 @@
-import { LIST_IDS } from '@mizan/core';
+import { buildCareIndex, careSheet, inciKey, LIST_IDS, shelfAlerts, type CareProduct, type ListChange, type ListEntry } from '@mizan/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { shippedGlossary, shippedLists } from '../src/caredata';
+import { FR_COSMETICS } from '../../../packages/core/src/fr.cosmetics';
+import { ED_NAMES, ED_WITHOUT_LABEL_NAME } from '../src/listnames';
 import { fetchText } from '../src/outbound';
 import { htmlText, LIST_SOURCES, ListFormatError, parseAnnex, parseCsv, parseEdList, parseList } from '../src/substances';
 
@@ -75,6 +77,61 @@ it('ships lists that pass the same checks as a fresh copy', () => {
     expect(sources.find((s) => s.id === id)).toMatchObject({ url: expect.stringMatching(/^https:/) as string, readAt: expect.stringMatching(/^2026-12-/) as string });
   }
   expect(shippedGlossary().length).toBeGreaterThan(29_000);
+});
+
+describe('label names of the official lines', () => {
+  const data = shippedLists();
+  const glossary = shippedGlossary();
+  const index = buildCareIndex(data, glossary);
+  const seen = (name: string) => careSheet(name, index).ingredients[0];
+
+  it('has a reviewed label name, or a written reason, for every endocrine disruptor line', () => {
+    const without = new Set(Object.values(ED_WITHOUT_LABEL_NAME).flat());
+    const lines = data.entries.filter((e) => e.list.startsWith('ed-'));
+    // A line that fails here is new on edlists.org: look its label name up, then add it to listnames.ts.
+    expect(lines.filter((e) => e.ref in ED_NAMES === without.has(e.ref)).map((e) => `${e.ref} ${e.name}`)).toEqual([]);
+    const unseen = lines.flatMap((e) => (ED_NAMES[e.ref] ?? []).filter((name) => !['disruptor', 'evaluation', 'banned'].includes(seen(name)?.status ?? '')).map((name) => `${e.ref} ${name}`));
+    expect(unseen).toEqual([]);
+    const official = new Set(glossary.map(([name]) => inciKey(name)));
+    const invented = [...new Set(Object.values(ED_NAMES).flat())].filter((name) => !official.has(inciKey(name)) && !/^(?:NON|OCT)OXYNOL-\d+$/.test(name));
+    expect(invented).toEqual([]);
+  });
+
+  it('recognises disruptors whose glossary line has no CAS number', () => {
+    expect(seen('CYCLOPENTASILOXANE')).toMatchObject({ status: 'evaluation' });
+    expect(seen('ISOAMYL P-METHOXYCINNAMATE')).toMatchObject({ status: 'evaluation' });
+    expect(seen('DIETHYLHEXYL PHTHALATE')?.findings.map((f) => f.list)).toEqual(expect.arrayContaining(['annex-II', 'ed-I']));
+    expect(seen('NONOXYNOL-10')?.findings.filter((f) => f.list === 'ed-I')).toHaveLength(1);
+    const change: ListChange = { id: 'ed-I:178:added:2027-01-04', at: '2027-01-04', kind: 'added', entry: data.entries.find((e) => e.ref === '178' && e.list === 'ed-II') as ListEntry };
+    const shelf: CareProduct[] = [{ productId: 'p', code: null, name: 'Serum', brand: null, ingredients: 'DIMETHICONE, CYCLOPENTASILOXANE', ingredientsFrom: 'pasted', onShelf: true }];
+    expect(shelfAlerts([change], shelf, buildCareIndex({ sources: data.sources, entries: [change.entry] }, glossary))).toMatchObject([{ ingredient: 'CYCLOPENTASILOXANE' }]);
+  });
+
+  it('never softens a flat ban', () => {
+    for (const name of ['CYCLOTETRASILOXANE', 'QUATERNIUM-15', 'ERGOCALCIFEROL', 'BENZYLPARABEN', 'COAL TAR', 'BUTADIENE']) expect(seen(name)?.status, name).toBe('banned');
+    // One of its four forms only, and plants that share the number of a banned oil.
+    expect(seen('CYCLOMETHICONE')?.findings.find((f) => f.list === 'annex-II')?.status).toBe('limited');
+    expect(seen('LAURUS NOBILIS LEAF/STEM EXTRACT')?.status).toBe('unlisted');
+  });
+});
+
+it('reads hostile pages in linear time', () => {
+  const started = Date.now();
+  htmlText('<'.repeat(1_000_000));
+  parseCsv(`"${' '.repeat(19_000)}",x`.repeat(100));
+  expect(Date.now() - started).toBeLessThan(2000);
+});
+
+it('has the French of every cosmetics sentence, with the same values', () => {
+  const code = readFileSync(new URL('../../../packages/core/src/cosmetics.ts', import.meta.url), 'utf8');
+  const calls = [...code.matchAll(/\btn?\(([^;]*?)\)/g)].flatMap((m) => [...(m[1] ?? '').matchAll(/'([^']{4,})'/g)].map((s) => s[1] ?? ''));
+  expect(calls.length).toBeGreaterThan(45);
+  expect(calls.filter((text) => !(text in FR_COSMETICS))).toEqual([]);
+  const values = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort();
+  for (const [en, fr] of Object.entries(FR_COSMETICS)) {
+    expect(values(fr), en).toEqual(values(en));
+    expect(fr, en).not.toMatch(/ [:;!?%]|'/);
+  }
 });
 
 describe('reading from the internet', () => {

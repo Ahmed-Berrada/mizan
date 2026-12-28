@@ -1,10 +1,11 @@
 import type { ImageSourcePropType } from 'react-native';
 
 import { FIGURE_OF, FIGURES } from './figures.data';
+import { msg } from './i18n';
 import type { Scheme } from './theme';
 
 /** Required by the licences of the anatomical model: shown wherever its figures are explained. */
-export const FIGURE_CREDIT = 'Figures: adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan). Shared under CC BY-SA 4.0: creativecommons.org/licenses/by-sa/4.0';
+export const FIGURE_CREDIT = msg('Figures: adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan). Shared under CC BY-SA 4.0: creativecommons.org/licenses/by-sa/4.0');
 
 /** 3 = works most, 1 = helps. My own estimate. */
 export type Level = 1 | 2 | 3;

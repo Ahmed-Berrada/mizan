@@ -9,7 +9,7 @@ import { Vault } from './vault';
 const config = loadConfig();
 const foods = new FoodDb(config.foodsDb);
 const vault = new Vault({ dataDir: config.dataDir, memoryKib: config.argon2MemoryKib });
-const app = createApp({ vault, foods, allowedLogins: config.allowedLogins, releasesDir: config.releasesDir });
+const app = createApp({ vault, foods, allowedLogins: config.allowedLogins, releasesDir: config.releasesDir, webDir: config.webDir });
 
 // Fail closed: without an allowlist anyone who reaches the port could create or unlock the vault.
 if (config.allowedLogins.length === 0) {

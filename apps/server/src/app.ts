@@ -22,6 +22,7 @@ import {
   type Device,
 } from './userdb';
 import { MIN_PASSPHRASE, type UnlockResult, type Vault } from './vault';
+import { webApp } from './webapp';
 
 /** Header set by `tailscale serve` for requests from a tailnet user. */
 export const TAILSCALE_LOGIN_HEADER = 'tailscale-user-login';
@@ -33,6 +34,8 @@ export interface AppDeps {
   allowedLogins: string[];
   /** Folder with release APKs offered on /download. */
   releasesDir?: string;
+  /** Folder with the web build of the app, served at /. */
+  webDir?: string;
 }
 
 type Env = { Variables: { device: Device; identity: string } };
@@ -80,7 +83,7 @@ function withCorrections(vault: Vault, product: Product): Product {
   return { ...product, per100g: { ...product.per100g, ...values }, corrected: keys };
 }
 
-export function createApp({ vault, foods, allowedLogins, releasesDir }: AppDeps): Hono<Env> {
+export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
   const app = new Hono<Env>();
   const general = new RateLimiter(300, 60_000);
   const sensitive = new RateLimiter(10, 60_000);
@@ -239,6 +242,19 @@ export function createApp({ vault, foods, allowedLogins, releasesDir }: AppDeps)
     const events = eventsSince(vault.database, parsed.data.since, parsed.data.limit);
     return c.json({ events, next: events.at(-1)?.seq ?? parsed.data.since });
   });
+
+  // The app itself, for the phone's browser. Same identity check, separate from the API's rate
+  // limit: opening the app loads dozens of files at once.
+  if (webDir) {
+    app.use('*', async (c, next) => {
+      if (/^\/(api|download|healthz)(\/|$)/.test(c.req.path)) return next();
+      const login = (c.req.header(TAILSCALE_LOGIN_HEADER) ?? '').toLowerCase();
+      if (allowedLogins.length > 0 && !allowedLogins.includes(login)) return error(c, 403, 'forbidden');
+      await next();
+    });
+    const serveApp = webApp(webDir);
+    app.use('*', (c, next) => (/^\/(api|download|healthz)(\/|$)/.test(c.req.path) ? next() : serveApp(c, next)));
+  }
 
   app.notFound((c) => error(c, 404, 'not_found'));
   app.onError((err, c) => {

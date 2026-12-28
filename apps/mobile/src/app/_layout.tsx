@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { LockGate } from '@/components/LockGate';
 import { ConnectionProvider } from '@/lib/connection';
+import '@/lib/platform-setup';
 import { usePalette } from '@/lib/theme';
 
 export default function RootLayout() {

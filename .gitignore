@@ -56,3 +56,4 @@ pipeline/out/
 apps/mobile/dist/
 *.keystore
 *.jks
+dist-web/

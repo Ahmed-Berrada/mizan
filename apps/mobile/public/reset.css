@@ -1,0 +1,4 @@
+html, body { height: 100%; }
+body { overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; background: #f6f5f1; }
+#root { display: flex; height: 100%; flex: 1; }
+@media (prefers-color-scheme: dark) { body { background: #121412; } }

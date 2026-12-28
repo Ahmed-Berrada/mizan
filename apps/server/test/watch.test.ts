@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { shippedGlossary, shippedLists } from '../src/caredata';
-import { LIST_SOURCES, ListFormatError } from '../src/substances';
+import { LIST_SOURCES, ListFormatError, parseList } from '../src/substances';
 import { CareWatch, parseOpinions, SCCS_URL, trackedNames } from '../src/watch';
 
 const file = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url), 'utf8');
@@ -109,6 +109,46 @@ describe('weekly watch', () => {
       expect(watch.report(CREAM).alerts).toEqual([]);
       expect(watch.report([]).sources.find((s) => s.id === 'annex-V')?.readAt).toBe(readAt);
     }
+  });
+
+  it('waits for a second reading before a line is removed', async () => {
+    const w = world({ [V]: ANNEX_V });
+    const watch = w.open();
+    await watch.refresh();
+    const without = ANNEX_V.replace(`${LINE}\n`, '');
+    expect(without).not.toBe(ANNEX_V);
+    // Missing once, back the next day: nothing happened.
+    w.pages[V] = without;
+    w.wait(8);
+    await watch.refresh();
+    expect(watch.report(CREAM).alerts).toEqual([]);
+    expect(watch.index.entriesFor({ key: 'PHENOXYETHANOL', name: 'PHENOXYETHANOL', cas: [] }, false).some((e) => e.list === 'annex-V')).toBe(true);
+    w.pages[V] = ANNEX_V;
+    w.wait(1.1);
+    await watch.refresh();
+    expect(watch.report(CREAM).alerts).toEqual([]);
+    // Missing twice, with a restart in between: removed.
+    w.pages[V] = without;
+    w.wait(8);
+    await watch.refresh();
+    expect(watch.report(CREAM).alerts).toEqual([]);
+    w.wait(1.1);
+    const again = w.open();
+    await again.refresh();
+    expect(again.report(CREAM).alerts).toMatchObject([{ message: 'Removed from the EU list of allowed preservatives.' }]);
+  });
+
+  it('refuses a list that lost a few lines in a hundred', async () => {
+    // Every line left is whole: 6 of 55 are gone.
+    const rows = ANNEX_V.split('\n').filter((l) => /^(?:22|24|26|30|43|50),/.test(l));
+    const cut = rows.reduce((text, row) => text.replace(`${row}\n`, ''), ANNEX_V);
+    expect(parseList('annex-V', cut).entries.length).toBeGreaterThan(LIST_SOURCES['annex-V'].min);
+    const w = world({ [V]: cut });
+    const watch = w.open();
+    await watch.refresh();
+    expect(problem(watch, 'annex-V')).toBe('changed');
+    // Annex II, 1,740 lines long, cut to 1,520.
+    expect(LIST_SOURCES['annex-II'].min).toBeGreaterThan(1520);
   });
 
   it('never touches the network when switched off', async () => {

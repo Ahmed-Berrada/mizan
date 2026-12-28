@@ -36,6 +36,8 @@ export default function Photos() {
 
   const send = async (photo: OutgoingPhoto) => {
     setSending(true);
+    // Shown at once, sent or not.
+    setPicked((now) => ({ ...now, right: photo.id }));
     try {
       await sendPhoto(
         photo,
@@ -43,7 +45,6 @@ export default function Photos() {
         () => api.savePhoto(photo.id, photo.jpeg),
       );
       setWaiting(null);
-      setPicked((now) => ({ ...now, right: photo.id }));
       notify('Saved');
     } finally {
       setSending(false);

@@ -2,23 +2,24 @@ import {
   addDays,
   buildWorkouts,
   exerciseById,
+  missingSessions,
   nextRoutine,
   openWorkout,
   overloaded,
   plannedVolume,
   programme,
-  UPPER_LOWER,
   weeklyVolume,
   type Routine,
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
-import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Tap } from '@/components/Tap';
 import { TextAction } from '@/components/TextAction';
 import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
+import { loadAsk } from '@/lib/live';
 import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
@@ -47,6 +48,12 @@ export default function Train() {
     return { workouts, routines, next: nextRoutine(events), active: openWorkout(events, new Date()), volume, warnings };
   }, [events, today]);
 
+  // A finished session still waiting for "keep it?", for instance after the app was closed on it.
+  const [ask, setAsk] = useState(loadAsk);
+  useFocusEffect(useCallback(() => setAsk(loadAsk()), []));
+  const unanswered = ask && events.some((e) => e.type === 'workout_finish' && e.payload.workoutId === ask.workoutId) ? ask.workoutId : null;
+  const missing = missingSessions(routines);
+
   const open = (id: string, routineId?: string | null) =>
     router.push({ pathname: '/workout/[id]', params: { id, ...(routineId ? { routineId } : {}) } });
   const start = (routineId?: string) => open(randomUUID(), routineId);
@@ -55,7 +62,7 @@ export default function Train() {
   const addProgramme = async () => {
     // One millisecond apart: the order they are added in is the order they are done in.
     const now = Date.now();
-    for (const [i, session] of UPPER_LOWER.entries()) await save({ type: 'routine', payload: { routineId: randomUUID(), ...session } }, new Date(now + i));
+    for (const [i, session] of missing.entries()) await save({ type: 'routine', payload: { routineId: randomUUID(), ...session } }, new Date(now + i));
   };
 
   const lines = (r: Routine) =>
@@ -74,6 +81,7 @@ export default function Train() {
   return (
     <Screen>
       <Title>Train</Title>
+      {unanswered ? <Button label="Keep your last session?" kind="secondary" onPress={() => open(unanswered)} /> : null}
       {active ? <Button label={`Continue workout (${active.sets} ${active.sets === 1 ? 'set' : 'sets'})`} onPress={() => open(active.workoutId, active.routineId)} /> : null}
 
       {next ? (
@@ -119,6 +127,7 @@ export default function Train() {
           ))}
         <Button label="Empty workout" kind="secondary" onPress={() => start()} />
         <Button label="New routine" kind="secondary" onPress={() => editRoutine('new')} />
+        {next && missing.length > 0 ? <TextAction label="Add the upper/lower programme" onPress={addProgramme} /> : null}
       </Card>
 
       {volume.length > 0 ? (

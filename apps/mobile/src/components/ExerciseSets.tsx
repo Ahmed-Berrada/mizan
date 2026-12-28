@@ -50,10 +50,16 @@ interface Props {
   onCancelWarmup: () => void;
   /** Whether this exercise is the one to do now (in a superset, only one of the two is). */
   turn: boolean;
+  /** A past workout: no planned rows; a forgotten set is added on purpose. */
+  finished: boolean;
+  /** Back to a warm-up row, when a warm-up is unticked. */
+  onWarmup: () => void;
+  /** Back into a drop set, when its last step is unticked. headId null = its first step. */
+  onReopenDrop: (headId: string | null) => void;
 }
 
 /** The set table of one exercise: done sets, the row to tick, then the ones to come. */
-export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDraft, drop, onDrop, onLog, onEdit, onDelete, onAddSet, warmup, onCancelWarmup, turn }: Props) {
+export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDraft, drop, onDrop, onLog, onEdit, onDelete, onAddSet, warmup, onCancelWarmup, turn, finished, onWarmup, onReopenDrop }: Props) {
   const exercise = exerciseById(plan.exerciseId);
   const equipment = exercise?.equipment ?? null;
   const name = exercise?.name ?? plan.exerciseId;
@@ -65,14 +71,18 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
   const suggestion = suggestNext(past[0], { repMin: plan.repMin, repMax: plan.repMax, sets: routineSets });
   const [editing, setEditing] = useState<{ set: WorkoutSet; weight: string; reps: string; rir: string; warmup: boolean } | null>(null);
 
+  const [adding, setAdding] = useState(false);
+
   const stepsLeft = drop?.headId ? dropStepsLeft(workout, drop.headId) : 0;
-  const inDrop = stepsLeft > 0;
+  const inDrop = !finished && stepsLeft > 0;
   const lastStep = inDrop ? mine.filter((s) => s.setId === drop?.headId || s.dropOf === drop?.headId).at(-1) : undefined;
   const pending = Math.max(0, plan.sets - hard.length);
-  const armed = !warmup && !inDrop && drop !== null && drop.headId === null && pending > 0;
+  const armed = !finished && !warmup && !inDrop && drop !== null && drop.headId === null && pending > 0;
 
   // The row to tick: a lighter step of the running drop set, else the next planned set.
-  const key = `${plan.exerciseId}:${inDrop ? `${drop?.headId}:${stepsLeft}` : hard.length}`;
+  // A warm-up keeps its own typed values, so they never fill the working set after it.
+  const warmKey = `${plan.exerciseId}:warm:${hard.length}`;
+  const key = warmup ? warmKey : `${plan.exerciseId}:${inDrop ? `${drop?.headId}:${stepsLeft}` : hard.length}`;
   const draft = drafts[key] ?? {};
   const filled = lastStep
     ? { weightKg: lighterKg(lastStep.weightKg, equipment), reps: lastStep.reps }
@@ -94,6 +104,9 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
     if (!values) return;
     const dropOf = inDrop && !warmup && drop?.headId ? { dropOf: drop.headId } : {};
     await onLog({ setId: randomUUID(), exerciseId: plan.exerciseId, ...values, rir: null, warmup, ...dropOf });
+    // The typed values are used up: the same row later starts from the suggestion again.
+    if (warmup) onDraft(key, {});
+    setAdding(false);
   };
 
   const previous = (i: number) => {
@@ -109,9 +122,12 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
     if (s.setId !== mine.at(-1)?.setId || hasSteps) return open(s);
     // A double tap on the tick must not log the set and take it back.
     if (justLogged(s)) return;
-    const index = s.dropOf ? `${s.dropOf}:${dropStepsLeft(workout, s.dropOf) + 1}` : s.warmup ? hard.length : hard.length - 1;
+    const index = s.dropOf ? `${s.dropOf}:${dropStepsLeft(workout, s.dropOf) + 1}` : s.warmup ? `warm:${hard.length}` : hard.length - 1;
     onDraft(`${plan.exerciseId}:${index}`, { weight: String(s.weightKg), reps: String(s.reps) });
     await onDelete(s.setId);
+    if (s.warmup) onWarmup();
+    else if (s.dropOf) onReopenDrop(s.dropOf);
+    else if (drop?.headId === s.setId) onReopenDrop(null);
   };
 
   let count = 0;
@@ -127,8 +143,8 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
           kg={String(s.weightKg)}
           reps={String(s.reps)}
           done
-          tickLabel={`Untick set ${number}, ${name}`}
-          onTick={() => untick(s)}
+          tickLabel={finished ? `Set ${number} done, ${name}` : `Untick set ${number}, ${name}`}
+          onTick={finished ? () => open(s) : () => untick(s)}
           onOpen={() => open(s)}
           openLabel={`Edit set ${number}: ${what}${s.rir === null ? '' : ` @ RIR ${s.rir}`}`}
         />
@@ -189,12 +205,13 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
 
   // Lighter steps still to show under the row to tick.
   const stepPreview = inDrop ? dropWeights(kg ?? filled.weightKg ?? 0, equipment).slice(1, stepsLeft) : armed ? dropWeights(kg ?? 0, equipment).slice(1) : [];
-  const rows = inDrop ? 1 : warmup ? pending + 1 : pending;
+  const rows = finished ? (adding ? 1 : 0) : inDrop ? 1 : warmup ? pending + 1 : pending;
   const plates = equipment === 'barbell' && kg !== null && kg >= 20 && (rows > 0) ? platesPerSide(kg) : null;
 
   return (
     <View style={{ gap: space.xs }}>
-      {turn && suggestion && hard.length === 0 ? <Body muted style={{ fontSize: 13 }}>{suggestion.reason}</Body> : null}
+      {/* Stays after the first set: a line that vanishes would move the next tick under the finger. */}
+      {suggestion && !finished ? <Body muted style={{ fontSize: 13 }}>{suggestion.reason}</Body> : null}
       <SetHeader />
       {logged}
       {Array.from({ length: rows }, (_, i) => {
@@ -228,18 +245,22 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
           {plates.rest ? ` (+${plates.rest} kg unmatched)` : ''}
         </Body>
       ) : null}
-      <Row style={{ justifyContent: 'space-between' }}>
-        <TextAction label={`Add set, ${name}`} text="Add set" disabled={Math.max(plan.sets, hard.length) >= 10} onPress={onAddSet} />
-        {warmup ? (
-          <TextAction label={`No warm-up, ${name}`} text="No warm-up" onPress={onCancelWarmup} />
-        ) : inDrop ? (
-          <TextAction label="Stop the drop set here" text="Stop here" onPress={() => onDrop(false)} />
-        ) : armed ? (
-          <TextAction label={`Normal set, ${name}`} text="Normal set" onPress={() => onDrop(false)} />
-        ) : pending > 0 ? (
-          <TextAction label={`Drop set, ${name}`} text="Drop set" onPress={() => onDrop(true)} />
-        ) : null}
-      </Row>
+      {finished ? (
+        <TextAction label={adding ? `Cancel the forgotten set, ${name}` : `Add a forgotten set, ${name}`} text={adding ? 'Cancel' : 'Add a forgotten set'} onPress={() => setAdding(!adding)} />
+      ) : (
+        <Row style={{ justifyContent: 'space-between' }}>
+          <TextAction label={`Add set, ${name}`} text="Add set" disabled={Math.max(plan.sets, hard.length) >= 10} onPress={onAddSet} />
+          {warmup ? (
+            <TextAction label={`No warm-up, ${name}`} text="No warm-up" onPress={onCancelWarmup} />
+          ) : inDrop ? (
+            <TextAction label="Stop the drop set here" text="Stop here" onPress={() => onDrop(false)} />
+          ) : armed ? (
+            <TextAction label={`Normal set, ${name}`} text="Normal set" onPress={() => onDrop(false)} />
+          ) : pending > 0 ? (
+            <TextAction label={`Drop set, ${name}`} text="Drop set" onPress={() => onDrop(true)} />
+          ) : null}
+        </Row>
+      )}
     </View>
   );
 }

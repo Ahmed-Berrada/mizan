@@ -19,6 +19,7 @@ import {
   REST_SECONDS,
   restAfter,
   sessionExercises,
+  sessionRoutineId,
   splitSuperset,
   turnIn,
   type PlannedExercise,
@@ -39,8 +40,9 @@ import { TextAction } from '@/components/TextAction';
 import { Body, Button, Row, Screen } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { figureOf } from '@/lib/figures';
-import { loadLive, saveLive } from '@/lib/live';
+import { loadAsk, loadLive, saveAsk, saveLive } from '@/lib/live';
 import type { LiveState } from '@/lib/liveState';
+import { createCooldown } from '@/lib/lock';
 import { notify } from '@/lib/notify';
 import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
@@ -65,18 +67,21 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     return { history, workout: history.find((w) => w.workoutId === id) ?? null, routines: currentRoutines(events), derived: livePlan(events, id, routineId) };
   }, [events, id, routineId]);
   const routine = routines.find((r) => r.routineId === derived.routineId) ?? null;
+  // An old workout being looked at: no planned rows, and the running workout's state is left alone.
+  const finished = events.some((e) => e.type === 'workout_finish' && e.payload.workoutId === id);
 
   // The list as I just changed it, ahead of the reread.
   const [edited, setEdited] = useState<PlannedExercise[] | null>(null);
-  const plan = edited ?? (workout?.finished ? derived.exercises.filter((x) => workout.sets.some((s) => s.exerciseId === x.exerciseId)) : derived.exercises);
+  const plan = edited ?? (finished && workout ? derived.exercises.filter((x) => workout.sets.some((s) => s.exerciseId === x.exerciseId)) : derived.exercises);
 
   const [live, setLive] = useState<LiveState>(() => loadLive(id));
   const liveRef = useRef(live);
   const patch = useCallback((change: Partial<LiveState>) => {
+    if (finished) return;
     liveRef.current = { ...liveRef.current, ...change };
     saveLive(liveRef.current);
     setLive(liveRef.current);
-  }, []);
+  }, [finished]);
   const stopRest = useCallback(() => patch({ rest: null }), [patch]);
   const startRest = (seconds: number) => patch({ rest: restOf(seconds) });
 
@@ -84,7 +89,12 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   const [chosen, setChosen] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ replace: string | null } | null>(null);
-  const [asking, setAsking] = useState<PlannedExercise[] | null>(null);
+  /** The session still to keep or not, also after the app was closed on the question. */
+  const [question, setQuestion] = useState(() => {
+    const ask = loadAsk();
+    return ask?.workoutId === id ? ask.exercises : null;
+  });
+  const [firstTick] = useState(() => createCooldown(800));
   /** The exercise whose next set is a warm-up. */
   const [warmup, setWarmup] = useState<string | null>(null);
 
@@ -105,9 +115,9 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   };
   const change = (exerciseId: string, more: Partial<PlannedExercise>) => savePlan(plan.map((x) => (x.exerciseId === exerciseId ? { ...x, ...more } : x)));
 
-  const writeSet = async (set: SetInput) => {
+  const writeSet = async (set: SetInput, at?: Date) => {
     // `routineId` lets an unfinished workout be resumed with its whole plan.
-    await save({ type: 'workout_set', payload: { ...set, workoutId: id, ...(derived.routineId ? { routineId: derived.routineId } : {}) } });
+    await save({ type: 'workout_set', payload: { ...set, workoutId: id, ...(derived.routineId ? { routineId: derived.routineId } : {}) } }, at);
   };
   const deleteSet = async (setId: string) => {
     await save({ type: 'set_delete', payload: { setId } });
@@ -123,6 +133,13 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   };
 
   const logSet = async (x: PlannedExercise, set: SetInput) => {
+    // A second tap lands on the next row's tick: it must not log a set.
+    if (!firstTick()) return;
+    if (finished) {
+      // A forgotten set belongs to the day of the workout, not to today.
+      const last = workout?.sets.at(-1)?.at;
+      return writeSet(set, last ? new Date(Date.parse(last) + 1) : undefined);
+    }
     const drop = dropFor(x);
     await writeSet(set);
     if (set.warmup) return setWarmup(null);
@@ -164,12 +181,20 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   const finish = async () => {
     if (!workout) return;
     if (!workout.sets.some((s) => !s.warmup) && !(await confirm('Finish with no working sets?', 'Only warm-up sets are logged in this workout.', 'Finish'))) return;
-    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId } });
-    patch({ rest: null, drop: null });
     const exercises = sessionExercises(plan, workout, !routine);
-    if (workout.sets.some((s) => !s.warmup) && exercises.length > 0 && (!routine || differsFromRoutine(exercises, routine))) return setAsking(exercises);
+    const ask = workout.sets.some((s) => !s.warmup) && exercises.length > 0 && (!routine || differsFromRoutine(exercises, routine));
+    // Both before the finish is saved: closing the app then loses neither the question nor the state.
+    if (ask) saveAsk({ workoutId: id, exercises });
+    patch({ rest: null, drop: null });
+    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId } });
+    if (ask) return setQuestion(exercises);
     notify('Saved');
     leave();
+  };
+
+  const answer = () => {
+    saveAsk(null);
+    setQuestion(null);
   };
 
   const discard = async () => {
@@ -183,22 +208,27 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
 
   const keep = async (routineRef: Routine['routineId'], name: string, exercises: PlannedExercise[]) => {
     await save({ type: 'routine', payload: { routineId: routineRef, name, exercises: normalizePlan(exercises.slice(0, 20)) } });
-    // The workout now counts as this session, for what comes next.
-    await save({ type: 'workout_finish', payload: { workoutId: id, name, routineId: routineRef } });
+    // A free workout now counts as the session it replaced, for what comes next.
+    const counts = sessionRoutineId(derived.routineId, routines.some((r) => r.routineId === routineRef) ? routineRef : null);
+    if (counts !== derived.routineId) await save({ type: 'workout_finish', payload: { workoutId: id, name, routineId: counts } });
+    answer();
     notify('Saved');
     leave();
   };
 
-  if (asking) {
+  if (question && finished) {
     return (
       <KeepSession
         followed={routine}
         routines={routines}
-        exercises={asking}
-        names={asking.map((x) => nameOf(x.exerciseId)).join(', ')}
-        onAdd={(name) => keep(randomUUID(), name, asking)}
-        onReplace={(r) => keep(r.routineId, r.name, asking)}
-        onKeep={leave}
+        exercises={question}
+        names={question.map((x) => nameOf(x.exerciseId)).join(', ')}
+        onAdd={(name) => keep(randomUUID(), name, question)}
+        onReplace={(r) => keep(r.routineId, r.name, question)}
+        onKeep={() => {
+          answer();
+          leave();
+        }}
       />
     );
   }
@@ -228,7 +258,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     );
   }
 
-  const header = (x: PlannedExercise, mark: string | null) => {
+  const header = (x: PlannedExercise, mark: string | null, past: boolean) => {
     const name = nameOf(x.exerciseId);
     return (
       <Row style={{ gap: space.sm }}>
@@ -239,9 +269,11 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
             {x.sets} × {x.repMin}–{x.repMax} · rest {clock(x.restSeconds ?? REST_SECONDS)}
           </Body>
         </Tap>
-        <Tap accessibilityLabel={`Options for ${name}`} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: p.accent, fontSize: 22, fontWeight: '700' }}>⋯</Text>
-        </Tap>
+        {past ? null : (
+          <Tap accessibilityLabel={`Options for ${name}`} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: p.accent, fontSize: 22, fontWeight: '700' }}>⋯</Text>
+          </Tap>
+        )}
       </Row>
     );
   };
@@ -280,7 +312,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   const units = planUnits(plan);
 
   return (
-    <Screen footer={live.rest ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
+    <Screen footer={live.rest && !finished ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
       <Stack.Screen options={{ title: routine?.name ?? workout?.name ?? 'Workout' }} />
       {plan.length === 0 ? <Body muted>Add your first exercise.</Body> : null}
       {units.map((group) => {
@@ -288,7 +320,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         const first = members[0];
         if (!first) return null;
         const paired = members.length === 2;
-        const split = paired ? (
+        const split = paired && !finished ? (
           <Row style={{ justifyContent: 'space-between' }}>
             <Body muted>Superset: A then B</Body>
             <TextAction label={`Split superset ${nameOf(first.exerciseId)}`} text="Split" onPress={() => savePlan(splitSuperset(plan, group[0] ?? 0))} />
@@ -309,14 +341,16 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
             </View>
           );
         }
-        const figure = figureOf(active ?? first.exerciseId);
+        // The figure's place stays when the turn goes to a partner without one.
+        const figureId = [active, ...members.map((x) => x.exerciseId)].find((x) => x && figureOf(x));
+        const figure = figureId ? figureOf(figureId) : null;
         return (
           <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.accent, paddingTop: space.sm, gap: space.md }}>
-            {figure ? <Figure name={figure} label={`${nameOf(active ?? first.exerciseId)}, animated`} style={{ height: 120, alignSelf: 'center' }} /> : null}
+            {figure ? <Figure name={figure} label={`${nameOf(figureId ?? first.exerciseId)}, animated`} style={{ height: 120, alignSelf: 'center' }} /> : null}
             {split}
             {members.map((x, j) => (
               <View key={x.exerciseId} style={{ gap: space.xs }}>
-                {header(x, paired ? (j === 0 ? 'A' : 'B') : null)}
+                {header(x, paired ? (j === 0 ? 'A' : 'B') : null, finished)}
                 {menu === x.exerciseId ? options(x) : null}
                 <ExerciseSets
                   plan={x}
@@ -334,6 +368,9 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
                   warmup={warmup === x.exerciseId}
                   onCancelWarmup={() => setWarmup(null)}
                   turn={x.exerciseId === active}
+                  finished={finished}
+                  onWarmup={() => setWarmup(x.exerciseId)}
+                  onReopenDrop={(headId) => patch({ drop: { exerciseId: x.exerciseId, headId }, noDrop: live.noDrop.filter((e) => e !== x.exerciseId) })}
                 />
               </View>
             ))}
@@ -341,8 +378,8 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         );
       })}
       {plan.length >= MAX_LIVE_EXERCISES ? null : <Button label="Add exercise" kind="secondary" onPress={() => setPicking({ replace: null })} />}
-      {workout && !workout.finished ? <Button label="Finish workout" onPress={finish} /> : null}
-      {!workout?.finished && (workout || plan.length > 0) ? <TextAction label="Discard workout" danger onPress={discard} /> : null}
+      {workout && !finished ? <Button label="Finish workout" onPress={finish} /> : null}
+      {!finished && (workout || plan.length > 0) ? <TextAction label="Discard workout" danger onPress={discard} /> : null}
     </Screen>
   );
 }

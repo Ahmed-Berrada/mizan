@@ -103,6 +103,13 @@ describe('sleep', () => {
     expect(read(body).days[0]).toMatchObject({ date: '2026-12-27', sleepMinutes: 360, sleepStart: '2026-12-26T23:00:00+01:00', sleepEnd: '2026-12-27T08:30:00+01:00' });
   });
 
+  it('a nap alone is not a night, a long sleep after a night shift is', () => {
+    const nap = '2026-12-27T14:00:00+01:00;2026-12-27T14:40:00+01:00;Core;W';
+    expect(read({ sleep: nap }).days).toEqual([]);
+    expect(read({ sleep: nap, steps: '2026-12-27T10:00:00+01:00;;500;W' }).days).toMatchObject([{ steps: 500, sleepMinutes: null, sleepStart: null }]);
+    expect(read({ sleep: '2026-12-27T11:30:00+01:00;2026-12-27T18:00:00+01:00;Core;W' }).days[0]?.sleepMinutes).toBe(390);
+  });
+
   it('uses the clock of the place where I slept, and real time across a clock change', () => {
     const tokyo = { sleep: '2026-12-27T23:00:00+09:00;2026-12-28T06:00:00+09:00;Core;W' };
     expect(read(tokyo).days[0]).toMatchObject({ date: '2026-12-28', sleepMinutes: 420, sleepStart: '2026-12-27T23:00:00+09:00' });

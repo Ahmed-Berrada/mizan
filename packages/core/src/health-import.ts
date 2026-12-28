@@ -13,6 +13,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 /** Longer awake than this and it's another sleep, not a break in the night. */
 const NIGHT_GAP = 3 * HOUR;
+/** A day without a night: a sleep this long is one, after a night shift for instance. Shorter, it's a nap. */
+const DAY_SLEEP_MINUTES = 180;
 
 export interface ImportedDay {
   date: string;
@@ -252,7 +254,8 @@ function nights(samples: (Sample & { kind: SleepKind })[]): Map<string, { minute
   const out = new Map<string, { minutes: number; start: Stamp; end: Stamp }>();
   for (const [date, list] of byDay) {
     const atNight = list.filter((s) => !s.nap);
-    const kept = atNight.length > 0 ? atNight : [list.reduce((a, b) => (b.minutes > a.minutes ? b : a))];
+    const kept = atNight.length > 0 ? atNight : list.filter((s) => s.minutes >= DAY_SLEEP_MINUTES);
+    if (kept.length === 0) continue;
     const minutes = Math.min(kept.reduce((n, s) => n + s.minutes, 0), 1440);
     if (minutes > 0) out.set(date, { minutes, start: (kept[0] as (typeof kept)[0]).start, end: (kept.at(-1) as (typeof kept)[0]).end });
   }

@@ -20,10 +20,39 @@ const version = hash.digest('hex').slice(0, 12);
 // Spelled as the browser requests them: it leaves [ ] and @ as they are.
 const urls = files.map((f) => new URL(relative(out, f), 'http://x/').pathname).map((u) => (u === '/index.html' ? '/' : u));
 
+// The animated figures are many: they are stored one by one after the app has opened, and kept
+// from one version to the next (their names change when they change).
+const isFigure = (u) => u.includes('/figures/') && !/\/body-(dark|light)/.test(u);
+
 writeFileSync(
   join(out, 'sw.js'),
   `const CACHE = 'mizan-${version}';
-const FILES = ${JSON.stringify(urls)};
+const FILES = ${JSON.stringify(urls.filter((u) => !isFigure(u)))};
+const FIGURES = ${JSON.stringify(urls.filter(isFigure))};
+const FIGURE_CACHE = 'figures';
+let filling = false;
+async function fillFigures(scheme) {
+  if (filling) return;
+  filling = true;
+  try {
+    const cache = await caches.open(FIGURE_CACHE);
+    const have = (await cache.keys()).map((r) => new URL(r.url).pathname);
+    // Old ones first, to make room. Then stills and body map, then animations, my theme before the other.
+    for (const u of have) if (!FIGURES.includes(u)) await cache.delete(u);
+    const rank = (u) => (/still|\\/map-/.test(u) ? 0 : 2) + (u.includes('-' + scheme) ? 0 : 1);
+    let failed = 0;
+    for (const u of FIGURES.filter((u) => !have.includes(u)).sort((a, b) => rank(a) - rank(b))) {
+      // One file that fails must not hold back the others; five in a row means offline or full.
+      failed = await cache.add(u).then(() => 0, () => failed + 1);
+      if (failed === 5) break;
+    }
+  } finally {
+    filling = false;
+  }
+}
+self.addEventListener('message', (e) => {
+  if (e.data?.figures) e.waitUntil(fillFigures(e.data.figures));
+});
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

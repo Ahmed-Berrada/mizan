@@ -140,23 +140,23 @@ def close_pulldown(b, t):
     m, g = pulldown_(b, t, .075, IN, (.5, .2, -1), (.075, -.20, 1.27))
     for s in (1, -1): m.g.cyl((s*.075, g[1] - .06, g[2]), (s*.075, g[1] + .06, g[2]), .014); m.g.cyl((s*.075, g[1], g[2]), (0, g[1], g[2] + .06), .008)
     return m
-@move(C(40, 12, (0, -.25, .62), 2.3), {'lats': 3, 'upper-back': 3, 'biceps': 2, 'trapezius': 2})
+@move(C(40, 12, (0, -.25, .62), 2.3), {'lats': 3, 'upper-back': 3, 'biceps': 2, 'trapezius': 2, 'deltoids': 1})
 def cable_row(b, t):
     m = Move(b, lerp(12, -6, t), (0, .12, .43)); m.foot((.12, -.55, .33), (.12, -.2, 1), pitch=-1.35, out=.0); g = mix(m.S + np.array([-.10, -.575, -.13]), m.W((.07, -.185, 1.12)), t); m.reach(g, (.35, 1, -.4), IN, dir=(0, -1, 0))
     m.g.pad((0, -.10, .30), (0, .36, .30), .32); m.g.cyl((0, .2, 0), (0, .2, .3), .03); m.g.pad((0, -.71, .18), (0, -.665, .52), .46, .03)
     for s in (1, -1): m.g.cyl((s*.07, g[1], g[2] - .06), (s*.07, g[1], g[2] + .06), .014); m.g.cyl((s*.07, g[1], g[2]), (0, g[1] - .10, g[2]), .008)
     m.g.cable((0, g[1] - .10, g[2]), (0, -1.12, .62)); return m
-@move((40, 12, (0, -.02, .78), 2.35), {'lats': 3, 'upper-back': 3, 'trapezius': 2, 'biceps': 2, 'lower-back': 1})
+@move((40, 12, (0, -.02, .78), 2.35), {'lats': 3, 'upper-back': 3, 'trapezius': 2, 'biceps': 2, 'lower-back': 1, 'deltoids': 1})
 def row(b, t):
     m = Move(b, 52 - 4*t, (0, .17, .80), -.05, -.55); m.foot((.13, .04, .085), (.15, -1, 0)); m.reach(mix(m.S + np.array([.09, .01, -.612]), m.W((.27, -.165, 1.09)), t), (.45, 1, .5), BACK, dir=(0, 0, -1)); m.barbell(); return m
-@move((38, 16, (0, -.02, .72), 2.25), {'lats': 3, 'upper-back': 3, 'biceps': 2, 'trapezius': 1})
+@move((38, 16, (0, -.02, .72), 2.25), {'lats': 3, 'upper-back': 3, 'biceps': 2, 'trapezius': 1, 'deltoids': 1})
 def db_row(b, t):
     m = Move(b, 76, (0, .20, .83), 0, -.45); m.foot((.24, .24, .085), (.1, -1, 0), sides=(1,)); m.leg((-.10, -.12, -1), (.0, 1, .10), sides=(-1,), free=.9)
     m.arm(mix((.06, -.05, -1), (.22, .93, .30), t), mix((.0, -.02, -1), (.0, -.12, -1), t), IN, sides=(1,), pole=(.25, 1, .3)); m.reach((.13, -.37, .475), (.5, .7, .1), (0, 0, -1), sides=(-1,), dir=(0, -1, 0), fix=1, open=1)
     m.g.pad((-.17, -.55, .415), (-.17, .62, .415), .27)
     for y in (-.4, .45): m.g.cyl((-.17, y, 0), (-.17, y, .4), .022)
     m.dumbbells((1,)); return m
-@move((-42, 16, (0, .0, .80), 2.3), {'upper-back': 3, 'lats': 3, 'trapezius': 2, 'biceps': 2})
+@move((-42, 16, (0, .0, .80), 2.3), {'upper-back': 3, 'lats': 3, 'trapezius': 2, 'biceps': 2, 'deltoids': 1})
 def chest_row(b, t):
     m = Move(b, 48, (0, .25, .68), 0, -.35); m.foot((.19, .50, .10), (.2, -1, -.2), pitch=.35); m.arm(mix((.10, -.05, -1), (.42, .80, -.05), t), mix((.0, -.05, -1), (.05, -.10, -1), t), IN, pole=(.5, 1, .2)); m.g.bench(m.W((0, -.165, 1.50)), m.W((0, -.165, .93))); m.dumbbells(); return m
 @move(C(-52, 8, (0, -.2, 1.0), 2.6), {'lats': 3, 'upper-back': 1, 'triceps': 1})
@@ -180,9 +180,9 @@ def shrug(b, t): m = Move(b); m.arm((.13, 0, -1), (.05, -.05, -1), IN, pole=(.3,
 
 # ---------------------------------------------------------------- shoulders
 @move(C(40, 6, (0, 0, 1.12), 2.75), dict(deltoids=3, triceps=2, trapezius=1))
-def overhead_press(b, t): m = Move(b, -4 * (1 - t)); m.stand(.14); m.reach(mix(m.W((.25, -.155, 1.44)), m.S + np.array([.07, -.02, .60]), t), (.45, -.55, -.7), dir=(0, 0, 1)); m.barbell(); return m
+def overhead_press(b, t): m = Move(b, -4 * (1 - t)); m.stand(.14); m.reach(mix(m.W((.25, -.155, 1.44)), m.S + np.array([.07, -.02, .70]), t), (.45, -.55, -.7), dir=(0, 0, 1)); m.barbell(); return m
 @move(C(45, 8, (0, 0, .92), 2.4), dict(deltoids=3, triceps=2, trapezius=1))
-def db_press(b, t): m = Move(b, -6, (0, 0, .55)); m.sit(); m.reach(mix(m.S + np.array([.19, -.03, .10]), m.S + np.array([-.0, -.02, .605]), t), (1, -.25, -.6), dir=(0, 0, 1)); m.g.seat(0, (m.W((0, .15, .88)), m.W((0, .15, 1.40)))); m.dumbbells(); return m
+def db_press(b, t): m = Move(b, -6, (0, 0, .55)); m.sit(); m.reach(mix(m.S + np.array([.19, -.03, .10]), m.S + np.array([-.0, -.02, .70]), t), (1, -.25, -.6), dir=(0, 0, 1)); m.g.seat(0, (m.W((0, .15, .88)), m.W((0, .15, 1.40)))); m.dumbbells(); return m
 @move(C(62, 6, (0, 0, .98), 2.45), dict(deltoids=3, trapezius=1))
 def lateral_raise(b, t): m = Move(b, 5); a = lerp(8, 86, t); m.arm((sin(a), -.16, -cos(a)), (sin(a - 8), -.26, -cos(a - 8)), (-cos(a), 0, -sin(a)), pole=(.3, 1, -.2)); m.dumbbells(); return m
 @move(C(62, 6, (.1, 0, .98), 2.5), dict(deltoids=3, trapezius=1))
@@ -228,7 +228,7 @@ def rope_pushdown(b, t):
     m.g.cable(k, (0, -.55, 2.02)); return m
 @move(C(-14, 6, (0, .05, 1.12), 2.7), dict(triceps=3))
 def overhead_extension(b, t):
-    m = Move(b, 0, (0, 0, .862)); a = lerp(138, 8, t); m.arm((.10, -.06, 1), (-.35, sin(a), cos(a)), (0, 0, 1) if False else IN, pole=(.25, -1, .3)); g = m.A[1]['grip']; g[0] = .045
+    m = Move(b, 0, (0, 0, .862)); a = lerp(138, 8, t); m.arm((.10, -.06, 1), (-.35, sin(a), cos(a)), (0, 0, 1) if False else IN, pole=(.25, -1, .3)); g = m.A[1]['grip']; g[0] = .045; g[2] += .10 * t  # the shoulder rises with the arm
     d = np.array([0, sin(a), cos(a)]); c = np.array([0, g[1], g[2]]); m.g.cyl(c - d*.06, c + d*.10, .016); m.g.cyl(c + d*.06, c + d*.13, .075); m.g.cyl(c - d*.12, c - d*.05, .075); return m
 @move((38, 16, (0, .16, .70), 2.42), dict(triceps=3))
 def skull_crusher(b, t): m = lying(b, 'flat'); a = lerp(112, 6, t); m.arm((.0, .14, 1), (0, sin(a), cos(a)), (0, -cos(a), sin(a)), pole=(.12, -1, .2)); m.barbell(); return m
@@ -236,15 +236,15 @@ def skull_crusher(b, t): m = lying(b, 'flat'); a = lerp(112, 6, t); m.arm((.0, .
 def kickback(b, t): m = Move(b, 66, (0, .24, .80), 0, -.4); a = lerp(-12, 84, t); m.arm((.10, .95, -.20), (0, sin(a), -cos(a)), IN, pole=(0, 1, .7)); m.dumbbells(); return m
 
 # ---------------------------------------------------------------- legs
-def squat_(b, t, lo=(0, .27, .44), th0=42, th1=3, x=.17): m = Move(b, lerp(th0, th1, t), mix(lo, (0, .02, .855), t), 0, -.45 * (1 - t) * th0 / 42); m.foot((x, .04, .085), (.45, -1, .1), out=.35); return m
+def squat_(b, t, lo=(0, .27, .37), th0=42, th1=3, x=.17): m = Move(b, lerp(th0, th1, t), mix(lo, (0, .02, .855), t), 0, -.45 * (1 - t) * th0 / 42); m.foot((x, .04, .085), (.45, -1, .1), out=.35); return m
 SQ = (42, 10, (0, .03, .86), 2.65)
 @move(SQ, dict(quadriceps=3, gluteal=3, adductors=2, hamstring=1))
 def squat(b, t): m = squat_(b, t); m.reach(m.W((.31, .125, 1.40)), (.25, .35, -1), (0, -1, .2), dir=(0, .1, 1)); m.barbell(); return m
 @move(SQ, dict(quadriceps=3, gluteal=2, adductors=2))
-def front_squat(b, t): m = squat_(b, t, (0, .20, .43), 24, 0); m.reach(m.W((.235, -.115, 1.425)), (.15, -1, -.15), m.b.Rc @ np.array((0, .1, 1)), dir=m.b.Rc @ np.array((0, .8, .5)), fix=1); m.barbell(); return m
+def front_squat(b, t): m = squat_(b, t, (0, .21, .36), 24, 0); m.reach(m.W((.235, -.115, 1.425)), (.15, -1, -.15), m.b.Rc @ np.array((0, .1, 1)), dir=m.b.Rc @ np.array((0, .8, .5)), fix=1); m.barbell(); return m
 @move((48, 10, (0, .03, .80), 2.4), dict(quadriceps=3, gluteal=3, adductors=2))
 def goblet_squat(b, t):
-    m = squat_(b, t, (0, .22, .42), 28, 0, .2); g = m.W((.045, -.215, 1.23)); m.reach(g, (.35, -.2, -1), IN); u = m.b.Rc @ np.array((0, 0, 1.)); c = np.array([0, g[1], g[2]]); m.g.cyl(c - u*.06, c + u*.06, .018)
+    m = squat_(b, t, (0, .22, .36), 28, 0, .2); g = m.W((.045, -.215, 1.23)); m.reach(g, (.35, -.2, -1), IN); u = m.b.Rc @ np.array((0, 0, 1.)); c = np.array([0, g[1], g[2]]); m.g.cyl(c - u*.06, c + u*.06, .018)
     for q in (1, -1): m.g.cyl(c + u*q*.055, c + u*q*.13, .08)
     return m
 @move((28, 12, (0, -.15, .62), 2.3), dict(quadriceps=3, gluteal=3, adductors=2, hamstring=1))
@@ -312,7 +312,7 @@ def cable_crunch(b, t):
     m = Move(b, lerp(12, 30, t), (0, .12, .54), lerp(.05, 1.0, t), .3); m.leg((.08, -.08, -1), (0, 1, -.03), pole=(0, -1, 0), free=1.0); Rc = m.b.Rc; g = m.W((.10, -.15, 1.56)); m.reach(g, Rc @ np.array((.5, -.9, -.6)), IN, dir=Rc @ np.array((0, -.1, 1))); k = np.array([0, g[1] - .06, g[2] + .20])
     for s in (1, -1): m.g.cyl((s*g[0], g[1], g[2]), k, .011)
     m.g.cable(k, (0, -.42, 2.0)); return m
-@move(C(24, 6, (0, -.08, 1.28), 2.75), dict(abs=3, hip=2, obliques=1))
+@move(C(24, 6, (0, -.08, 1.28), 2.75), dict(abs=3, hip=2, quadriceps=1, obliques=1))
 def leg_raise(b, t):
     a = lerp(4, 96, t); m = Move(b, -14 * t, (0, .02, 1.045)); m.reach((.27, -.03, 2.16), (1, -.2, -.3), dir=(0, 0, 1)); m.leg((.04, -sin(a), -cos(a)), (0, -sin(a - 10), -cos(a - 10)), pole=(0, -cos(a), sin(a)), free=.5); m.g.bar(-.03, 2.16, False, .62)
     for s in (1, -1): m.g.cyl((s*.62, -.03, 0), (s*.62, -.03, 2.16), .025)

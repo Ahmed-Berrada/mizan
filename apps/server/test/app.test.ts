@@ -148,7 +148,7 @@ describe('input hardening', () => {
     const bad = { events: [{ ...scan(ID1), payload: { code: "1'; DROP TABLE events;--", source: 'camera' } }, scan(ID2)] };
     const res = await t.json('/api/events', 'POST', bad, { token });
     // The invalid event is rejected by id; the valid one is still stored.
-    expect(await res.json()).toEqual({ received: 2, added: 1, rejected: [ID1] });
+    expect(await res.json()).toMatchObject({ received: 2, added: 1, rejected: [ID1] });
     expect((await t.json('/api/events', 'POST', { events: 'nope' }, { token })).status).toBe(400);
   });
 
@@ -217,6 +217,48 @@ describe('corrections', () => {
   });
 });
 
+describe('barcode forms', () => {
+  it('finds a product from any way of writing its code', async () => {
+    const t = setup();
+    const token = await t.pair();
+    const found = async (code: string) => {
+      const res = await t.request(`/api/products/${code}`, { token });
+      return res.status === 200 ? ((await res.json()) as { product: { code: string } }).product.code : res.status;
+    };
+    expect(await found('0013000006408')).toBe('0013000006408');
+    expect(await found('013000006408')).toBe('0013000006408'); // UPC-A
+    expect(await found('00013000006408')).toBe('0013000006408'); // GTIN-14
+    expect(await found('04252614')).toBe('0042100005264'); // UPC-E
+    expect(await found('04252615')).toBe(404); // UPC-E with a wrong check digit
+    expect(await found('20000001')).toBe('20000001'); // plain EAN-8
+    // An exact match wins over any rewriting.
+    expect(await found('01234565')).toBe('01234565');
+    expect((await t.request('/api/products/013000006408/alternatives', { token })).status).toBe(200);
+  });
+});
+
+describe('search results', () => {
+  it('carry the same corrections, consensus and score as the product page', async () => {
+    const t = setup();
+    const token = await t.pair();
+    const code = '3017620422003';
+    const correction = {
+      id: '9b2f4f4e-1c1a-4c43-9d6e-2f6b1d5a7c11',
+      occurredAt: '2026-11-30T10:00:00Z',
+      type: 'correction',
+      payload: { code, note: 'label', values: { sugars: 1, carbs: 2 } },
+    };
+    await t.json('/api/events', 'POST', { events: [correction] }, { token });
+    type Hit = { product: { corrected?: string[]; consensus: { n: number } | null }; health: { score: number } };
+    const { products } = (await (await t.request('/api/search?q=nutella', { token })).json()) as { products: Hit[] };
+    const page = (await (await t.request(`/api/products/${code}`, { token })).json()) as Hit;
+    expect(products[0]?.product).toEqual(page.product);
+    expect(products[0]?.product.corrected).toEqual(['carbs', 'sugars']);
+    expect(products[0]?.product.consensus?.n).toBe(4);
+    expect(products[0]?.health.score).toBe(page.health.score);
+  });
+});
+
 describe('alternatives', () => {
   it('suggests better products from the same category, optionally per store', async () => {
     const t = setup();
@@ -236,9 +278,9 @@ describe('events sync', () => {
     const t = setup();
     const token = await t.pair();
     const first = await t.json('/api/events', 'POST', { events: [scan(ID1), scan(ID2)] }, { token });
-    expect(await first.json()).toEqual({ received: 2, added: 2, rejected: [] });
+    expect(await first.json()).toMatchObject({ received: 2, added: 2, rejected: [] });
     const again = await t.json('/api/events', 'POST', { events: [scan(ID1)] }, { token });
-    expect(await again.json()).toEqual({ received: 1, added: 0, rejected: [] });
+    expect(await again.json()).toMatchObject({ received: 1, added: 0, rejected: [] });
 
     const page = (await (await t.request('/api/events?since=0&limit=1', { token })).json()) as {
       events: { id: string }[];
@@ -249,5 +291,21 @@ describe('events sync', () => {
       events: { id: string }[];
     };
     expect(rest.events.map((e) => e.id)).toEqual([ID2]);
+  });
+  it('tells phones which database and which server version they talk to', async () => {
+    const t = setup();
+    const token = await t.pair();
+    const body = async (res: Response | Promise<Response>) =>
+      (await (await res).json()) as { dbId: string; version: string };
+    const me = await body(t.request('/api/me', { token }));
+    expect(me.dbId).toMatch(/^[0-9a-f]{32}$/);
+    expect(me.version).toMatch(/^\d+\.\d+\.\d+\+[0-9a-f]{8}$/);
+    const both = { dbId: me.dbId, version: me.version };
+    expect(await body(t.request('/api/events', { token }))).toMatchObject(both);
+    expect(await body(t.json('/api/events', 'POST', { events: [scan(ID1)] }, { token }))).toMatchObject(both);
+    const status = await body(t.request('/api/status'));
+    expect(status.version).toBe(me.version);
+    // Reachable before unlocking: it must not say anything about the encrypted database.
+    expect(status).not.toHaveProperty('dbId');
   });
 });

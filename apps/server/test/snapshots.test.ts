@@ -32,7 +32,8 @@ describe('snapshotsToKeep', () => {
     expect(names.slice(-3).every((n) => keep.has(n))).toBe(true);
     // 14 days (the newest day holds the last 3 too: 2 more), then the 5 weeks (of 8) those days don't touch.
     expect(keep.size).toBe(14 + 2 + 5);
-    expect(names.findIndex((n) => keep.has(n))).toBeLessThan(400 - 45 * 4);
+    // The oldest is the last one of the week that started 49 days before this one: day 55, 18:00.
+    expect(names.findIndex((n) => keep.has(n))).toBe(55 * 4 + 3);
   });
 
   it('a burst of restarts does not push out older days', () => {

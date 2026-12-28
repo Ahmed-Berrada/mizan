@@ -1,5 +1,6 @@
-import type { CategoryStats, Product } from '@mizan/core';
+import { isValidBarcode, type CategoryStats, type Product } from '@mizan/core';
 import Database from 'better-sqlite3-multiple-ciphers';
+import { statSync } from 'node:fs';
 
 export type { Product };
 
@@ -105,12 +106,39 @@ export function toFtsQuery(text: string): string | null {
   return terms.map((t) => `"${t}"*`).join(' ');
 }
 
+/** The UPC-A code a UPC-E one stands for (number system 0 or 1), or null if it isn't UPC-E. */
+function expandUpcE(code: string): string | null {
+  const m = /^([01])(\d\d)(\d)(\d)(\d)(\d)(\d)$/.exec(code);
+  if (!m) return null;
+  const [, system, ab, c, d, e, last, check] = m as unknown as string[];
+  let body: string;
+  if (Number(last) <= 2) body = `${ab}${last}0000${c}${d}${e}`;
+  else if (last === '3') body = `${ab}${c}00000${d}${e}`;
+  else if (last === '4') body = `${ab}${c}${d}00000${e}`;
+  else body = `${ab}${c}${d}${e}0000${last}`;
+  const upcA = `${system}${body}${check}`;
+  return isValidBarcode(upcA) ? upcA : null;
+}
+
+/**
+ * Ways the same barcode may be stored, exact form first. Scanners give UPC-A on 12 digits and
+ * GTIN-14 with a leading 0, while the food pack pads to 13; UPC-E is a shortened UPC-A.
+ */
+export function codeVariants(code: string): string[] {
+  const variants = [code];
+  if (code.length === 14 && code.startsWith('0')) variants.push(code.slice(1));
+  const upcA = code.length === 12 ? code : expandUpcE(code);
+  if (upcA) variants.push(upcA, `0${upcA}`);
+  return [...new Set(variants)];
+}
+
 export interface FoodMeta {
   productCount: number;
   builtAt: string | null;
 }
 
-export class FoodDb {
+/** One opened food pack file. */
+class FoodPack {
   private readonly db: Database.Database;
   private readonly byCode: Database.Statement<[string], ProductRow>;
   private readonly searchStmt: Database.Statement<[string, number], ProductRow>;
@@ -132,11 +160,14 @@ export class FoodDb {
     // bm25 relevance, boosted by popularity (log-damped); entries without brand, energy or
     // Nutri-Score sink, since they're usually incomplete or junk.
     this.searchStmt = this.db.prepare(`
-      SELECT p.* FROM products_fts f JOIN products p ON p.rowid = f.rowid
-      WHERE products_fts MATCH ?
-      ORDER BY bm25(products_fts, 2.0, 1.0) - ln(1 + p.popularity) * 0.5
-        + (p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_grade IS NULL) * 2
-      LIMIT ?`);
+      WITH hits AS (
+        SELECT p.rowid AS id, bm25(products_fts, 2.0, 1.0) - ln(1 + p.popularity) * 0.5
+          + (p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_grade IS NULL) * 2 AS rank
+        FROM products_fts f JOIN products p ON p.rowid = f.rowid
+        WHERE products_fts MATCH ?
+        ORDER BY rank LIMIT ?)
+      ${withConsensus} JOIN hits h ON h.id = p.rowid
+      ORDER BY h.rank`);
     // Same comparison category, scored products only, best Nutri-Score first. The store filter
     // matches whole words in the space-separated stores column ('' = any store).
     this.candidatesStmt = this.db.prepare(`
@@ -153,8 +184,11 @@ export class FoodDb {
   }
 
   product(code: string): Product | null {
-    const row = this.byCode.get(code);
-    return row ? toProduct(row) : null;
+    for (const variant of codeVariants(code)) {
+      const row = this.byCode.get(variant);
+      if (row) return toProduct(row);
+    }
+    return null;
   }
 
   search(text: string, limit: number): Product[] {
@@ -210,5 +244,81 @@ export class FoodDb {
 
   close(): void {
     this.db.close();
+  }
+}
+
+const CHECK_EVERY_MS = 5_000;
+
+/**
+ * The food pack in use. When pipeline/ puts a new file in place, it is opened next to the current
+ * one and swapped in; a missing or broken file changes nothing. The vault isn't involved.
+ */
+export class FoodDb {
+  private pack: FoodPack;
+  private seen: string | null;
+  private checkedAt: number;
+
+  constructor(
+    private readonly path: string,
+    private readonly now: () => number = Date.now,
+  ) {
+    this.seen = this.fileId();
+    this.checkedAt = now();
+    this.pack = new FoodPack(path);
+  }
+
+  /** Changes when the file is replaced; null when it's missing. */
+  private fileId(): string | null {
+    const st = statSync(this.path, { throwIfNoEntry: false });
+    return st ? `${st.ino}:${st.size}:${st.mtimeMs}` : null;
+  }
+
+  reloadIfChanged(): void {
+    this.checkedAt = this.now();
+    let next: FoodPack | null = null;
+    try {
+      const id = this.fileId();
+      if (id === null || id === this.seen) return;
+      this.seen = id;
+      next = new FoodPack(this.path);
+      const { productCount } = next.meta();
+      if (productCount === 0) throw new Error('no products in it');
+      const old = this.pack;
+      this.pack = next;
+      old.close();
+      console.info(`food pack reloaded: ${productCount} products`);
+    } catch (error) {
+      if (next !== this.pack) next?.close();
+      console.error('food pack: the new file is unusable, keeping the current one', error);
+    }
+  }
+
+  private get current(): FoodPack {
+    if (this.now() - this.checkedAt >= CHECK_EVERY_MS) this.reloadIfChanged();
+    return this.pack;
+  }
+
+  candidates(category: string, store: string | undefined, limit: number): Product[] {
+    return this.current.candidates(category, store, limit);
+  }
+
+  product(code: string): Product | null {
+    return this.current.product(code);
+  }
+
+  search(text: string, limit: number): Product[] {
+    return this.current.search(text, limit);
+  }
+
+  categoryStats(category: string | null): CategoryStats {
+    return this.current.categoryStats(category);
+  }
+
+  meta(): FoodMeta {
+    return this.current.meta();
+  }
+
+  close(): void {
+    this.pack.close();
   }
 }

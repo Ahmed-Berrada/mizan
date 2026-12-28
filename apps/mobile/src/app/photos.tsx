@@ -63,9 +63,12 @@ export default function Photos() {
     if (!(await confirm('Delete this photo?', 'It is erased from the server and from the backups the server keeps.', 'Delete'))) return;
     // The event does the same on the server at the next sync, so a deletion works offline too.
     await save({ type: 'body_photo_delete', payload: { photoId: photo.photoId } });
-    await api.deletePhoto(photo.photoId).catch((error: unknown) => {
+    try {
+      const { unreadableSnapshots } = await api.deletePhoto(photo.photoId);
+      if (unreadableSnapshots > 0) notify('Deleted, but a damaged backup on the server could not be checked.', 'error');
+    } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 404) notify('Deleted here. The server erases it at the next sync.', 'info');
-    });
+    }
   };
 
   const at = (id: string | null, fallback: number) => {

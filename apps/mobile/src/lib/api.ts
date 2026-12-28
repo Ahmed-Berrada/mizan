@@ -144,7 +144,7 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
     photo: (id: string) => request<Blob>(`/api/photos/${id}`, { cache: 'no-store' }, 60_000, (res) => res.blob()),
     savePhoto: (id: string, jpeg: Blob) =>
       request<{ ok: true }>(`/api/photos/${id}`, { method: 'PUT', body: jpeg, headers: { 'content-type': 'image/jpeg' } }, 60_000),
-    deletePhoto: (id: string) => request<{ ok: true }>(`/api/photos/${id}`, { method: 'DELETE' }),
+    deletePhoto: (id: string) => request<{ ok: true; unreadableSnapshots: number }>(`/api/photos/${id}`, { method: 'DELETE' }, 60_000),
   };
 }
 

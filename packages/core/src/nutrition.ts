@@ -164,3 +164,33 @@ export function addDays(date: string, n: number): string {
   d.setDate(d.getDate() + n);
   return localDate(d);
 }
+
+export interface PastMeal {
+  date: string;
+  entries: Entry[];
+  kcal: number;
+}
+
+/** What I ate at this meal the last day it was logged before `before`, or null. */
+export function lastMeal(days: Map<string, Day>, meal: Meal, before: string): PastMeal | null {
+  let found: Day | null = null;
+  for (const day of days.values()) {
+    if (day.date < before && (!found || day.date > found.date) && day.entries.some((e) => e.meal === meal)) found = day;
+  }
+  if (!found) return null;
+  const entries = found.entries.filter((e) => e.meal === meal);
+  return { date: found.date, entries, kcal: sumTotals(entries.map(entryTotals)).kcal };
+}
+
+/**
+ * New journal entries repeating some existing ones on another day, in the same meal unless one is
+ * given. Each has its own entryId, so editing or deleting a copy never touches the original; the
+ * nutrient snapshot is carried over as it was logged.
+ */
+export function copyEntries(
+  entries: Pick<Entry, 'meal' | 'grams' | 'food'>[],
+  to: { date: string; meal?: Meal },
+  newId: () => string,
+): { entryId: string; date: string; meal: Meal; grams: number; food: LoggedFood }[] {
+  return entries.map((e) => ({ entryId: newId(), date: to.date, meal: to.meal ?? e.meal, grams: e.grams, food: { ...e.food, per100g: { ...e.food.per100g } } }));
+}

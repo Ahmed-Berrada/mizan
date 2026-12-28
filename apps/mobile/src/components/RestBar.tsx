@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Tap } from './Tap';
 import { space, usePalette } from '@/lib/theme';
@@ -18,6 +19,8 @@ interface Props {
 /** The rest countdown, pinned under the screen. Based on the end time, not on ticks. */
 export function RestBar({ endsAt, seconds, onShift, onDone }: Props) {
   const p = usePalette();
+  // Clear of the home indicator.
+  const { bottom } = useSafeAreaInsets();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
@@ -42,7 +45,7 @@ export function RestBar({ endsAt, seconds, onShift, onDone }: Props) {
     </Tap>
   );
   return (
-    <View style={{ backgroundColor: p.card }}>
+    <View style={{ backgroundColor: p.card, paddingBottom: bottom }}>
       <View style={{ height: 2, backgroundColor: p.accent, width: `${Math.min(100, (left / Math.max(seconds, 1)) * 100)}%` }} />
       <View style={styles.bar}>
         <Text accessibilityRole="timer" numberOfLines={1} style={[styles.time, { color: p.text }]}>Rest {clock(left)}</Text>

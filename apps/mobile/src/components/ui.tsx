@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Notices } from './Notices';
 import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
+import { msg, t } from '@/lib/i18n';
 
 export function Screen({ children, scroll = true, footer }: { children: ReactNode; scroll?: boolean; footer?: ReactNode }) {
   const p = usePalette();
@@ -124,7 +125,7 @@ export function ScoreBadge({ score, label, size = 44 }: { score: number | null; 
   const color = label ? LABEL_COLOR[label] : p.border;
   return (
     <View
-      accessibilityLabel={score === null ? 'No score' : `Score ${score} out of 100, ${label}`}
+      accessibilityLabel={score === null ? t('No score') : t('Score {score} out of 100, {label}', { score, label: label ? t(label) : '' })}
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}
     >
       <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.38 }}>{score ?? '–'}</Text>
@@ -136,15 +137,15 @@ export function LabelText({ label }: { label: ScoreLabel | null }) {
   const p = usePalette();
   return (
     <Text style={{ color: label ? LABEL_COLOR[label] : p.muted, fontWeight: '600' }}>
-      {label ? LABEL_TEXT[label] : 'Not enough data'}
+      {t(label ? LABEL_TEXT[label] : 'Not enough data')}
     </Text>
   );
 }
 
 const CONFIDENCE_TEXT: Record<Confidence, string> = {
-  high: 'Reliable data',
-  medium: 'Some data doubts',
-  low: 'Unreliable data',
+  high: msg('Reliable data'),
+  medium: msg('Some data doubts'),
+  low: msg('Unreliable data'),
 };
 
 export function ConfidencePill({ confidence }: { confidence: Confidence }) {
@@ -152,7 +153,7 @@ export function ConfidencePill({ confidence }: { confidence: Confidence }) {
   const color = confidence === 'high' ? p.muted : confidence === 'medium' ? p.text : p.danger;
   return (
     <View style={[styles.pill, { borderColor: color }]}>
-      <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{CONFIDENCE_TEXT[confidence]}</Text>
+      <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{t(CONFIDENCE_TEXT[confidence])}</Text>
     </View>
   );
 }

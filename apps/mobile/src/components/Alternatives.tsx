@@ -9,6 +9,7 @@ import { useApi } from '@/lib/connection';
 import { notify } from '@/lib/notify';
 import { useRecord } from '@/lib/useEvents';
 import { space } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 const STORES = ['lidl', 'aldi', 'carrefour', 'auchan', 'leclerc', 'systeme-u', 'intermarche', 'monoprix', 'casino', 'picard'];
 const STORE_NAME: Record<string, string> = { 'systeme-u': 'U', intermarche: 'Intermarché' };
@@ -27,22 +28,22 @@ export function Alternatives({ code, stores }: { code: string; stores: string[] 
   const chips = [...new Set([...stores.filter((s) => STORES.includes(s)), ...STORES])];
 
   return (
-    <Section title="Better alternatives">
+    <Section title={t('Better alternatives')}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
         {[undefined, ...chips].map((s) => (
-          <Chip key={s ?? 'all'} label={s ? storeName(s) : 'Anywhere'} selected={s === store} onPress={() => setStore(s)} />
+          <Chip key={s ?? 'all'} label={s ? storeName(s) : t('Anywhere')} selected={s === store} onPress={() => setStore(s)} />
         ))}
       </ScrollView>
       <Card>
-        {isLoading ? <Body muted>Looking…</Body> : null}
+        {isLoading ? <Body muted>{t('Looking…')}</Body> : null}
         {error ? (
           <>
-            <Body muted>Alternatives need the server.</Body>
-            <Button label="Retry" kind="secondary" onPress={() => refetch()} />
+            <Body muted>{t('Alternatives need the server.')}</Body>
+            <Button label={t('Retry')} kind="secondary" onPress={() => refetch()} />
           </>
         ) : null}
         {data && data.alternatives.length === 0 ? (
-          <Body muted>Nothing clearly better{store ? ` at ${storeName(store)}` : ''} with reliable data.</Body>
+          <Body muted>{store ? t('Nothing clearly better at {store} with reliable data.', { store: storeName(store) }) : t('Nothing clearly better with reliable data.')}</Body>
         ) : null}
         {data?.alternatives.map((a) => (
           <ProductRow
@@ -52,7 +53,7 @@ export function Alternatives({ code, stores }: { code: string; stores: string[] 
             detail={a.reasons.slice(1, 4).join(', ')}
             onOpen={() =>
               void save({ type: 'alternative_opened', payload: { from: code, to: a.product.code, store: store ?? null } }).catch(() =>
-                notify('Couldn’t save this choice.', 'error'),
+                notify(t('Couldn’t save this choice.'), 'error'),
               )
             }
           />

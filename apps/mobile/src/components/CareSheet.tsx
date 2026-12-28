@@ -8,19 +8,20 @@ import { Body, Row } from './ui';
 import { useTween } from '@/lib/motion';
 import { openSource } from '@/lib/source';
 import { space, usePalette } from '@/lib/theme';
+import { locale, msg, t } from '@/lib/i18n';
 
 const STATUS_TEXT: Record<CareStatus, string> = {
-  banned: 'Banned',
-  disruptor: 'Endocrine disruptor',
-  evaluation: 'Under evaluation',
-  limited: 'Limited by law',
-  unlisted: 'Not listed',
-  unknown: 'Not recognised',
+  banned: msg('Banned'),
+  disruptor: msg('Endocrine disruptor'),
+  evaluation: msg('Under evaluation'),
+  limited: msg('Limited by law'),
+  unlisted: msg('Not listed'),
+  unknown: msg('Not recognised'),
 };
 
 const isAlarm = (s: CareStatus | null) => s === 'banned' || s === 'disruptor';
 
-const date = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const date = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** A line that opens on demand: what is behind it is useful, not essential. */
 export function Fold({ title, open: startOpen = false, children }: { title: string; open?: boolean; children: ReactNode }) {
@@ -31,7 +32,7 @@ export function Fold({ title, open: startOpen = false, children }: { title: stri
       <Tap onPress={() => setOpen(!open)} aria-expanded={open} style={{ minHeight: 48, justifyContent: 'center' }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Body style={{ fontWeight: '600', flexShrink: 1 }}>{title}</Body>
-          <Body style={{ color: p.accent }}>{open ? 'Hide' : 'Show'}</Body>
+          <Body style={{ color: p.accent }}>{open ? t('Hide') : t('Show')}</Body>
         </Row>
       </Tap>
       {open ? <View style={{ gap: space.md, paddingBottom: space.md }}>{children}</View> : null}
@@ -40,12 +41,12 @@ export function Fold({ title, open: startOpen = false, children }: { title: stri
 }
 
 /** Where a statement comes from, and how fresh it is. */
-export function Source({ url, on, label = 'Source' }: { url: string; on: string | null; label?: string }) {
+export function Source({ url, on, label }: { url: string; on: string | null; label?: string }) {
   const p = usePalette();
   return (
     <Tap accessibilityRole="link" onPress={() => openSource(url)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
       <Text style={{ color: p.accent, fontSize: 14 }}>
-        {label}
+        {label ?? t('Source')}
         {on ? <Text style={{ color: p.muted }}> · {on}</Text> : null}
       </Text>
     </Tap>
@@ -58,9 +59,9 @@ function Ingredient({ item }: { item: SheetIngredient }) {
     <View>
       <Row style={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: space.xs }}>
         <Body style={{ fontWeight: '600', flexShrink: 1 }}>{item.name ?? item.label}</Body>
-        <Text style={{ color: isAlarm(item.status) ? p.danger : p.muted, fontSize: 13, fontWeight: '600' }}>{STATUS_TEXT[item.status]}</Text>
+        <Text style={{ color: isAlarm(item.status) ? p.danger : p.muted, fontSize: 13, fontWeight: '600' }}>{t(STATUS_TEXT[item.status])}</Text>
       </Row>
-      {item.mayContain ? <Body muted>Only in some shades or batches.</Body> : null}
+      {item.mayContain ? <Body muted>{t('Only in some shades or batches.')}</Body> : null}
       {item.findings.map((f) => (
         <View key={`${f.list}-${f.ref}`}>
           <Body muted>{f.reason}</Body>
@@ -96,14 +97,14 @@ export function CareSheet({ sheet }: { sheet: Sheet }) {
       {sheet.ingredients.length > 0 ? (
         <View>
           {limited.length > 0 ? (
-            <Fold title={`Limited by law (${limited.length})`} open={serious.length === 0 && limited.length <= 3}>
+            <Fold title={t('Limited by law ({n})', { n: limited.length })} open={serious.length === 0 && limited.length <= 3}>
               {limited.map((i) => (
                 <Ingredient key={i.label} item={i} />
               ))}
             </Fold>
           ) : null}
           {allergens.length > 0 ? (
-            <Fold title={`Fragrance allergens (${allergens.length})`} open={serious.length === 0 && limited.length <= 3}>
+            <Fold title={t('Fragrance allergens ({n})', { n: allergens.length })} open={serious.length === 0 && limited.length <= 3}>
               <View>
                 <Body>{allergens.map((i) => i.name ?? i.label).join(', ')}</Body>
                 <Body muted>{allergy?.reason}</Body>
@@ -112,12 +113,12 @@ export function CareSheet({ sheet }: { sheet: Sheet }) {
             </Fold>
           ) : null}
           {unknown.length > 0 ? (
-            <Fold title={`Not recognised (${unknown.length})`}>
+            <Fold title={t('Not recognised ({n})', { n: unknown.length })}>
               <Body>{unknown.map((i) => i.label).join(', ')}</Body>
-              <Body muted>Often a typing mistake in the list. We can’t say anything about them.</Body>
+              <Body muted>{t('Often a typing mistake in the list. We can’t say anything about them.')}</Body>
             </Fold>
           ) : null}
-          <Fold title={`All ingredients (${sheet.ingredients.length})`}>
+          <Fold title={t('All ingredients ({n})', { n: sheet.ingredients.length })}>
             <Body>{sheet.ingredients.map((i) => i.name ?? i.label).join(', ')}</Body>
           </Fold>
         </View>
@@ -129,7 +130,7 @@ export function CareSheet({ sheet }: { sheet: Sheet }) {
 /** One cosmetic in a list. */
 export function CareRow({ id, name, brand, detail, sheet }: { id: string; name: string; brand: string | null; detail?: string; sheet?: Sheet | null }) {
   const p = usePalette();
-  const status = sheet ? (sheet.verdict ? STATUS_TEXT[sheet.verdict] : 'No verdict') : null;
+  const status = sheet ? t(sheet.verdict ? STATUS_TEXT[sheet.verdict] : 'No verdict') : null;
   return (
     <Tap
       onPress={() => router.push({ pathname: '/care/[id]', params: { id } })}
@@ -138,7 +139,7 @@ export function CareRow({ id, name, brand, detail, sheet }: { id: string; name: 
       <Body numberOfLines={1}>{name}</Body>
       <Row style={{ justifyContent: 'space-between' }}>
         <Body muted numberOfLines={1} style={{ flexShrink: 1 }}>
-          {[brand, detail].filter(Boolean).join(' · ') || 'Cosmetic'}
+          {[brand, detail].filter(Boolean).join(' · ') || t('Cosmetic')}
         </Body>
         {status ? <Body style={{ color: isAlarm(sheet?.verdict ?? null) ? p.danger : p.muted }}>{status}</Body> : null}
       </Row>

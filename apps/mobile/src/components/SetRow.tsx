@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Tap } from './Tap';
 import { radius, space, usePalette } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 const Cell = ({ children, style }: { children: ReactNode; style: object }) => <View style={[styles.cell, style]}>{children}</View>;
 
@@ -15,10 +16,10 @@ export function SetHeader() {
   );
   return (
     <View style={styles.row}>
-      {head('Set', styles.number)}
-      {head('Previous', styles.previous)}
+      {head(t('Set'), styles.number)}
+      {head(t('Previous'), styles.previous)}
       {head('kg', styles.kg)}
-      {head('Reps', styles.reps)}
+      {head(t('Reps'), styles.reps)}
       <View style={styles.tickCell} />
     </View>
   );
@@ -61,7 +62,7 @@ export function SetRow({ number, previous, kg, reps, edit, done, quiet, tickLabe
   const values = (
     <>
       <Cell style={styles.kg}>{edit ? input('kg', kg, edit.onKg, edit.kgError, 'decimal-pad') : text(kg, !done)}</Cell>
-      <Cell style={styles.reps}>{edit ? input('reps', reps, edit.onReps, edit.repsError, 'number-pad') : text(reps, !done)}</Cell>
+      <Cell style={styles.reps}>{edit ? input(t('reps'), reps, edit.onReps, edit.repsError, 'number-pad') : text(reps, !done)}</Cell>
     </>
   );
   return (

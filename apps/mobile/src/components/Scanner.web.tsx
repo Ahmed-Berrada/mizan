@@ -4,6 +4,7 @@ import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm';
 
 import { Tap } from './Tap';
+import { msg, t } from '@/lib/i18n';
 
 import type { ScannerProps } from './Scanner';
 
@@ -21,10 +22,10 @@ type Extras = MediaTrackCapabilities & { torch?: boolean; zoom?: { min: number; 
 
 function cameraProblem(error: unknown): string {
   const name = error instanceof Error ? error.name : '';
-  if (name === 'NotAllowedError') return 'The camera is blocked. Allow it for this site in the settings, then open Milon again.';
-  if (name === 'NotFoundError') return 'No camera found on this device.';
-  if (name === 'NotReadableError') return 'The camera is used by another app. Close it, then try again.';
-  return 'The camera didn’t start.';
+  if (name === 'NotAllowedError') return msg('The camera is blocked. Allow it for this site in the settings, then open Milon again.');
+  if (name === 'NotFoundError') return msg('No camera found on this device.');
+  if (name === 'NotReadableError') return msg('The camera is used by another app. Close it, then try again.');
+  return msg('The camera didn’t start.');
 }
 
 /**
@@ -84,7 +85,7 @@ export function Scanner({ onCode }: ScannerProps) {
         seen = code ?? seen;
       } catch (error) {
         console.error('barcode reader', error);
-        if (!stopped) setProblem('The barcode reader didn’t start. Reload the app, or type the code.');
+        if (!stopped) setProblem(msg('The barcode reader didn’t start. Reload the app, or type the code.'));
         return;
       }
       if (!stopped) timer = setTimeout(() => void loop(), EVERY_MS);
@@ -140,24 +141,24 @@ export function Scanner({ onCode }: ScannerProps) {
       <View style={styles.top}>
         {problem ? (
           <>
-            <Text style={styles.text}>{problem}</Text>
+            <Text style={styles.text}>{t(problem)}</Text>
             <Tap
-              accessibilityLabel="Try the camera again"
+              accessibilityLabel={t('Try the camera again')}
               onPress={() => {
                 setProblem(null);
                 setAttempt((n) => n + 1);
               }}
               style={styles.pill}
             >
-              <Text style={styles.text}>Try again</Text>
+              <Text style={styles.text}>{t('Try again')}</Text>
             </Tap>
           </>
         ) : slow ? (
-          <Text style={styles.text}>Hold the pack about 20 cm away, bars across the frame, in good light.</Text>
+          <Text style={styles.text}>{t('Hold the pack about 20 cm away, bars across the frame, in good light.')}</Text>
         ) : null}
         {torch !== null ? (
-          <Tap accessibilityLabel={torch ? 'Turn the light off' : 'Turn the light on'} onPress={switchTorch} style={styles.pill}>
-            <Text style={styles.text}>{torch ? 'Light off' : 'Light on'}</Text>
+          <Tap accessibilityLabel={torch ? t('Turn the light off') : t('Turn the light on')} onPress={switchTorch} style={styles.pill}>
+            <Text style={styles.text}>{torch ? t('Light off') : t('Light on')}</Text>
           </Tap>
         ) : null}
       </View>

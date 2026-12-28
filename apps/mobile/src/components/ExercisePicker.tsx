@@ -7,6 +7,7 @@ import { Tap } from './Tap';
 import { Body, Button, Card, Field } from './ui';
 import { FIGURES, figureOf } from '@/lib/figures';
 import { space, useScheme } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 /** The movement in small; an empty space keeps the names aligned when there is none. */
 function Thumb({ id }: { id: string }) {
@@ -23,20 +24,20 @@ export function ExercisePicker({ onPick, onCancel }: { onPick: (e: Exercise) => 
   const results = useMemo(() => searchExercises(q, 25), [q]);
   return (
     <Card>
-      <Field label="Find an exercise" value={q} onChangeText={setQ} placeholder="squat, bench dumbbell, lats…" autoFocus />
-      {results.length === 0 ? <Body muted>No exercise found.</Body> : null}
+      <Field label={t('Find an exercise')} value={q} onChangeText={setQ} placeholder={t('squat, bench dumbbell, lats…')} autoFocus />
+      {results.length === 0 ? <Body muted>{t('No exercise found.')}</Body> : null}
       {results.map((e) => (
         <Tap key={e.id} onPress={() => onPick(e)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 6 }}>
           <Thumb id={e.id} />
           <View style={{ flex: 1 }}>
             <Body>{e.name}</Body>
             <Body muted>
-              {e.equipment} · {e.primary.join(', ')}
+              {t(e.equipment)} · {e.primary.map((m) => t(m)).join(', ')}
             </Body>
           </View>
         </Tap>
       ))}
-      <Button label="Cancel" kind="secondary" onPress={onCancel} />
+      <Button label={t('Cancel')} kind="secondary" onPress={onCancel} />
     </Card>
   );
 }

@@ -24,6 +24,7 @@ import { confirm } from '@/lib/confirm';
 import { LIMITS } from '@/lib/limits';
 import { checkNumber } from '@/lib/number';
 import { space } from '@/lib/theme';
+import { num, t } from '@/lib/i18n';
 
 export type SetInput = Omit<WorkoutSet, 'at' | 'workoutId' | 'routineId'>;
 export type Draft = { weight?: string; reps?: string };
@@ -111,7 +112,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
 
   const previous = (i: number) => {
     const s = past[0]?.sets[i];
-    return s ? `${s.weightKg}×${s.reps}` : '–';
+    return s ? `${num(s.weightKg)}×${s.reps}` : '–';
   };
   const open = (s: WorkoutSet) =>
     setEditing(editing?.set.setId === s.setId ? null : { set: s, weight: String(s.weightKg), reps: String(s.reps), rir: s.rir === null ? '' : String(s.rir), warmup: s.warmup });
@@ -133,20 +134,20 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
   let count = 0;
   const logged = mine.map((s) => {
     const index = s.warmup || s.dropOf ? null : count++;
-    const number = s.warmup ? 'W' : s.dropOf ? '↓' : String(count);
-    const what = `${s.weightKg} kg × ${s.reps}`;
+    const number = s.warmup ? t('W') : s.dropOf ? '↓' : String(count);
+    const what = `${num(s.weightKg)} kg × ${s.reps}`;
     return (
       <View key={s.setId}>
         <SetRow
           number={number}
           previous={index === null ? '' : previous(index)}
-          kg={String(s.weightKg)}
+          kg={num(s.weightKg)}
           reps={String(s.reps)}
           done
-          tickLabel={finished ? `Set ${number} done, ${name}` : `Untick set ${number}, ${name}`}
+          tickLabel={finished ? t('Set {n} done, {name}', { n: number, name }) : t('Untick set {n}, {name}', { n: number, name })}
           onTick={finished ? () => open(s) : () => untick(s)}
           onOpen={() => open(s)}
-          openLabel={`Edit set ${number}: ${what}${s.rir === null ? '' : ` @ RIR ${s.rir}`}`}
+          openLabel={t('Edit set {n}: {set}', { n: number, set: s.rir === null ? what : `${what} @ RIR ${s.rir}` })}
         />
         {editing?.set.setId === s.setId ? editor(editing) : null}
       </View>
@@ -162,23 +163,23 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
       <View style={{ gap: space.sm, paddingVertical: space.sm }}>
         <Row style={{ gap: space.sm, alignItems: 'flex-start' }}>
           <View style={{ flex: 1.2 }}>
-            <NumberField label="Weight kg" rules={kgRules} value={e.weight} onChangeText={(v) => setEditing({ ...e, weight: v })} />
+            <NumberField label={t('Weight kg')} rules={kgRules} value={e.weight} onChangeText={(v) => setEditing({ ...e, weight: v })} />
           </View>
           <View style={{ flex: 1 }}>
-            <NumberField label="Reps done" rules={LIMITS.setReps} value={e.reps} onChangeText={(v) => setEditing({ ...e, reps: v })} />
+            <NumberField label={t('Reps done')} rules={LIMITS.setReps} value={e.reps} onChangeText={(v) => setEditing({ ...e, reps: v })} />
           </View>
           <View style={{ flex: 1 }}>
             <NumberField label="RIR" rules={LIMITS.setRir} value={e.rir} onChangeText={(v) => setEditing({ ...e, rir: v })} />
           </View>
         </Row>
-        <Body muted>RIR: reps you still had in you. Optional.</Body>
+        <Body muted>{t('RIR: reps you still had in you. Optional.')}</Body>
         {e.set.dropOf || mine.some((x) => x.dropOf === e.set.setId) ? null : (
           <Row>
-            <Chip label="Warm-up" selected={e.warmup} onPress={() => setEditing({ ...e, warmup: !e.warmup })} />
+            <Chip label={t('Warm-up')} selected={e.warmup} onPress={() => setEditing({ ...e, warmup: !e.warmup })} />
           </Row>
         )}
         <Button
-          label="Save set"
+          label={t('Save set')}
           disabled={newKg === null || newReps === null || rir.error !== null}
           onPress={async () => {
             if (newKg === null || newReps === null) return;
@@ -189,15 +190,15 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
         />
         <Row style={{ justifyContent: 'space-between' }}>
           <TextAction
-            label="Delete set"
+            label={t('Delete set')}
             danger
             onPress={async () => {
-              if (!(await confirm('Delete set?', `${name}, ${e.set.weightKg} kg × ${e.set.reps} will be removed.`, 'Delete'))) return;
+              if (!(await confirm(t('Delete set?'), t('{name}, {kg} kg × {reps} will be removed.', { name, kg: num(e.set.weightKg), reps: e.set.reps }), t('Delete')))) return;
               await onDelete(e.set.setId);
               setEditing(null);
             }}
           />
-          <TextAction label="Cancel" onPress={() => setEditing(null)} />
+          <TextAction label={t('Cancel')} onPress={() => setEditing(null)} />
         </Row>
       </View>
     );
@@ -217,23 +218,23 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
       {Array.from({ length: rows }, (_, i) => {
         const index = hard.length + i - (warmup && i > 0 ? 1 : 0);
         const next = i === 0;
-        const number = inDrop ? '↓' : warmup && next ? 'W' : String(index + 1);
+        const number = inDrop ? '↓' : warmup && next ? t('W') : String(index + 1);
         return (
           <View key={`todo-${inDrop ? stepsLeft : i}`}>
             <SetRow
               number={number}
-              previous={inDrop || number === 'W' ? '' : previous(index)}
-              kg={next ? weightText : weightText || '–'}
+              previous={inDrop || (warmup && next) ? '' : previous(index)}
+              kg={next ? weightText : num(weightText || '–')}
               reps={repsText}
               edit={next ? edit : undefined}
               done={false}
               quiet={!turn}
-              tickLabel={next ? (inDrop ? `Log drop step, ${name}` : number === 'W' ? `Log warm-up, ${name}` : `Log set ${number}, ${name}`) : `Set ${number} to come`}
+              tickLabel={next ? (inDrop ? t('Log drop step, {name}', { name }) : warmup ? t('Log warm-up, {name}', { name }) : t('Log set {n}, {name}', { n: number, name })) : t('Set {n} to come', { n: number })}
               onTick={next && values ? logNext : undefined}
             />
             {next
               ? stepPreview.map((w, j) => (
-                  <SetRow key={j} number="↓" previous="" kg={String(w)} reps={repsText} done={false} tickLabel={`Drop step ${j + 2} to come`} />
+                  <SetRow key={j} number="↓" previous="" kg={num(w)} reps={repsText} done={false} tickLabel={t('Drop step {n} to come', { n: j + 2 })} />
                 ))
               : null}
           </View>
@@ -241,23 +242,23 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
       })}
       {plates && plates.plates.length > 0 ? (
         <Body muted style={{ fontSize: 13 }}>
-          Per side: {plates.plates.join(' + ')}
-          {plates.rest ? ` (+${plates.rest} kg unmatched)` : ''}
+          {t('Per side: {plates}', { plates: plates.plates.map((x) => num(x)).join(' + ') })}
+          {plates.rest ? ` ${t('(+{kg} kg unmatched)', { kg: num(plates.rest) })}` : ''}
         </Body>
       ) : null}
       {finished ? (
-        <TextAction label={adding ? `Cancel the forgotten set, ${name}` : `Add a forgotten set, ${name}`} text={adding ? 'Cancel' : 'Add a forgotten set'} onPress={() => setAdding(!adding)} />
+        <TextAction label={adding ? t('Cancel the forgotten set, {name}', { name }) : t('Add a forgotten set, {name}', { name })} text={adding ? t('Cancel') : t('Add a forgotten set')} onPress={() => setAdding(!adding)} />
       ) : (
         <Row style={{ justifyContent: 'space-between' }}>
-          <TextAction label={`Add set, ${name}`} text="Add set" disabled={Math.max(plan.sets, hard.length) >= 10} onPress={onAddSet} />
+          <TextAction label={t('Add set, {name}', { name })} text={t('Add set')} disabled={Math.max(plan.sets, hard.length) >= 10} onPress={onAddSet} />
           {warmup ? (
-            <TextAction label={`No warm-up, ${name}`} text="No warm-up" onPress={onCancelWarmup} />
+            <TextAction label={t('No warm-up, {name}', { name })} text={t('No warm-up')} onPress={onCancelWarmup} />
           ) : inDrop ? (
-            <TextAction label="Stop the drop set here" text="Stop here" onPress={() => onDrop(false)} />
+            <TextAction label={t('Stop the drop set here')} text={t('Stop here')} onPress={() => onDrop(false)} />
           ) : armed ? (
-            <TextAction label={`Normal set, ${name}`} text="Normal set" onPress={() => onDrop(false)} />
+            <TextAction label={t('Normal set, {name}', { name })} text={t('Normal set')} onPress={() => onDrop(false)} />
           ) : pending > 0 ? (
-            <TextAction label={`Drop set, ${name}`} text="Drop set" onPress={() => onDrop(true)} />
+            <TextAction label={t('Drop set, {name}', { name })} text={t('Drop set')} onPress={() => onDrop(true)} />
           ) : null}
         </Row>
       )}

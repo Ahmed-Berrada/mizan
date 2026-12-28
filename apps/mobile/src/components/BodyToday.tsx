@@ -11,9 +11,17 @@ import { Body } from './ui';
 import { FIGURES } from '@/lib/figures';
 import { useTween } from '@/lib/motion';
 import { space, usePalette } from '@/lib/theme';
+import { locale, msg, num, t, tn } from '@/lib/i18n';
 
 /** Where each line ends on the body, as a share of the figure's box. */
 const ANCHOR = { head: [0.47, 0.06], chest: [0.38, 0.25], belly: [0.46, 0.345], feet: [0.4, 0.965] } as const;
+
+const SPOKEN = {
+  kcal: { eaten: msg('{n} kilocalories eaten'), left: msg('{n} kilocalories left'), over: msg('{n} kilocalories over') },
+  protein: { eaten: msg('{n} grams of protein eaten'), left: msg('{n} grams of protein left'), over: msg('{n} grams of protein over') },
+  carbs: { eaten: msg('{n} grams of carbs eaten'), left: msg('{n} grams of carbs left'), over: msg('{n} grams of carbs over') },
+  fat: { eaten: msg('{n} grams of fat eaten'), left: msg('{n} grams of fat left'), over: msg('{n} grams of fat over') },
+};
 
 /** Top of each item in the left column, and the height of its line below that top. */
 const PLACE = { head: [0, 12], chest: [70, 12], belly: [146, 36], feet: [0, 12] } as const;
@@ -55,16 +63,16 @@ export function BodyToday({ events, date, totals, targets }: Props) {
   const eaten = useTween(targets ? Math.min(totals.kcal / targets.kcal, 1) : 0, { from: 0 });
   const drawn = useTween(1, { from: 0, ms: 500 });
 
-  const say = (name: string, value: number, target: number | undefined) => {
-    if (target === undefined) return `${Math.round(value)} ${name} eaten`;
+  const say = (words: (typeof SPOKEN)[keyof typeof SPOKEN], value: number, target: number | undefined) => {
+    if (target === undefined) return t(words.eaten, { n: Math.round(value) });
     const gap = Math.round(target - value);
-    return `${Math.abs(gap)} ${name} ${gap >= 0 ? 'left' : 'over'}`;
+    return t(gap >= 0 ? words.left : words.over, { n: Math.abs(gap) });
   };
   const spoken = [
-    say('kilocalories', totals.kcal, targets?.kcal),
-    say('grams of protein', totals.protein, targets?.protein),
-    say('grams of carbs', totals.carbs, targets?.carbs),
-    say('grams of fat', totals.fat, targets?.fat),
+    say(SPOKEN.kcal, totals.kcal, targets?.kcal),
+    say(SPOKEN.protein, totals.protein, targets?.protein),
+    say(SPOKEN.carbs, totals.carbs, targets?.carbs),
+    say(SPOKEN.fat, totals.fat, targets?.fat),
   ].join(', ');
 
   const top = (part: Part) => (part === 'feet' ? height - 40 : PLACE[part][0]);
@@ -107,8 +115,8 @@ export function BodyToday({ events, date, totals, targets }: Props) {
         })}
       </Svg>
 
-      {sleep ? item('head', lead(`${Math.floor(sleep / 60)} h ${String(sleep % 60).padStart(2, '0')}`, 'of sleep'), '/progress') : null}
-      {item('chest', lead(sets ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : 'Train', sets ? 'in 7 days' : 'nothing in 7 days', true), '/train')}
+      {sleep ? item('head', lead(`${Math.floor(sleep / 60)} h ${String(sleep % 60).padStart(2, '0')}`, t('of sleep')), '/progress') : null}
+      {item('chest', lead(sets ? tn(sets, '{n} set', '{n} sets') : t('Train'), sets ? t('in 7 days') : t('nothing in 7 days'), true), '/train')}
       {item(
         'belly',
         <View style={{ gap: space.md }}>
@@ -116,17 +124,17 @@ export function BodyToday({ events, date, totals, targets }: Props) {
             <View style={{ height: 72, justifyContent: 'center' }}>
               <Digits text={String(shownLeft)} height={64} maxWidth={column - 8} label={String(Math.abs(left ?? totals.kcal))} />
             </View>
-            <Body>{left === null ? 'kcal eaten' : left >= 0 ? 'kcal left' : 'kcal over'}</Body>
-            {targets ? <Body muted>of {targets.kcal.toLocaleString('en-US')}</Body> : null}
+            <Body>{left === null ? t('kcal eaten') : left >= 0 ? t('kcal left') : t('kcal over')}</Body>
+            {targets ? <Body muted>{t('of {n}', { n: targets.kcal.toLocaleString(locale()) })}</Body> : null}
           </View>
-          <Macro name="Protein" value={totals.protein} target={targets?.protein ?? null} />
-          <Macro name="Carbs" value={totals.carbs} target={targets?.carbs ?? null} />
-          <Macro name="Fat" value={totals.fat} target={targets?.fat ?? null} />
+          <Macro name={t('Protein')} value={totals.protein} target={targets?.protein ?? null} />
+          <Macro name={t('Carbs')} value={totals.carbs} target={targets?.carbs ?? null} />
+          <Macro name={t('Fat')} value={totals.fat} target={targets?.fat ?? null} />
         </View>,
         '/targets',
-        `${spoken}. Edit targets`,
+        t('{spoken}. Edit targets', { spoken }),
       )}
-      {item('feet', lead(kg ? `${kg.kg} kg` : 'Weigh in', kg ? (kg.date === date ? 'today' : new Date(`${kg.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : 'no weigh-in yet'), '/progress')}
+      {item('feet', lead(kg ? `${num(kg.kg)} kg` : t('Weigh in'), kg ? (kg.date === date ? t('today') : new Date(`${kg.date}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })) : t('no weigh-in yet')), '/progress')}
     </View>
   );
 }
@@ -140,7 +148,7 @@ function Macro({ name, value, target }: { name: string; value: number; target: n
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Body style={{ fontSize: 14, lineHeight: 18 }}>{name}</Body>
         <Body muted style={{ fontSize: 14, lineHeight: 18 }}>
-          {left === null ? `${Math.round(value)} g` : left >= 0 ? `${left} g left` : `${-left} g over`}
+          {left === null ? t('{n} g', { n: Math.round(value) }) : left >= 0 ? t('{n} g left', { n: left }) : t('{n} g over', { n: -left })}
         </Body>
       </View>
       <View style={{ height: 3, backgroundColor: p.border }}>

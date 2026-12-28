@@ -106,13 +106,13 @@ So two scans out of three will need a photo or pasted text at first. The iPhone'
 | [x] | 1. Bulk day | New look, name and logo, Today with calories and protein left, breathing body, first four animated exercises | target follows the rules table in tests; the old vault opens unchanged | – | core `weight.ts`, `nutrition.ts`; mobile theme, tabs, `journal.tsx` | opus |
 | [x] | 2. Movements | Anatomical man, no clothes and a neutral pelvis like a mannequin, first 40 exercises, body map; doubtful photos removed | each movement checked by eye in both poses; a test proves knees and elbows only bend the human way; every exercise has muscles | 1 | `figures/` (Python, Blender engine); core `movements.ts`; mobile `Figure.tsx`, `BodyMap.tsx` | opus |
 | [x] | 3. Live session | Sets with previous values, timer, superset, drop set, upper/lower programme, question at the end | superset and drop set within their tap limits; the three end choices tested, also offline; nothing lost when the app closes | 2 | core `training.ts`; mobile `workout/`, `routine/`, `train.tsx` | sonnet |
-| [ ] | 4. Cosmetic scan | Scan a shampoo, get its sheet | banned, disruptor, limited and unknown cases tested on real lists | 1 | pipeline `beauty.py`, `substances.py`; core `cosmetics.ts`; server `beauty.ts` | opus |
-| [ ] | 5. My products | Shelf, ingredient list by pasted text, then by photo read on the server | a photo is corrected by hand before it counts | 4 | core `events.ts`; server OCR; mobile `care/` | sonnet |
+| [x] | 4. Cosmetic scan | Scan a shampoo, get its sheet | banned, disruptor, limited and unknown cases tested on real lists | 1 | pipeline `beauty.py`, `substances.py`; core `cosmetics.ts`; server `beauty.ts` | opus |
+| [x] | 5. My products | Shelf, ingredient list by pasted text, then by photo read on the server | a photo is corrected by hand before it counts | 4 | core `events.ts`; server OCR; mobile `care/` | sonnet |
 | [x] | 6. Apple Watch | Sleep, steps and resting heart rate arrive each morning | sent twice counts once; the token can only write health data | 1 | server `health-import.ts`; `docs/INSTALL.md` | opus |
 | [x] | 7. Progress | Weight band, waist, strength, sleep, weekly check-in | every rule of the bulk table has a test | 1, 6 | mobile `progress.tsx`; core `weight.ts` | sonnet |
-| [ ] | 8. Watch | Alerts when an official list changes, studies for information | replayed on two saved versions of a list | 5 | server `watch.ts` | opus |
+| [x] | 8. Watch | Alerts when an official list changes, studies for information | replayed on two saved versions of a list | 5 | server `watch.ts` | opus |
 | [x] | 9. More movements | 65 animated movements covering about 250 exercises with their variants, then on request | same as slice 2 | 2 | core `movements.ts` | sonnet |
-| [ ] | 11. French | The whole app in French or English, following the phone | no text left outside the two languages | 1 to 3 | mobile `i18n.ts` and every screen | sonnet |
+| [x] | 11. French | The whole app in French or English, following the phone | no text left outside the two languages | 1 to 3 | mobile `i18n.ts` and every screen | sonnet |
 | [x] | 10. Food shortcuts | Copy a food, a meal or a day | copies are independent of the original | 1 | mobile `journal.tsx` | sonnet |
 
 Each slice is tested end to end, reviewed once, then deployed on the home server after a copy of the vault.

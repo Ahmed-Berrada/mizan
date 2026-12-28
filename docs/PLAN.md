@@ -88,3 +88,10 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 ## M11 · Bulk, movement and body care
 Slices, rules and progress live in one place: [the spec](superpowers/specs/2026-12-28-bulk-body-care.md).
 - [x] Slice 1: bulk goal, new look and name, Today, first four animated exercises
+- [x] Slices 2 and 9: 65 animated movements covering about 250 exercises, body map on every exercise
+- [x] Slice 3: live session, superset, drop set, upper/lower programme
+- [x] Slices 4, 5 and 8: cosmetics, my products, watch on the official lists
+- [x] Slice 6: Apple Watch through an iPhone Shortcut (to be tried on a real iPhone)
+- [x] Slice 7: progress and weekly check-in
+- [x] Slice 10: copy a food, a meal or a day
+- [x] Slice 11: French and English

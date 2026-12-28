@@ -8,7 +8,10 @@
 
 - **Scanner:** scan any barcode and get a transparent 0–100 health score (nutrition, additives, processing). Every point taken off says why, with its source. Better alternatives come from the same category, and you can filter them by store: Lidl, Aldi, Carrefour, Auchan, Leclerc, U and more.
 - **Nutrition:** fast food logging from about 4.5M products plus generic foods, with macro targets that adapt to your real weight trend. A lean bulk is set as a share of body weight, with a target weight and an end date.
-- **Training:** an anatomical man shows the movement and which muscles work most (four exercises so far); routines, sets/reps/RIR, PRs, progression suggestions, volume per muscle.
+- **Training:** an anatomical man shows the movement and which muscles work most (65 animated movements for about 250 exercises); live sessions with supersets and drop sets, routines, sets/reps/RIR, PRs, progression suggestions, volume per muscle.
+- **Cosmetics:** scan a shampoo and see which ingredients are banned, limited or recognised as endocrine disruptors, with the official source and date. My own products are checked again every week.
+- **Body:** weight against the goal, waist, photos, sleep and steps from the Apple Watch.
+- **French and English:** follows the phone.
 - **Self-hosted and private:** runs on my own home server, reachable only over my private Tailscale network. The phone stays light and works offline. No third-party account, no tracking.
 - **Trustworthy data:** bad product data is detected and flagged (about 5 % of Open Food Facts entries have impossible values), and every score shows its confidence. See [docs/DATA-QUALITY.md](docs/DATA-QUALITY.md).
 

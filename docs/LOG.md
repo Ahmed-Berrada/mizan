@@ -39,3 +39,8 @@
 - Slice 10: same as yesterday, copy a meal or a day, undo. Copies are written all together or not at all.
 - Slice 6: an iPhone Shortcut sends sleep, steps and resting heart rate with its own revocable token. Not tried yet on a real iPhone.
 - Slice 7: weight against the goal band, waist, photos kept in the vault, strength, sleep, weekly check-in.
+- Slices 4, 5 and 8: cosmetic sheet with the reason, limit, source and date of each ingredient that matters; my products, with a list pasted or read from a photo on the server; weekly read of the official lists, alerts for my products only. An independent review found missed disruptors, missed bans and lists cut short; all fixed, and checked over 27,643 products. In doubt the app says unknown, never safe.
+
+## 2026-12-29
+- Slice 11: the app follows the phone, French or English, the server too. All 878 exercises named in French, search by everyday words (abdos, pecs, cuisses), with or without accents.
+- Checks: 474 unit tests, 25 pipeline tests, 69 figure tests, 12 end-to-end suites on the merged app. Not tested yet: a real iPhone, in particular the Shortcut and the camera.

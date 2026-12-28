@@ -25,3 +25,10 @@
 - Recipes (cooked weight, servings) and favourites.
 - Sync robustness: the server accepts valid events and reports rejected ids; the phone sets rejected events aside, with a one-by-one fallback for older servers.
 - Android 1.0.2 published (43 MB). Vault still not created: waiting for Ahmed to pair his phone.
+
+## 2026-12-28
+- Full audit (business rules, architecture, 80 end-to-end checks on the real food database): 27 defects or gaps. All priority ones fixed.
+- Numbers: expenditure no longer biased at the start (true 2,600 kcal: 2,385 → 2,600 after 22 daily weigh-ins), one rule for complete days, alcohol energy, missing additives no longer read as none, progression by equipment and planned sets, ±300 kcal really per week.
+- Safety: the server never recreates or overwrites a vault whose files are missing, checked restore command, daily and weekly snapshots, resend after a restore, unpairing never drops unsent entries silently.
+- Screens: scan history, targets, sets that can be fixed or deleted, workout resumed with its routine, decimal commas, confirmations, visible errors.
+- iPhone: installable web app served by the home server (ADR 0003), tested offline with the Chromium and WebKit engines. Not tested yet on a real iPhone.

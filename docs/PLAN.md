@@ -81,5 +81,6 @@ Architecture: [ADR 0002](adr/0002-home-server-over-tailscale.md). The home serve
 - [x] Release APK built on the home server, signed with a key kept outside the repo (v2 signature, not debuggable, only the permissions it needs)
 - [x] End-to-end test of the APK on an Android 16 emulator: pairing over Tailscale HTTPS, product page, journal, weigh-in, Health Connect permissions, sync to the server
 - [x] APK download page on the server, tailnet only (`/download`)
+- [x] iPhone: installable web app served by the home server, offline shell, private barcode reader (ADR 0003)
 - [ ] iOS build via EAS (needs Ahmed's Apple developer account; config and steps in docs/INSTALL.md)
 - [x] Security review of the whole app; all medium findings fixed (docs/SECURITY.md)

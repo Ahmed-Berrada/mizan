@@ -7,6 +7,7 @@ import { Body, Button, Card, Field, Screen } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { useApi, useConnection } from '@/lib/connection';
 import { describeError } from '@/lib/errors';
+import { usePalette } from '@/lib/theme';
 
 /** The server locks itself after every restart until the passphrase is sent again. */
 export default function GuardedUnlock() {
@@ -18,6 +19,7 @@ export default function GuardedUnlock() {
 }
 
 function Unlock() {
+  const p = usePalette();
   const api = useApi();
   const { sync } = useConnection();
   const queryClient = useQueryClient();
@@ -49,7 +51,7 @@ function Unlock() {
         <Field label="Passphrase" value={passphrase} onChangeText={setPassphrase} secureTextEntry autoFocus />
         <Button label="Unlock" onPress={unlock} busy={busy} disabled={passphrase.length < 12} />
       </Card>
-      {error ? <Body style={{ color: '#C2413B' }}>{error}</Body> : null}
+      {error ? <Body style={{ color: p.danger }}>{error}</Body> : null}
     </Screen>
   );
 }

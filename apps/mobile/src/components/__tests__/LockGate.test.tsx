@@ -6,6 +6,7 @@ import { createTestRoot } from '@/lib/testing';
 
 const mockLock = { on: true, authenticate: jest.fn(async () => ({ success: true })) };
 jest.mock('@/lib/settings', () => ({
+  loadAppearance: () => 'dark',
   lockEnabled: async () => mockLock.on,
   setLockEnabled: async (on: boolean) => void (mockLock.on = on),
 }));

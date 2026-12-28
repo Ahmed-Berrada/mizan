@@ -31,3 +31,14 @@ export async function lockEnabled(): Promise<boolean> {
 }
 
 export async function setLockEnabled(): Promise<void> {}
+
+const APPEARANCE_KEY = 'mizan.appearance';
+
+export function loadAppearance(): 'dark' | 'light' | 'phone' {
+  const saved = localStorage.getItem(APPEARANCE_KEY);
+  return saved === 'light' || saved === 'phone' ? saved : 'dark';
+}
+
+export async function saveAppearance(value: 'dark' | 'light' | 'phone'): Promise<void> {
+  localStorage.setItem(APPEARANCE_KEY, value);
+}

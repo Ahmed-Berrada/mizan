@@ -1,6 +1,6 @@
 import type { MizanEvent } from '@mizan/core';
 
-import { recentFoods } from '../recent';
+import { recentFoods, withoutShown } from '../recent';
 
 const food = (name: string) => ({
   code: null,
@@ -20,4 +20,14 @@ it('drops foods whose entries were all deleted', () => {
     { id: 'x', occurredAt: '2026-01-01T12:00:00Z', type: 'food_entry_delete', payload: { entryId: 'b' } } as MizanEvent,
   ];
   expect(recentFoods(events).map((r) => r.food.name)).toEqual(['Rice']);
+});
+
+it('offers each food once: what is shown above is left out below', () => {
+  const food = (name: string, code: string | null = null, kcal = 100) => ({
+    food: { code, name, brand: null, per100g: { kcal, protein: null, carbs: null, fat: null, fiber: null, sugars: null, satFat: null, salt: null }, nova: null, score: null },
+    grams: 100,
+  });
+  const list = [food('Skyr', '12345678'), food('Quick add', null, 300), food('Quick add', null, 650), food('Banana')];
+  const left = withoutShown(list, [{ ...food('Skyr renamed', '12345678'), grams: 40 }, food('Quick add', null, 650), food('Banana')]);
+  expect(left.map((f) => f.food.per100g.kcal)).toEqual([300]);
 });

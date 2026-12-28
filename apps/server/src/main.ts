@@ -1,16 +1,35 @@
+import { careSheet } from '@mizan/core';
 import { serve } from '@hono/node-server';
 
 import { createApp } from './app';
+import { BeautyDb } from './beauty';
+import { shippedGlossary, shippedLists } from './caredata';
 import { loadConfig } from './config';
 import { lockDataDir } from './datalock';
 import { FoodDb } from './foods';
+import { photoReader } from './ocr';
+import { fetchText } from './outbound';
 import { writeSnapshot } from './snapshots';
 import { Vault } from './vault';
+import { CareWatch } from './watch';
 
 const config = loadConfig();
 const foods = new FoodDb(config.foodsDb);
 const vault = new Vault({ dataDir: config.dataDir, memoryKib: config.argon2MemoryKib });
-const app = createApp({ vault, foods, allowedLogins: config.allowedLogins, releasesDir: config.releasesDir, webDir: config.webDir });
+const beauty = new BeautyDb(config.beautyDb);
+const watch = new CareWatch({ dataDir: config.dataDir, lists: shippedLists(), glossary: shippedGlossary(), fetchText, on: config.watch });
+const app = createApp({
+  vault,
+  foods,
+  beauty,
+  watch,
+  readPhoto: photoReader(config.tesseract, {
+    score: (text) => careSheet(text, watch.index).ingredients.filter((i) => i.status !== 'unknown').length,
+  }),
+  allowedLogins: config.allowedLogins,
+  releasesDir: config.releasesDir,
+  webDir: config.webDir,
+});
 
 // Fail closed: without an allowlist anyone who reaches the port could create or unlock the vault.
 if (config.allowedLogins.length === 0) {
@@ -44,12 +63,18 @@ const snapshot = () => {
 };
 setInterval(snapshot, SNAPSHOT_EVERY_MS).unref();
 
+// Asks what is due: each source is read once a week, and tried again after a day when it failed.
+const WATCH_EVERY_MS = 60 * 60 * 1000;
+void watch.refresh();
+setInterval(() => void watch.refresh(), WATCH_EVERY_MS).unref();
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     server.close();
     snapshot();
     vault.lock();
     foods.close();
+    beauty.close();
     dataLock.release();
     process.exit(0);
   });

@@ -15,6 +15,8 @@ Mizan stores health data (meals, weight, training), so it's handled as sensitive
 | Another device on the tailnet | Tailnet ACLs limited to my devices + identity allowlist + device token |
 | Malformed or hostile input (including product data) | Zod schemas on every request, body-size limits, parameterized SQL, output encoding |
 | Bugs in the service reaching the host | Non-root container, read-only filesystem, no capabilities, CPU/memory limits, food DB mounted read-only |
+| Hostile downloads (lists, opinions, studies) | Fixed https addresses in the code (`outbound.ts`), no redirects, 60 s and 8 MB limits counted after decompression, bounded readers, sanity checks: a file that looks wrong is refused whole and the last good copy stays |
+| Hostile photos and ingredient lists | JPEG only, size and pixel limits, Tesseract run without a shell, killed after 25 s, one photo at a time, ten a minute; texts capped at 10,000 characters and shown as text only |
 | Data loss | Encrypted snapshots (below), copied off the server every night by a job outside this repo; restore covered by automated tests, including after a crash |
 | Secrets leaking into this public repo | Tokens only in environment files (gitignored), hostnames kept out of the repo, GitHub secret scanning and push protection on the repo (no scan in `ci.yml`) |
 
@@ -28,6 +30,9 @@ Mizan stores health data (meals, weight, training), so it's handled as sensitive
   - Every phone is unpaired by a restore, so one revoked since the snapshot can't come back: pair again, nothing on the phone is erased.
   - A restore gives the database a new id. Phones see it at the next sync and send everything they hold again, so what was recorded after the snapshot comes back from them. What no phone still holds is lost.
 - **Missing or broken files:** a missing or empty `mizan.db`, or data without `vault.json`, answers `vault_damaged`; nothing is created or deleted. Unreadable or read-only files answer `storage_error`. Only a key that doesn't decrypt the database counts as a wrong passphrase. (A destroyed first page looks the same as a wrong key: if a phrase you are sure of is refused, restore a snapshot.)
+- **Outbound traffic:** none by default in the code; the container turns on the weekly watch (`MIZAN_WATCH=on`). It contacts four hosts: `api.tech.ec.europa.eu`, `edlists.org`, `health.ec.europa.eu`, `eutils.ncbi.nlm.nih.gov`, with a generic client name. The questions are built from the public lists and are the same whatever I own; matching with my products happens on the server, for a paired phone. `MIZAN_WATCH=off` stops all of it. Product photos are loaded by the phone from `images.openfoodfacts.org` and `images.openbeautyfacts.org`, which therefore see the barcodes I look at.
+- **Watch files:** `<data>/watch/state.json` holds only public data, so it is not encrypted. My products and the alerts I read are events in the vault.
+- **Photo of a list:** made smaller on the phone (which drops the place and date), sent to my server, piped into Tesseract. The server never writes it to disk nor sends it on. Tesseract runs as the same unprivileged user, in the read-only container.
 - Tests: `apps/server/test/`.
 
 ## Review 2026-11-30

@@ -38,6 +38,11 @@ If the passphrase is lost, the data can't be recovered.
 | `GET /api/devices`, `GET /api/me` | device token | devices / this device |
 | `GET /api/products/:code` | device token | product by barcode (EAN, UPC-A, UPC-E, GTIN-14) |
 | `GET /api/search?q=&limit=` | device token | full-text product search |
+| `GET /api/care/products/:code` | device token | cosmetic by barcode, with its sheet |
+| `GET /api/care/search?q=&limit=` | device token | cosmetics by name |
+| `POST /api/care/check` | device token | sheet of an ingredient list |
+| `POST /api/care/photo` | device token | text of a photographed list (JPEG, 4 MB, 10 a minute) |
+| `GET /api/care/watch` | device token | alerts for my products, readings, state of the sources |
 | `POST /api/events` | device token | stores up to 500 events, idempotent by id |
 | `GET /api/events?since=&limit=` | device token | events after a sequence number |
 

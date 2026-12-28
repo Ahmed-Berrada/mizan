@@ -7,7 +7,6 @@
     "@kingstinct/react-native-healthkit": "^16.2.0",
     "@mizan/core": "workspace:*",
     "@tanstack/react-query": "^5.108.4",
-    "barcode-detector": "3.2.5",
     "expo": "~58.1.0",
     "expo-build-properties": "~58.0.12",
     "expo-camera": "~58.0.14",

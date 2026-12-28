@@ -37,8 +37,11 @@ function Search() {
 
   return (
     <Screen>
-      <Field label="Product or brand" value={q} onChangeText={setQ} placeholder="skyr, Milbona, pain complet…" autoFocus />
+      <Field label="Product, brand or barcode" value={q} onChangeText={setQ} placeholder="skyr, Milbona, pain complet…" autoFocus />
       <SearchStatus query={query} isFetching={isFetching} error={error} count={data?.products.length} onRetry={refetch} />
+      {/^\d{8,14}$/.test(query) ? (
+        <Button label={`Open barcode ${query}`} onPress={() => router.push({ pathname: '/product/[code]', params: { code: query } })} />
+      ) : null}
       {data?.products.length === 0 ? <Button label="Quick add" kind="secondary" onPress={() => router.push('/add')} /> : null}
       {data?.products.map((hit) => (
         <ProductRow key={hit.product.code} product={hit.product} health={hit.health} detail={hit.product.quantity ?? undefined} />

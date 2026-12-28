@@ -3,7 +3,7 @@
 Mizan stores health data (meals, weight, training), so it's handled as sensitive.
 
 ## Assets
-- My database: scans, meals, weights, workouts, habits.
+- My database: scans, meals, weights, workouts, habits, sleep, progress photos.
 - The server host (it runs other services too).
 - Device tokens.
 
@@ -22,7 +22,12 @@ Mizan stores health data (meals, weight, training), so it's handled as sensitive
 - **Identity:** `tailscale serve` adds `Tailscale-User-Login` to requests from tailnet users. The server only accepts logins listed in `MIZAN_ALLOWED_LOGINS`. A process already running on the server could fake the header by talking to 127.0.0.1 directly, which is why the device token is required as well.
 - **Vault:** the user database is SQLCipher-encrypted with a 256-bit key derived from my passphrase (Argon2id, 64 MiB, 3 passes). The passphrase is never stored; after a restart the server is locked (data routes answer 423) until it is unlocked again. Wrong passphrases lock it out for 1 s, 2 s, 4 s… up to an hour.
 - **Devices:** pairing and revoking need the passphrase; tokens (`mzn_…`, 256 random bits) are shown once and stored as SHA-256.
-- **Snapshots:** while unlocked, the server writes an encrypted snapshot (`VACUUM INTO`) every 6 h and on shutdown, unless nothing changed. Kept: the newest 3, one per day for 14 days, one per week for 8 weeks (days and weeks without a snapshot don't count).
+- **Health token:** the iPhone Shortcut has its own token (`mzh_…`, 256 random bits), shown once and stored as SHA-256. It is kept in another table than the phones' tokens, so `POST /api/health-import` is the only route that accepts it, and that route accepts no other token; a test tries every route of the server. It reads nothing back: the answer only sums up what was just sent. One token at a time, made and revoked in Settings → Apple Watch; it also stops when the phone that made it is unpaired, and after a restore. Limits: 10 sends a minute, 128 KB each, same identity check as the rest. While the vault is locked it answers 423 and stores nothing.
+  - Anyone who can open the Shortcut can read this token. At worst it adds false sleep, steps, heart or weight values.
+- **Progress photos:** stored in the encrypted database and nowhere else. The phone redraws the picture before sending it, so the place, time and camera model are gone; the server checks that the bytes are a whole JPEG, whatever their name, and removes any metadata left. 3 MB at most, `Cache-Control: no-store`, never stored by the service worker, never overwritten.
+  - **Deleting** erases the picture from the database (overwritten, not just unlinked) and from every snapshot on the server. If that fails half-way, the next snapshot finishes it.
+  - It can't reach copies made elsewhere: the nightly copy off the server (until it rotates) and `set-aside/` after a restore. Both are encrypted. Erasing rewrites each snapshot that held the photo, which blocks the server for a few seconds once there are many.
+- **Snapshots:** while unlocked, the server writes an encrypted snapshot (`VACUUM INTO`) every 6 h and on shutdown, unless nothing changed. Kept: the newest 3, one per day for 14 days, one per week for 8 weeks (days and weeks without a snapshot don't count). Each one is a full copy, photos included: a year of monthly photos (about 0.35 MB each) adds about 4 MB to the database and 80 to 90 MB to the snapshots folder.
 - **Restore:** stop the server, then `scripts/restore-snapshot.sh <snapshot>`. It refuses to run while the server is up, checks the snapshot with the passphrase, moves the current `mizan.db`, `-wal` and `-shm` to `set-aside/` (never deleted), and puts the snapshot in place. A snapshot is useless without the `vault.json` it was made with (it holds the salt): back up both.
   - Copying a snapshot over `mizan.db` by hand also works: an old `-wal` left next to it would corrupt it, so the server tests the log on a copy at unlock and moves it aside when it doesn't belong to the database.
   - Every phone is unpaired by a restore, so one revoked since the snapshot can't come back: pair again, nothing on the phone is erased.

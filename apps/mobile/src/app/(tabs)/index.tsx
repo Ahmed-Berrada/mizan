@@ -1,20 +1,20 @@
-import { addDays, buildDays, currentTargets, dayStatusFor, entryTotals, MEALS, type Meal } from '@mizan/core';
+import { addDays, buildDays, currentTargets, dayStatusFor, entryTotals, mealForTime, MEALS } from '@mizan/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { MacroBar } from '@/components/MacroBar';
+import { BodyToday } from '@/components/BodyToday';
 import { Tap } from '@/components/Tap';
-import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
-import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
+import { Body, Button, Card, Row, Screen } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
+import { MEAL_NAME } from '@/lib/food';
 import { space, usePalette } from '@/lib/theme';
+import { TRAINING_TYPES } from '@/lib/training';
+import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
 
-export const MEAL_NAME: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' };
-
 /** The profile and weigh-ins give the expected intake before any target is set. */
-const JOURNAL_TYPES = [...LOG_TYPES, 'profile', 'weight'] as const;
+const DAY_TYPES = [...LOG_TYPES, ...TRAINING_TYPES, 'profile', 'weight', 'health_day'] as const;
 
 function dayTitle(date: string, today: string): string {
   if (date === today) return 'Today';
@@ -22,14 +22,14 @@ function dayTitle(date: string, today: string): string {
   return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-export default function Journal() {
+export default function Today() {
   const p = usePalette();
   const today = useToday();
-  // Only a day chosen on purpose is kept: otherwise the journal follows today.
+  // Only a day chosen on purpose is kept: otherwise the screen follows today.
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
   const setDate = (next: string) => setPicked(next >= today ? null : next);
-  const { data: events = [] } = useEvents([...JOURNAL_TYPES]);
+  const { data: events = [] } = useEvents([...DAY_TYPES]);
   const save = useRecord();
   const days = useMemo(() => buildDays(events), [events]);
   const targets = useMemo(() => currentTargets(events), [events]);
@@ -49,54 +49,61 @@ export default function Journal() {
     await save({ type: 'day_status', payload: { date, status: next, ...(fast ? { fasted: true } : {}) } });
   };
 
+  const add = (meal: (typeof MEALS)[number]) => router.push({ pathname: '/add', params: { meal, date } });
+  const nextMeal = mealForTime(new Date());
+
   return (
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Tap accessibilityLabel="Previous day" onPress={() => setDate(addDays(date, -1))} hitSlop={12}>
-          <Body style={{ color: p.accent, fontSize: 22 }}>‹</Body>
-        </Tap>
-        <Title>{dayTitle(date, today)}</Title>
-        <Tap accessibilityLabel="Next day" onPress={() => setDate(addDays(date, 1))} hitSlop={12} disabled={date >= today}>
-          <Body style={{ color: date >= today ? p.border : p.accent, fontSize: 22 }}>›</Body>
+        <Row>
+          <Tap accessibilityLabel="Previous day" onPress={() => setDate(addDays(date, -1))} hitSlop={14}>
+            <Body style={{ color: p.accent, fontSize: 24 }}>‹</Body>
+          </Tap>
+          <Body style={{ fontWeight: '600' }}>{dayTitle(date, today)}</Body>
+          <Tap accessibilityLabel="Next day" onPress={() => setDate(addDays(date, 1))} hitSlop={14} disabled={date >= today}>
+            <Body style={{ color: date >= today ? p.border : p.accent, fontSize: 24 }}>›</Body>
+          </Tap>
+        </Row>
+        <Tap onPress={() => router.push('/settings')} hitSlop={14}>
+          <Body muted>Settings</Body>
         </Tap>
       </Row>
 
-      <Card>
-        <Tap accessibilityLabel="Edit targets" onPress={() => router.push('/targets')} style={{ gap: space.sm }}>
-          <MacroBar label="Calories" value={day.totals.kcal} target={targets?.kcal ?? null} unit="kcal" />
-          <MacroBar label="Protein" value={day.totals.protein} target={targets?.protein ?? null} unit="g" />
-          <MacroBar label="Carbs" value={day.totals.carbs} target={targets?.carbs ?? null} unit="g" />
-          <MacroBar label="Fat" value={day.totals.fat} target={targets?.fat ?? null} unit="g" />
-        </Tap>
-        <Button label={targets ? 'Edit targets' : 'Set targets'} kind="secondary" onPress={() => router.push('/targets')} />
-      </Card>
+      <BodyToday events={events} date={date} totals={day.totals} targets={targets} />
 
-      {MEALS.map((meal) => {
-        const entries = day.entries.filter((e) => e.meal === meal);
-        const kcal = Math.round(entries.reduce((s, e) => s + entryTotals(e).kcal, 0));
-        return (
-          <Section key={meal} title={`${MEAL_NAME[meal]}${kcal ? ` · ${kcal} kcal` : ''}`}>
-            <Card>
+      {targets ? null : <Button label="Set my goal" onPress={() => router.push('/profile')} />}
+      {date === today ? (
+        <Button label={`Add ${nextMeal === 'snack' ? 'a snack' : MEAL_NAME[nextMeal].toLowerCase()}`} kind={targets ? 'primary' : 'secondary'} onPress={() => add(nextMeal)} />
+      ) : null}
+
+      <View>
+        {MEALS.map((meal) => {
+          const entries = day.entries.filter((e) => e.meal === meal);
+          const kcal = Math.round(entries.reduce((s, e) => s + entryTotals(e).kcal, 0));
+          return (
+            <View key={meal} style={{ borderTopWidth: 1, borderTopColor: p.border, paddingVertical: space.xs }}>
+              <Tap accessibilityLabel={`Add food to ${MEAL_NAME[meal]}`} onPress={() => add(meal)}>
+                <Row style={{ minHeight: 48 }}>
+                  <Body style={{ flex: 1, fontWeight: '600', fontSize: 17 }}>{MEAL_NAME[meal]}</Body>
+                  {kcal ? <Body style={{ fontWeight: '600' }}>{kcal} kcal</Body> : null}
+                  <Body style={{ color: p.accent, fontSize: 26, lineHeight: 28 }}>+</Body>
+                </Row>
+              </Tap>
               {entries.map((e) => (
                 <Tap key={e.entryId} onPress={() => router.push({ pathname: '/entry/[id]', params: { id: e.entryId } })}>
-                  <Row style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-                    <View style={{ flex: 1 }}>
-                      <Body numberOfLines={1}>{e.food.name}</Body>
-                      <Body muted>
-                        {e.grams} g{e.food.brand ? ` · ${e.food.brand}` : ''}
-                      </Body>
-                    </View>
+                  <Row style={{ minHeight: 44 }}>
+                    <Body numberOfLines={1} style={{ flex: 1 }}>
+                      {e.food.name}
+                    </Body>
+                    <Body muted>{e.grams} g</Body>
                     <Body muted>{Math.round(entryTotals(e).kcal)} kcal</Body>
                   </Row>
                 </Tap>
               ))}
-              <Tap accessibilityLabel={`Add food to ${MEAL_NAME[meal]}`} onPress={() => router.push({ pathname: '/add', params: { meal, date } })} style={{ paddingVertical: space.xs }}>
-                <Body style={{ color: p.accent, fontWeight: '600' }}>+ Add food</Body>
-              </Tap>
-            </Card>
-          </Section>
-        );
-      })}
+            </View>
+          );
+        })}
+      </View>
 
       <Card>
         <Body muted>

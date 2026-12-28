@@ -1,4 +1,4 @@
-import type { LoggedFood } from '@mizan/core';
+import type { LoggedFood, Meal } from '@mizan/core';
 
 import type { ProductResponse } from './api';
 
@@ -21,3 +21,5 @@ export function toLoggedFood({ product, health }: ProductResponse): LoggedFood |
 export function defaultGrams(servingG: number | null): number {
   return servingG && servingG > 0 && servingG <= 1000 ? Math.round(servingG) : 100;
 }
+
+export const MEAL_NAME: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' };

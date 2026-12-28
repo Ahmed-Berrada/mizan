@@ -23,16 +23,15 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: p.accent,
         tabBarInactiveTintColor: p.muted,
-        tabBarStyle: { backgroundColor: p.card, borderTopColor: p.border },
+        tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.border },
         tabBarIconStyle: { display: 'none' },
         tabBarLabelStyle: { fontSize: 14, fontWeight: '600', marginBottom: 10 },
       }}
     >
-      <Tabs.Screen name="journal" options={{ title: 'Journal' }} />
-      <Tabs.Screen name="index" options={{ title: 'Scan' }} />
+      <Tabs.Screen name="index" options={{ title: 'Today' }} />
+      <Tabs.Screen name="scan" options={{ title: 'Scan' }} />
       <Tabs.Screen name="train" options={{ title: 'Train' }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
-      <Tabs.Screen name="me" options={{ title: 'Me' }} />
     </Tabs>
   );
 }

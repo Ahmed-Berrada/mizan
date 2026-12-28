@@ -52,12 +52,12 @@ export default function Scan() {
     return (
       <Screen>
         <Title>Scan</Title>
-        <Body muted>Mizan needs the camera to read barcodes. Nothing is recorded except the barcode.</Body>
+        <Body muted>Toji needs the camera to read barcodes. Nothing is recorded except the barcode.</Body>
         {permission?.canAskAgain ? (
           <Button label="Allow camera" onPress={requestPermission} />
         ) : (
           <>
-            <Body>Camera access was refused. Allow it for Mizan in the system settings.</Body>
+            <Body>Camera access was refused. Allow it for Toji in the system settings.</Body>
             <Button label="Open settings" onPress={() => Linking.openSettings()} />
           </>
         )}

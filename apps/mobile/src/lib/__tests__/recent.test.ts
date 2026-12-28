@@ -1,6 +1,6 @@
 import type { MizanEvent } from '@mizan/core';
 
-import { recentFoods, withoutShown } from '../recent';
+import { asLastLogged, recentFoods, withoutShown } from '../recent';
 
 const food = (name: string) => ({
   code: null,
@@ -30,4 +30,11 @@ it('offers each food once: what is shown above is left out below', () => {
   const list = [food('Skyr', '12345678'), food('Quick add', null, 300), food('Quick add', null, 650), food('Banana')];
   const left = withoutShown(list, [{ ...food('Skyr renamed', '12345678'), grams: 40 }, food('Quick add', null, 650), food('Banana')]);
   expect(left.map((f) => f.food.per100g.kcal)).toEqual([300]);
+});
+
+test('a favourite shows the amount and label last logged', () => {
+  const old = { food: { code: '12345678', name: 'Skyr', brand: null, per100g: { kcal: 60 } }, grams: 150 } as never;
+  const now = { food: { code: '12345678', name: 'Skyr', brand: null, per100g: { kcal: 90 } }, grams: 200 } as never;
+  const manual = { food: { code: null, name: 'Rice', brand: null, per100g: { kcal: 130 } }, grams: 80 } as never;
+  expect(asLastLogged([old, manual], [now])).toEqual([now, manual]);
 });

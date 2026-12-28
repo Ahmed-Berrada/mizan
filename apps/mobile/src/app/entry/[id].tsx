@@ -72,7 +72,7 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
           }}
         />
       </Card>
-      <CopyEntry entry={entry} grams={amount} />
+      <CopyEntry entry={entry} grams={amount} meal={meal} />
     </Screen>
   );
 }

@@ -25,6 +25,7 @@ const SCHEMA = `
     body TEXT NOT NULL,
     fetched_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS care_cache (key TEXT PRIMARY KEY, body TEXT NOT NULL);
 `;
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -126,6 +127,9 @@ const STATE_TYPES: ReadonlySet<string> = new Set<EventType>([
   'recipe',
   'recipe_delete',
   'favourite',
+  'care_product',
+  'care_product_delete',
+  'watch_read',
 ]);
 
 /** Events of these types, newest first. `limit` only applies to the log (meals, sets, scans, weights…). */
@@ -254,8 +258,23 @@ export async function cachedProducts(codes: string[]): Promise<Map<string, Produ
   return out;
 }
 
+/** Last answers about cosmetics (a product, the sheet of a list, the watch), to read them offline. */
+export async function cacheCare(key: string, body: unknown): Promise<void> {
+  await exclusive((db) => db.runAsync('INSERT OR REPLACE INTO care_cache (key, body) VALUES (?, ?)', key, JSON.stringify(body)));
+}
+
+export async function cachedCare<T>(keys: string[]): Promise<Map<string, T>> {
+  if (keys.length === 0) return new Map();
+  const db = await localDb();
+  const rows = await db.getAllAsync<{ key: string; body: string }>(
+    `SELECT key, body FROM care_cache WHERE key IN (${keys.map(() => '?').join(',')})`,
+    ...keys,
+  );
+  return new Map(rows.map((r) => [r.key, JSON.parse(r.body) as T]));
+}
+
 export async function wipeLocal(): Promise<void> {
-  await exclusive((db) => db.execAsync('DELETE FROM events; DELETE FROM product_cache; DELETE FROM settings;'));
+  await exclusive((db) => db.execAsync('DELETE FROM events; DELETE FROM product_cache; DELETE FROM care_cache; DELETE FROM settings;'));
   notify('wipe');
 }
 

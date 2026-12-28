@@ -1,4 +1,4 @@
-import type { Confidence, HealthScore, MizanEvent, Product, ScoreLabel } from '@mizan/core';
+import type { BeautyProduct, CareSheet, Confidence, HealthScore, MizanEvent, Product, ScoreLabel, WatchReport } from '@mizan/core';
 
 /** Typed client for the Mizan server (apps/server). Pure: `fetch` is injectable for tests. */
 
@@ -49,6 +49,12 @@ export interface ProductResponse {
   health: HealthScore;
 }
 
+/** A cosmetic from the server's database, with what the official lists say of its ingredients. */
+export interface CareResponse {
+  product: BeautyProduct;
+  sheet: CareSheet;
+}
+
 export interface SearchHit {
   product: Product;
   health: { score: number | null; label: ScoreLabel | null; confidence: Confidence };
@@ -90,7 +96,7 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
   async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 15_000): Promise<T> {
     const headers = new Headers(init.headers);
     if (conn.token) headers.set('authorization', `Bearer ${conn.token}`);
-    if (init.body) headers.set('content-type', 'application/json');
+    if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
     const controller = new AbortController();
     const abort = () => controller.abort();
     const timer = setTimeout(abort, timeoutMs);
@@ -128,6 +134,13 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
       ),
     search: (q: string, limit = 20) =>
       request<{ products: SearchHit[] }>(`/api/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+    careProduct: (code: string) => request<CareResponse>(`/api/care/products/${encodeURIComponent(code)}`),
+    careSearch: (q: string) => request<{ products: BeautyProduct[] }>(`/api/care/search?q=${encodeURIComponent(q)}&limit=20`),
+    careCheck: (ingredients: string) => post<{ sheet: CareSheet }>('/api/care/check', { ingredients }),
+    /** The text of a photographed ingredient list, read on my server. */
+    carePhoto: (jpeg: Blob) =>
+      request<{ text: string }>('/api/care/photo', { method: 'POST', body: jpeg, headers: { 'content-type': 'image/jpeg' } }, 60_000),
+    careWatch: () => request<WatchReport>('/api/care/watch'),
     pushEvents: (events: MizanEvent[]) =>
       post<{ received: number; added: number; rejected?: string[] } & Partial<ServerOrigin>>('/api/events', { events }),
     pullEvents: (since: number, limit = 500) =>

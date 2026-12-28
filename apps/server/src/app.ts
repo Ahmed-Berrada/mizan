@@ -3,13 +3,15 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
-import { healthScore, looseEventBatchSchema, splitValidEvents, rankAlternatives, type Per100g, type Product } from '@mizan/core';
+import { healthScore, isTimeZone, looseEventBatchSchema, splitValidEvents, rankAlternatives, type Per100g, type Product } from '@mizan/core';
 
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 
 import { downloadPage, listReleases, releasePath } from './downloads';
 import type { FoodDb } from './foods';
+import { createHealthToken, healthLink, healthTokenRow, importHealth, importMessage, MAX_HEALTH_BYTES, revokeHealthToken } from './health';
+import { cleanJpeg, erasePhotos, MAX_PHOTO_BYTES, readPhoto, savePhoto } from './photos';
 import { RateLimiter } from './ratelimit';
 import {
   allCorrections,
@@ -59,6 +61,9 @@ const sinceSchema = z.object({
   limit: z.coerce.number().int().min(1).max(1000).default(500),
 });
 
+const healthTokenSchema = z.object({ zone: z.string().min(1).max(60).refine(isTimeZone) });
+const photoIdSchema = z.uuid();
+
 const error = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 423 | 429 | 500 | 503, code: string) =>
   c.json({ error: code }, status);
 
@@ -98,10 +103,9 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
   const sensitive = new RateLimiter(10, 60_000);
 
   app.use('*', secureHeaders());
-  app.use(
-    '*',
-    bodyLimit({ maxSize: 256 * 1024, onError: (c) => error(c, 413, 'body_too_large') }),
-  );
+  const limitBody = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => error(c, 413, 'body_too_large') });
+  const [bodyMax, photoMax] = [limitBody(256 * 1024), limitBody(MAX_PHOTO_BYTES)];
+  app.use('*', (c, next) => (c.req.method === 'PUT' && c.req.path.startsWith('/api/photos/') ? photoMax(c, next) : bodyMax(c, next)));
 
   // Liveness for the container healthcheck: no data, no identity needed.
   app.get('/healthz', (c) => c.text('ok'));
@@ -251,6 +255,15 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
     if (!body) return error(c, 400, 'invalid_body');
     const { valid, rejected } = splitValidEvents(body.events);
     const added = valid.length ? insertEvents(vault.database, c.get('device').id, valid) : 0;
+    const erased = valid.flatMap((e) => (e.type === 'body_photo_delete' ? [e.payload.photoId] : []));
+    if (erased.length > 0) {
+      try {
+        erasePhotos(vault, erased);
+      } catch (err) {
+        // The event is saved: the next snapshot erases what is left.
+        console.error('photos: could not erase', err);
+      }
+    }
     return c.json({ received: body.events.length, added, rejected, ...origin() });
   });
 
@@ -260,6 +273,81 @@ export function createApp({ vault, foods, allowedLogins, releasesDir, webDir }: 
     const events = eventsSince(vault.database, parsed.data.since, parsed.data.limit);
     return c.json({ events, next: events.at(-1)?.seq ?? parsed.data.since, ...origin() });
   });
+
+  // Progress photos: encrypted with the rest of the vault, and never stored on the phone.
+  app.use('/api/photos/*', async (c, next) => {
+    await next();
+    c.header('cache-control', 'no-store');
+  });
+
+  app.put('/api/photos/:id', requireDevice, async (c) => {
+    const id = photoIdSchema.safeParse(c.req.param('id'));
+    if (!id.success) return error(c, 400, 'invalid_id');
+    const jpeg = cleanJpeg(Buffer.from(await c.req.arrayBuffer()));
+    if (!jpeg) return error(c, 400, 'not_a_photo');
+    const result = savePhoto(vault.database, c.get('device').id, id.data, jpeg);
+    return result === 'saved' ? c.json({ ok: true, bytes: jpeg.length }, 201) : error(c, 409, result);
+  });
+
+  app.get('/api/photos/:id', requireDevice, (c) => {
+    const id = photoIdSchema.safeParse(c.req.param('id'));
+    const jpeg = id.success ? readPhoto(vault.database, id.data) : null;
+    if (!jpeg) return error(c, 404, 'not_found');
+    return c.body(new Uint8Array(jpeg), 200, { 'content-type': 'image/jpeg' });
+  });
+
+  app.delete('/api/photos/:id', requireDevice, (c) => {
+    const id = photoIdSchema.safeParse(c.req.param('id'));
+    if (!id.success) return error(c, 400, 'invalid_id');
+    return erasePhotos(vault, [id.data]) ? c.json({ ok: true }) : error(c, 404, 'not_found');
+  });
+
+  // The iPhone Shortcut (ADR 0006). Its token lives in another table than the phones' tokens, so
+  // no other route accepts it, and this route accepts nothing else.
+  app.get('/api/health-token', requireDevice, (c) => c.json({ link: healthLink(vault.database) }));
+
+  app.post('/api/health-token', requireDevice, sensitiveLimit, async (c) => {
+    const body = await readJson(c, healthTokenSchema);
+    if (!body) return error(c, 400, 'invalid_body');
+    return c.json({ token: createHealthToken(vault.database, c.get('device').id, body.zone) }, 201);
+  });
+
+  app.delete('/api/health-token', requireDevice, (c) => (revokeHealthToken(vault.database) ? c.json({ ok: true }) : error(c, 404, 'not_found')));
+
+  /** A refusal with a sentence, because the Shortcut shows the answer as it is. */
+  const refuse = (c: Context, status: 400 | 401 | 413 | 423 | 429, code: string, message: string) => c.json({ error: code, message }, status);
+  const imports = new RateLimiter(10, 60_000);
+
+  app.post(
+    '/api/health-import',
+    async (c, next) => {
+      const wait = imports.hit(c.get('identity'));
+      if (wait > 0) {
+        c.header('Retry-After', String(wait));
+        return refuse(c, 429, 'rate_limited', 'Sent too often. Try again in a minute.');
+      }
+      await next();
+    },
+    bodyLimit({ maxSize: MAX_HEALTH_BYTES, onError: (c) => refuse(c, 413, 'body_too_large', 'Too much data at once. Group the steps by day.') }),
+    async (c) => {
+      if (!vault.unlocked) return refuse(c, 423, 'locked', 'Milon is locked. Open the app and unlock it: the next send catches up.');
+      const auth = c.req.header('authorization') ?? '';
+      const token = auth.startsWith('Bearer ') ? healthTokenRow(vault.database, auth.slice(7).trim()) : null;
+      if (!token) return refuse(c, 401, 'unauthorized', 'This token is not valid. Make a new one in Milon, Settings, Apple Watch.');
+      const text = await c.req.text();
+      let body: unknown = text;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        // Plain text works too: one sample per line, starting with its kind.
+      }
+      const result = importHealth(vault.database, token, body, new Date());
+      const message = importMessage(result);
+      if (result.days === 0 && result.weights === 0) return c.json({ error: 'nothing_read', message, ignored: result.ignored }, 400);
+      const { days, nights, weights, changed, ignored } = result;
+      return c.json({ ok: true, message, days, nights, weights, changed, ignored });
+    },
+  );
 
   // The app itself, for the phone's browser. Same identity check, separate from the API's rate
   // limit: opening the app loads dozens of files at once.

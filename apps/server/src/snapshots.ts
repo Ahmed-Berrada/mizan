@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { deletedPhotoIds, erasePhotos } from './photos';
 import { dbId, listDevices } from './userdb';
 import type { Vault } from './vault';
 
@@ -43,13 +44,15 @@ export function snapshotsToKeep(names: string[]): Set<string> {
   return keep;
 }
 
-/** Changes with the events and the devices, not with reads (last_seen_at). */
+/** Changes with the events, the photos, the tokens and the devices, not with reads (last_seen_at). */
 function contentSignature(vault: Vault): string {
   const db = vault.database;
   const events = db.prepare('SELECT count(*) AS n, max(seq) AS seq FROM events').get();
   const devices = listDevices(db).map((d) => [d.id, d.revokedAt]);
   const schema = db.pragma('user_version', { simple: true });
-  return createHash('sha256').update(JSON.stringify([dbId(db), schema, events, devices])).digest('hex');
+  const photos = db.prepare('SELECT id FROM photos ORDER BY id').all();
+  const healthTokens = db.prepare('SELECT id, revoked_at FROM health_tokens ORDER BY id').all();
+  return createHash('sha256').update(JSON.stringify([dbId(db), schema, events, devices, photos, healthTokens])).digest('hex');
 }
 
 /**
@@ -61,6 +64,15 @@ export function writeSnapshot(vault: Vault, dataDir: string, now: Date = new Dat
   if (!vault.unlocked) return null;
   const dir = join(dataDir, 'snapshots');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  // A deletion that failed half-way, or photos brought back by a restore: finish the job first.
+  const deleted = deletedPhotoIds(vault.database);
+  if (deleted.length > 0) {
+    try {
+      erasePhotos(vault, deleted);
+    } catch (err) {
+      console.error('photos: could not erase deleted photos from the snapshots', err);
+    }
+  }
   const lastPath = join(dir, 'last.json');
   const signature = contentSignature(vault);
   try {

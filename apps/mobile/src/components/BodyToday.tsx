@@ -1,0 +1,135 @@
+import { addDays, buildWorkouts, healthDays, localDate, weighIns, type MizanEvent, type Targets, type Totals } from '@mizan/core';
+import { router } from 'expo-router';
+import { useMemo, type ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import Svg, { Circle, Polyline } from 'react-native-svg';
+
+import { Digits } from './Digits';
+import { Figure } from './Figure';
+import { Tap } from './Tap';
+import { Body } from './ui';
+import { FIGURES } from '@/lib/figures';
+import { useTween } from '@/lib/motion';
+import { space, usePalette } from '@/lib/theme';
+
+/** Where each line ends on the body, as a share of the figure's box. */
+const ANCHOR = { head: [0.47, 0.06], chest: [0.38, 0.25], belly: [0.46, 0.39], feet: [0.4, 0.965] } as const;
+
+/** Top of each item in the left column, and the height of its line below that top. */
+const PLACE = { head: [0, 12], chest: [70, 12], belly: [146, 36], feet: [0, 12] } as const;
+type Part = keyof typeof PLACE;
+
+interface Props {
+  events: MizanEvent[];
+  date: string;
+  totals: Totals;
+  targets: Targets | null;
+}
+
+/** The day on a body: each number is tied to the part it changes. */
+export function BodyToday({ events, date, totals, targets }: Props) {
+  const p = usePalette();
+  const width = Math.min(useWindowDimensions().width, 480) - 2 * space.lg;
+  const column = Math.round(width * 0.45);
+  const figureWidth = Math.round(width * 0.5);
+  const height = Math.round(figureWidth / FIGURES.body.ratio);
+  const figureX = width - figureWidth - 10;
+
+  const { sleep, sets, kg } = useMemo(() => {
+    const from = addDays(date, -6);
+    const sets = buildWorkouts(events)
+      .filter((w) => {
+        const day = localDate(new Date(w.startedAt));
+        return day >= from && day <= date;
+      })
+      .reduce((n, w) => n + w.sets.filter((s) => !s.warmup).length, 0);
+    return { sets, sleep: healthDays(events).get(date)?.sleepMinutes ?? null, kg: weighIns(events).findLast((w) => w.date <= date) ?? null };
+  }, [events, date]);
+
+  const left = targets ? targets.kcal - totals.kcal : null;
+  const shownLeft = Math.round(useTween(Math.abs(left ?? totals.kcal), { from: 0, ms: 400 }));
+  const eaten = useTween(targets ? Math.min(totals.kcal / targets.kcal, 1) : 0, { from: 0 });
+  const drawn = useTween(1, { from: 0, ms: 500 });
+
+  const top = (part: Part) => (part === 'feet' ? height - 40 : PLACE[part][0]);
+  const parts: Part[] = [...(sleep ? (['head'] as const) : []), 'chest', 'belly', 'feet'];
+  const item = (part: Part, children: ReactNode, to: '/progress' | '/train' | '/targets', label?: string) => (
+    <Tap accessibilityLabel={label} onPress={() => router.push(to)} style={{ position: 'absolute', left: 0, top: top(part), width: column }}>
+      {children}
+    </Tap>
+  );
+  /** A value, then a thin line running to the edge of the column. */
+  const lead = (value: string, note: string, accent = false) => (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Body style={{ fontWeight: '600', fontSize: 18, lineHeight: 24 }}>{value}</Body>
+        <View style={{ flex: 1, height: 1, backgroundColor: accent ? p.accent : p.line }} />
+      </View>
+      <Body muted style={{ fontSize: 14, lineHeight: 18 }}>
+        {note}
+      </Body>
+    </>
+  );
+
+  return (
+    <View style={{ height }}>
+      <Figure name="body" label="" style={{ position: 'absolute', left: figureX, top: 0, width: figureWidth }} />
+      <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: p.border }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${eaten * 100}%`, backgroundColor: p.accent }} />
+      </View>
+      <Svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}>
+        {parts.map((part) => {
+          const y = top(part) + PLACE[part][1];
+          const [ax, ay] = ANCHOR[part];
+          const x = column + (figureX + ax * figureWidth - column) * drawn;
+          const endY = y + (ay * height - y) * drawn;
+          const color = part === 'chest' ? p.accent : p.line;
+          return [
+            <Polyline key={part} points={`${column},${y} ${x},${endY}`} stroke={color} strokeWidth={1} fill="none" />,
+            <Circle key={`${part}-end`} cx={x} cy={endY} r={4.5} fill={p.bg} stroke={color} strokeWidth={2} />,
+          ];
+        })}
+      </Svg>
+
+      {sleep ? item('head', lead(`${Math.floor(sleep / 60)} h ${String(sleep % 60).padStart(2, '0')}`, 'of sleep'), '/progress') : null}
+      {item('chest', lead(sets ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : 'Train', sets ? 'in 7 days' : 'nothing in 7 days', true), '/train')}
+      {item(
+        'belly',
+        <View style={{ gap: space.md }}>
+          <View>
+            <View style={{ height: 72, justifyContent: 'center' }}>
+              <Digits text={String(shownLeft)} height={64} maxWidth={column - 8} label={String(Math.abs(left ?? totals.kcal))} />
+            </View>
+            <Body>{left === null ? 'kcal eaten' : left >= 0 ? 'kcal left' : 'kcal over'}</Body>
+            {targets ? <Body muted>of {targets.kcal.toLocaleString('en-US')}</Body> : null}
+          </View>
+          <Macro name="Protein" value={totals.protein} target={targets?.protein ?? null} />
+          <Macro name="Carbs" value={totals.carbs} target={targets?.carbs ?? null} />
+          <Macro name="Fat" value={totals.fat} target={targets?.fat ?? null} />
+        </View>,
+        '/targets',
+        'Edit targets',
+      )}
+      {item('feet', lead(kg ? `${kg.kg} kg` : 'Weigh in', kg ? (kg.date === date ? 'today' : new Date(`${kg.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })) : 'no weigh-in yet'), '/progress')}
+    </View>
+  );
+}
+
+function Macro({ name, value, target }: { name: string; value: number; target: number | null }) {
+  const p = usePalette();
+  const share = useTween(target ? Math.min(value / target, 1) : 0, { from: 0 });
+  const left = target === null ? null : Math.round(target - value);
+  return (
+    <View style={{ gap: 3 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Body style={{ fontSize: 14, lineHeight: 18 }}>{name}</Body>
+        <Body muted style={{ fontSize: 14, lineHeight: 18 }}>
+          {left === null ? `${Math.round(value)} g` : left >= 0 ? `${left} g left` : `${-left} g over`}
+        </Body>
+      </View>
+      <View style={{ height: 3, backgroundColor: p.border }}>
+        <View style={{ width: `${share * 100}%`, height: 3, backgroundColor: p.text }} />
+      </View>
+    </View>
+  );
+}

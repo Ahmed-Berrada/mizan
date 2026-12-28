@@ -8,14 +8,12 @@ import { Paired } from '@/components/Paired';
 import { Chips } from '@/components/Chips';
 import { NumberField } from '@/components/NumberField';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
-import { defaultGrams, toLoggedFood } from '@/lib/food';
+import { defaultGrams, MEAL_NAME, toLoggedFood } from '@/lib/food';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
-
-import { MEAL_NAME } from '../(tabs)/journal';
 
 export function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
   return <Chips options={MEALS.map((m) => ({ value: m, label: MEAL_NAME[m] }))} value={value} onChange={onChange} />;
@@ -94,7 +92,7 @@ function LogProduct() {
       payload: { entryId: randomUUID(), date: params.date ?? localDate(new Date()), meal, grams: amount, food },
     });
     notify('Saved');
-    router.dismissTo('/journal');
+    router.dismissTo('/');
   };
 
   return (

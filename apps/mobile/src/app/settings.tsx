@@ -2,12 +2,21 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Switch } from 'react-native';
 
+import { Chips } from '@/components/Chips';
 import { biometricsReady, changeLock } from '@/components/LockGate';
-import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
+import { Body, Button, Card, Row, Screen, Section } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { UnsyncedEventsError, useConnection } from '@/lib/connection';
+import { FIGURE_CREDIT } from '@/lib/figures';
 import { notify } from '@/lib/notify';
 import { lockEnabled } from '@/lib/settings';
+import { setAppearance, useAppearance, type Appearance } from '@/lib/theme';
+
+const APPEARANCES: { value: Appearance; label: string }[] = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+  { value: 'phone', label: 'Like the phone' },
+];
 
 const SYNC_TEXT = {
   offline: "Server unreachable: is Tailscale on? Everything is kept on the phone until it’s back.",
@@ -16,8 +25,9 @@ const SYNC_TEXT = {
   error: 'Last sync failed.',
 } as const;
 
-export default function Me() {
+export default function Settings() {
   const { conn, lastSync, pending, rejected, sync, disconnect } = useConnection();
+  const appearance = useAppearance();
   const [lock, setLock] = useState(false);
   const [canLock, setCanLock] = useState(false);
   useEffect(() => {
@@ -40,7 +50,14 @@ export default function Me() {
 
   return (
     <Screen>
-      <Title>Me</Title>
+      <Section title="Goal">
+        <Card>
+          <Button label="Profile and goal" kind="secondary" onPress={() => router.push('/profile')} />
+        </Card>
+      </Section>
+      <Section title="Colours">
+        <Chips options={APPEARANCES} value={appearance} onChange={(v) => void setAppearance(v).catch(() => notify('Couldn’t save this choice.', 'error'))} />
+      </Section>
       <Section title="Sync">
         <Card>
           <Body>{pending === 0 ? (rejected === 0 ? 'Everything is synced.' : 'Nothing left to send.') : `${pending} change${pending > 1 ? 's' : ''} waiting to sync.`}</Body>
@@ -100,6 +117,7 @@ export default function Me() {
         </Card>
       </Section>
       <Body muted>Food data © Open Food Facts contributors (ODbL). Scores are information, not medical advice.</Body>
+      <Body muted>{FIGURE_CREDIT}</Body>
     </Screen>
   );
 }

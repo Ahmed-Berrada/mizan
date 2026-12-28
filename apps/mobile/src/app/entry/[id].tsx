@@ -30,7 +30,7 @@ export default function EditEntry() {
     return (
       <Screen>
         <Body muted>Entry not found.</Body>
-        <Button label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/journal'))} />
+        <Button label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </Screen>
     );
   }

@@ -1,4 +1,4 @@
-import { isValidBarcode, type CategoryStats, type Product } from '@mizan/core';
+import { asUnknown, commonFood, energyGap, fillFromMacros, fillFromSimilar, foodWords, isValidBarcode, mayHaveNoEnergy, nameWords, similarTo, type CategoryStats, type Language, type Product } from '@mizan/core';
 import Database from 'better-sqlite3-multiple-ciphers';
 import { statSync } from 'node:fs';
 
@@ -137,11 +137,20 @@ export interface FoodMeta {
   builtAt: string | null;
 }
 
+const MAX_GENERIC = 4;
+/** Listed after the same food as it is eaten. */
+const NOT_AS_EATEN = new Set(['cru', 'crue', 'raw', 'seche', 'sechee', 'dried', 'poudre', 'powder', 'surgele', 'surgelee', 'frozen']);
+
+const farApart = (a: Product, b: Product) => Math.abs((a.per100g.kcal ?? 0) - (b.per100g.kcal ?? 0)) > 0.4 * (b.per100g.kcal ?? 0);
+
 /** One opened food pack file. */
 class FoodPack {
   private readonly db: Database.Database;
   private readonly byCode: Database.Statement<[string], ProductRow>;
-  private readonly searchStmt: Database.Statement<[string, number], ProductRow>;
+  private readonly searchStmt: Database.Statement<[{ query: string; abroad: string; limit: number }], ProductRow>;
+  private readonly genericStmt: Database.Statement<[string], ProductRow>;
+  private readonly similarStmt: Database.Statement<[string, number], ProductRow>;
+  private readonly categoryStmt: Database.Statement<[string, number], ProductRow>;
   private readonly candidatesStmt: Database.Statement<[{ category: string; store: string; limit: number }], ProductRow>;
 
   constructor(path: string) {
@@ -158,16 +167,25 @@ class FoodPack {
       : 'SELECT p.* FROM products p';
     this.byCode = this.db.prepare(`${withConsensus} WHERE p.code = ?`);
     // bm25 relevance, boosted by popularity (log-damped); entries without brand, energy or
-    // Nutri-Score sink, since they're usually incomplete or junk.
+    // Nutri-Score sink, since they're usually incomplete or junk, and so do products not sold in
+    // the country of the language asked in.
     this.searchStmt = this.db.prepare(`
       WITH hits AS (
         SELECT p.rowid AS id, bm25(products_fts, 2.0, 1.0) - ln(1 + p.popularity) * 0.5
-          + (p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_grade IS NULL) * 2 AS rank
+          + (p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_grade IS NULL) * 2
+          + (@abroad <> '' AND ' ' || coalesce(p.countries, '') || ' ' NOT LIKE @abroad) * 4 AS rank
         FROM products_fts f JOIN products p ON p.rowid = f.rowid
-        WHERE products_fts MATCH ?
-        ORDER BY rank LIMIT ?)
+        WHERE products_fts MATCH @query
+        ORDER BY rank LIMIT @limit)
       ${withConsensus} JOIN hits h ON h.id = p.rowid
       ORDER BY h.rank`);
+    this.genericStmt = this.db.prepare(`
+      SELECT p.* FROM products_fts f JOIN products p ON p.rowid = f.rowid WHERE products_fts MATCH ? LIMIT 200`);
+    // Products to estimate an empty label from; which ones really compare is decided in core.
+    this.similarStmt = this.db.prepare(`
+      SELECT p.* FROM products_fts f JOIN products p ON p.rowid = f.rowid
+      WHERE products_fts MATCH ? AND p.kcal >= 5 LIMIT ?`);
+    this.categoryStmt = this.db.prepare('SELECT p.* FROM products p WHERE p.category = ? AND p.kcal >= 5 LIMIT ?');
     // Same comparison category, scored products only, best Nutri-Score first. The store filter
     // matches whole words in the space-separated stores column ('' = any store).
     this.candidatesStmt = this.db.prepare(`
@@ -191,10 +209,75 @@ class FoodPack {
     return null;
   }
 
-  search(text: string, limit: number): Product[] {
+  /** What I typed as a plain food ("riz", "haut de cuisse de poulet"): the reference tables, closest name first. */
+  private generic(text: string, language: Language): Product[] {
+    const wanted = foodWords(text);
+    if (!wanted.length) return [];
+    const common = commonFood(text);
+    const code = common ? (language === 'fr' ? common.ciqual : common.usda) : undefined;
+    const first = code ? this.product(code) : null;
+    const query = `name : (${toFtsQuery(wanted.join(' '))}) AND brand : ${language === 'fr' ? 'ciqual' : 'usda'}`;
+    const found = this.genericStmt
+      .all(query)
+      .map(toProduct)
+      .map((product) => {
+        const w = foodWords(product.name);
+        // "Crème, 30 % MG" is cream, "Crème de cassis" isn't.
+        const other = foodWords(product.name.split(/[,(]/)[0] as string).some((x) => !wanted.includes(x) && !/^(\d+|mg)$/.test(x));
+        return { product, words: w, length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) };
+      })
+      .filter(({ product, words: w }) => product.code !== code && wanted.every((x) => w.includes(x)))
+      // "Poulet, haut de cuisse" for "haut de cuisse de poulet": any word I said may come first.
+      .filter(({ words: w }) => wanted.includes(w[0] as string))
+      .sort((a, b) => Number(a.words[0] !== wanted[0]) - Number(b.words[0] !== wanted[0]) || a.length - b.length);
+    return [...(first ? [first] : []), ...found.map((f) => f.product)].slice(0, MAX_GENERIC);
+  }
+
+  /** Reference foods first, then products; those with values from a real label before estimates, unknown ones last. */
+  search(text: string, limit: number, language: Language = 'en', correct: (p: Product) => Product = (p) => p): Product[] {
     const query = toFtsQuery(text);
     if (!query) return [];
-    return this.searchStmt.all(query, limit).map(toProduct);
+    const generic = this.generic(text, language).slice(0, limit);
+    const seen = new Set(generic.map((p) => p.code));
+    const impossible = ({ protein, carbs, fat }: Product['per100g']) => (protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 105;
+    const rank = (p: Product) => (p.per100g.kcal === null || impossible(p.per100g) ? 2 : p.filled ? 1 : 0);
+    const products = this.searchStmt
+      .all({ query, abroad: language === 'fr' ? '% france %' : '', limit })
+      .map(toProduct)
+      .filter((p) => !seen.has(p.code))
+      .map((p) => this.fill(correct(p)))
+      .sort((a, b) => rank(a) - rank(b));
+    return [...generic.map(correct), ...products].slice(0, limit);
+  }
+
+  private readonly filledCache = new Map<string, Product>();
+
+  /** The product with usable values when its label is empty, else as it is (see core/fill.ts). */
+  fill(product: Product): Product {
+    const gap = energyGap(product);
+    if (gap === 'none') return product;
+    const cacheable = !product.corrected;
+    const cached = cacheable ? this.filledCache.get(product.code) : undefined;
+    if (cached) return cached;
+    const own = gap === 'macros' ? fillFromMacros(product) : null;
+    // Macros I read on the label myself beat any comparison; water is never compared with syrups.
+    if (own && product.corrected?.length) return own;
+    if (!own && mayHaveNoEnergy(product)) return asUnknown(product);
+    const words = nameWords(product);
+    const query = words.length ? toFtsQuery(words.join(' ')) : null;
+    const named = query ? similarTo(product, this.similarStmt.all(`name : (${query})`, 400).map(toProduct)) : [];
+    const same = product.category ? named.filter((c) => c.category === product.category || c.category === 'generic-foods') : named;
+    const similar =
+      fillFromSimilar(product, same) ??
+      fillFromSimilar(product, named) ??
+      (product.category ? fillFromSimilar(product, similarTo(product, this.categoryStmt.all(product.category, 400).map(toProduct))) : null);
+    // Its own macros, unless they are half empty too: chicken with protein and no fat.
+    const filled = own && !(similar && farApart(own, similar)) ? own : (similar ?? asUnknown(product));
+    if (cacheable) {
+      if (this.filledCache.size > 5000) this.filledCache.clear();
+      this.filledCache.set(product.code, filled);
+    }
+    return filled;
   }
 
   private readonly statsCache = new Map<string, CategoryStats>();
@@ -306,8 +389,12 @@ export class FoodDb {
     return this.current.product(code);
   }
 
-  search(text: string, limit: number): Product[] {
-    return this.current.search(text, limit);
+  search(text: string, limit: number, language?: Language, correct?: (p: Product) => Product): Product[] {
+    return this.current.search(text, limit, language, correct);
+  }
+
+  fill(product: Product): Product {
+    return this.current.fill(product);
   }
 
   categoryStats(category: string | null): CategoryStats {

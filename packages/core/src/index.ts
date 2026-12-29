@@ -3,6 +3,7 @@ export * from './recording';
 export * from './events';
 export * from './product';
 export * from './quality';
+export * from './fill';
 export * from './score';
 export * from './alternatives';
 export * from './nutrition';

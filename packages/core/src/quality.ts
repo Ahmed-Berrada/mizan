@@ -7,6 +7,8 @@ import type { Per100g, Product } from './product';
  */
 export type QualityIssueCode =
   | 'missing_energy'
+  | 'energy_from_macros'
+  | 'estimated_from_similar'
   | 'missing_macros'
   | 'energy_mismatch'
   | 'energy_looks_like_kj'
@@ -125,7 +127,7 @@ const issue = (code: QualityIssueCode, severity: Severity, message: string): Qua
 });
 
 export function checkProduct(
-  product: Pick<Product, 'per100g' | 'qualityErrors' | 'consensus' | 'corrected'> & Partial<Pick<Product, 'category' | 'categories'>>,
+  product: Pick<Product, 'per100g' | 'qualityErrors' | 'consensus' | 'corrected' | 'filled'> & Partial<Pick<Product, 'category' | 'categories'>>,
   stats?: CategoryStats,
 ): QualityReport {
   const n = product.per100g;
@@ -135,6 +137,11 @@ export function checkProduct(
 
   const values = Object.values(n).filter((v): v is number => v !== null);
   if (values.some((v) => v < 0)) issues.push(issue('negative_value', 'major', t('A nutrient value is negative.')));
+
+  if (product.filled?.from === 'macros') issues.push(issue('energy_from_macros', 'minor', t('Calories were missing: worked out from protein, carbohydrates and fat.')));
+  if (product.filled?.from === 'similar') {
+    issues.push(issue('estimated_from_similar', 'major', t('The label isn’t filled in: values estimated from {n} similar products.', { n: product.filled.n })));
+  }
 
   if (n.kcal === null) issues.push(issue('missing_energy', 'major', t('Energy (kcal) is missing.')));
   if (n.protein === null || n.carbs === null || n.fat === null) {

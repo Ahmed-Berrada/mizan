@@ -3,7 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 
-import { healthScore, isTimeZone, looseEventBatchSchema, splitValidEvents, rankAlternatives, t, type Per100g, type Product } from '@mizan/core';
+import { healthScore, isTimeZone, language, looseEventBatchSchema, splitValidEvents, rankAlternatives, t, type Per100g, type Product } from '@mizan/core';
 
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -239,7 +239,7 @@ export function createApp({ vault, foods, beauty, watch, options, readPhoto, loo
     const code = c.req.param('code');
     if (!/^\d{6,14}$/.test(code)) return error(c, 400, 'invalid_code');
     const found = foods.product(code) ?? (await lookup.product(code));
-    const product = found ? corrector(vault)(found) : null;
+    const product = found ? foods.fill(corrector(vault)(found)) : null;
     return product
       ? c.json({ product, health: healthScore(product, foods.categoryStats(product.category)) })
       : error(c, 404, 'not_found');
@@ -268,11 +268,11 @@ export function createApp({ vault, foods, beauty, watch, options, readPhoto, loo
   app.get('/api/search', requireDevice, (c) => {
     const parsed = searchSchema.safeParse(c.req.query());
     if (!parsed.success) return error(c, 400, 'invalid_query');
-    const products = foods.search(parsed.data.q, parsed.data.limit).map(corrector(vault));
+    const products = foods.search(parsed.data.q, parsed.data.limit, language(), corrector(vault));
     return c.json({
       products: products.map((product) => {
         const health = healthScore(product, foods.categoryStats(product.category));
-        return { product, health: { score: health.score, label: health.label, confidence: health.confidence } };
+        return { product, kcal: health.quality.kcal, health: { score: health.score, label: health.label, confidence: health.confidence } };
       }),
     });
   });

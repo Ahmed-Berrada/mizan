@@ -13,6 +13,9 @@ A Shortcut on the phone sends the last 7 days to `POST /api/health-import` each 
 - A paid bridge app: more automatic, costs money every year.
 - A native app with HealthKit: needs a paid Apple account.
 
+## Workouts (added 2026-12-29)
+The same route also takes heart rate and active energy of the last hours, sent when a watch workout ends. The server measures my sessions with them, by time: the samples themselves are not kept. A web app can neither start a workout on the watch nor write to Health.
+
 ## Consequences
 - Free, and nothing leaves my network.
 - The Shortcut is set up by hand once, and runs only when the phone is unlocked.

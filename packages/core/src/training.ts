@@ -82,13 +82,15 @@ export interface Workout {
   name: string | null;
   routineId: string | null;
   startedAt: string;
+  /** When it was finished the first time, null while it runs. */
+  endedAt: string | null;
   finished: boolean;
   sets: WorkoutSet[];
 }
 
 /** Beyond this many reps (done + in reserve), 1RM formulas are guesswork. */
 const MAX_E1RM_REPS = 12;
-const reliableE1rm = (s: Pick<WorkoutSet, 'weightKg' | 'reps' | 'rir'>) => s.weightKg > 0 && s.reps > 0 && s.reps + (s.rir ?? 0) <= MAX_E1RM_REPS;
+export const reliableE1rm = (s: Pick<WorkoutSet, 'weightKg' | 'reps' | 'rir'>) => s.weightKg > 0 && s.reps > 0 && s.reps + (s.rir ?? 0) <= MAX_E1RM_REPS;
 
 /**
  * Estimated one-rep max (Epley), counting reps in reserve as reps that were possible. Longer
@@ -119,24 +121,31 @@ function adoptOrphanSteps(ordered: WorkoutSet[], byId: Map<string, WorkoutSet>):
 export function buildWorkouts(events: MizanEvent[]): Workout[] {
   const sorted = [...events].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   const sets = new Map<string, WorkoutSet>();
-  const finishes = new Map<string, { name: string; routineId: string | null }>();
+  const finishes = new Map<string, { name: string; routineId: string | null; startedAt?: string; endedAt: string }>();
   for (const e of sorted) {
     if (e.type === 'workout_set') sets.set(e.payload.setId, { ...e.payload, at: sets.get(e.payload.setId)?.at ?? e.occurredAt });
     else if (e.type === 'set_delete') sets.delete(e.payload.setId);
-    else if (e.type === 'workout_finish') finishes.set(e.payload.workoutId, { name: e.payload.name, routineId: e.payload.routineId });
+    else if (e.type === 'workout_finish') {
+      const first = finishes.get(e.payload.workoutId);
+      const startedAt = e.payload.startedAt ?? first?.startedAt;
+      finishes.set(e.payload.workoutId, { name: e.payload.name, routineId: e.payload.routineId, endedAt: first?.endedAt ?? e.occurredAt, ...(startedAt ? { startedAt } : {}) });
+    }
   }
   const workouts = new Map<string, Workout>();
   const ordered = [...sets.values()].sort((a, b) => a.at.localeCompare(b.at));
   adoptOrphanSteps(ordered, sets);
   for (const set of ordered) {
-    const w = workouts.get(set.workoutId) ?? { workoutId: set.workoutId, name: null, routineId: null, startedAt: set.at, finished: false, sets: [] };
+    const w = workouts.get(set.workoutId) ?? { workoutId: set.workoutId, name: null, routineId: null, startedAt: set.at, endedAt: null, finished: false, sets: [] };
     w.sets.push(set);
     w.routineId = set.routineId ?? w.routineId;
     workouts.set(set.workoutId, w);
   }
   for (const [id, f] of finishes) {
     const w = workouts.get(id);
-    if (w) Object.assign(w, { name: f.name, routineId: f.routineId ?? w.routineId, finished: true });
+    if (!w) continue;
+    Object.assign(w, { name: f.name, routineId: f.routineId ?? w.routineId, finished: true, endedAt: f.endedAt });
+    // Never later than the first set, whatever the phone's clock said.
+    if (f.startedAt && Date.parse(f.startedAt) < Date.parse(w.startedAt)) w.startedAt = f.startedAt;
   }
   return [...workouts.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
@@ -175,35 +184,53 @@ export function exerciseHistory(workouts: Workout[], exerciseId: string): Exerci
   return out;
 }
 
+/** A set with the day of its session. */
+export type DatedSet = WorkoutSet & { date: string };
+
 export interface Records {
   /** Weight records are null when only bodyweight sets (0 kg) were logged. */
-  heaviest: WorkoutSet | null;
+  heaviest: DatedSet | null;
   /** From sets of 12 reps or fewer only. */
-  bestE1rm: { value: number; set: WorkoutSet } | null;
+  bestE1rm: { value: number; set: DatedSet } | null;
+  /** Kilos × reps of one set; drop set steps don't count. */
+  bestSetVolume: { value: number; set: DatedSet } | null;
+  /** All kilos of a session, drop set steps included. */
   mostVolumeSession: { volume: number; date: string } | null;
   /** Longest bodyweight set (0 kg), null when every set had a load. */
-  mostReps: WorkoutSet | null;
+  mostReps: DatedSet | null;
+  /** All reps of a session, drop set steps included. */
+  mostTotalReps: { reps: number; date: string } | null;
 }
 
+const round1 = (n: number) => Math.round(n * 10) / 10;
+export const sessionVolume = (s: ExerciseSession): number => round1([...s.sets, ...(s.drops ?? [])].reduce((n, x) => n + x.weightKg * x.reps, 0));
+export const sessionReps = (s: ExerciseSession): number => [...s.sets, ...(s.drops ?? [])].reduce((n, x) => n + x.reps, 0);
+
+/** `history` as `exerciseHistory` gives it, most recent first. A tie keeps the day it was first done. */
 export function personalRecords(history: ExerciseSession[]): Records {
-  let heaviest: WorkoutSet | null = null;
-  let best: Records['bestE1rm'] = null;
-  let mostVolume: Records['mostVolumeSession'] = null;
-  let mostReps: WorkoutSet | null = null;
-  for (const session of history) {
-    const volume = [...session.sets, ...(session.drops ?? [])].reduce((s, x) => s + x.weightKg * x.reps, 0);
-    if (volume > (mostVolume?.volume ?? 0)) mostVolume = { volume, date: session.date };
-    for (const set of session.sets) {
+  const out: Records = { heaviest: null, bestE1rm: null, bestSetVolume: null, mostVolumeSession: null, mostReps: null, mostTotalReps: null };
+  for (const session of [...history].reverse()) {
+    const { date } = session;
+    const volume = sessionVolume(session);
+    if (volume > (out.mostVolumeSession?.volume ?? 0)) out.mostVolumeSession = { volume, date };
+    const reps = sessionReps(session);
+    if (reps > (out.mostTotalReps?.reps ?? 0)) out.mostTotalReps = { reps, date };
+    for (const done of session.sets) {
+      const set = { ...done, date };
       if (set.weightKg === 0) {
-        if (set.reps > (mostReps?.reps ?? 0)) mostReps = set;
+        if (set.reps > (out.mostReps?.reps ?? 0)) out.mostReps = set;
         continue;
       }
-      if (set.weightKg > (heaviest?.weightKg ?? 0)) heaviest = set;
-      const v = e1rm(set.weightKg, set.reps, set.rir);
-      if (reliableE1rm(set) && v > (best?.value ?? 0)) best = { value: v, set };
+      // At the same weight, more reps is the better record.
+      const heaviest = out.heaviest;
+      if (!heaviest || set.weightKg > heaviest.weightKg || (set.weightKg === heaviest.weightKg && set.reps > heaviest.reps)) out.heaviest = set;
+      const one = e1rm(set.weightKg, set.reps, set.rir);
+      if (reliableE1rm(set) && one > (out.bestE1rm?.value ?? 0)) out.bestE1rm = { value: one, set };
+      const lifted = round1(set.weightKg * set.reps);
+      if (lifted > (out.bestSetVolume?.value ?? 0)) out.bestSetVolume = { value: lifted, set };
     }
   }
-  return { heaviest, bestE1rm: best, mostVolumeSession: mostVolume, mostReps };
+  return out;
 }
 
 export interface Suggestion {

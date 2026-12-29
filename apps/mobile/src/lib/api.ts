@@ -1,4 +1,4 @@
-import type { BeautyProduct, CareSheet, Confidence, HealthScore, MizanEvent, Product, ScoreLabel, WatchReport } from '@mizan/core';
+import type { BeautyProduct, CareAlternatives, CareSheet, Confidence, HealthScore, MizanEvent, Product, ScoreLabel, WatchReport } from '@mizan/core';
 
 // Also reads the phone's language: every request says it.
 import { language } from './i18n';
@@ -79,7 +79,7 @@ export interface StoredEvent {
 /** The iPhone Shortcut's token, as far as the app may know it. */
 export interface HealthLink {
   createdAt: string;
-  last: { at: string; days: number; nights: number; ignored: string[] } | null;
+  last: { at: string; days: number; nights: number; workouts?: number; ignored: string[] } | null;
 }
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -148,6 +148,8 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
     careProduct: (code: string) => request<CareResponse>(`/api/care/products/${encodeURIComponent(code)}`),
     careSearch: (q: string) => request<{ products: BeautyProduct[] }>(`/api/care/search?q=${encodeURIComponent(q)}&limit=20`),
     careCheck: (ingredients: string) => post<{ sheet: CareSheet }>('/api/care/check', { ingredients }),
+    /** Better cosmetics of the same kind. `ingredients`: my own list, when it isn't the database's. */
+    careBetter: (code: string, ingredients: string | null) => post<CareAlternatives>('/api/care/better', ingredients === null ? { code } : { code, ingredients }),
     /** The text of a photographed ingredient list, read on my server. */
     carePhoto: (jpeg: Blob) =>
       request<{ text: string }>('/api/care/photo', { method: 'POST', body: jpeg, headers: { 'content-type': 'image/jpeg' } }, 60_000),

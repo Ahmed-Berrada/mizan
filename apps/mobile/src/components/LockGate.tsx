@@ -93,6 +93,7 @@ export function LockGate({ children }: { children: ReactNode }) {
     if (!covered) return;
     Keyboard.dismiss();
     // The back button must not move the screens underneath.
+    if (Platform.OS === 'web') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => sub.remove();
   }, [covered]);

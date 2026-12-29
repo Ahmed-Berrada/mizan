@@ -159,11 +159,23 @@ const exerciseNote = z.object({
   payload: z.object({ workoutId: z.uuid(), exerciseId, text: z.string().trim().max(500) }),
 });
 
+/** My standing note on an exercise ("seat at 4"), shown every time. Latest wins; empty removes it. */
+const exerciseMemo = z.object({
+  type: z.literal('exercise_memo'),
+  payload: z.object({ exerciseId, text: z.string().trim().max(500) }),
+});
+
 const setDelete = z.object({ type: z.literal('set_delete'), payload: z.object({ setId: z.uuid() }) });
 
 const workoutFinish = z.object({
   type: z.literal('workout_finish'),
-  payload: z.object({ workoutId: z.uuid(), name: z.string().trim().min(1).max(100), routineId: z.uuid().nullable() }),
+  payload: z.object({
+    workoutId: z.uuid(),
+    name: z.string().trim().min(1).max(100),
+    routineId: z.uuid().nullable(),
+    /** When I opened the session, before its first set. */
+    startedAt: z.iso.datetime({ offset: true }).optional(),
+  }),
 });
 
 export const plannedExerciseSchema = z.object({
@@ -217,16 +229,14 @@ const healthDay = z.object({
   }),
 });
 
-/** A workout recorded by the watch. Same start again = the same workout sent twice; latest wins. */
-const watchWorkout = z.object({
-  type: z.literal('watch_workout'),
+/** What the watch measured during one of my workouts. Latest wins. */
+const workoutHealth = z.object({
+  type: z.literal('workout_health'),
   payload: z.object({
-    startedAt: z.iso.datetime({ offset: true }),
-    endedAt: z.iso.datetime({ offset: true }),
-    kind: z.string().trim().min(1).max(100),
-    activeKcal: z.number().min(0).max(20_000).nullable(),
+    workoutId: z.uuid(),
     averageHr: z.number().min(20).max(250).nullable(),
     maxHr: z.number().min(20).max(250).nullable(),
+    activeKcal: z.number().min(0).max(20_000).nullable(),
   }),
 });
 
@@ -302,7 +312,8 @@ export const eventSchema = z
       favourite,
       workoutPlan,
       exerciseNote,
-      watchWorkout,
+      workoutHealth,
+      exerciseMemo,
       waist,
       bodyPhoto,
       bodyPhotoDelete,

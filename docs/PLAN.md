@@ -95,3 +95,6 @@ Slices, rules and progress live in one place: [the spec](superpowers/specs/2026-
 - [x] Slice 7: progress and weekly check-in
 - [x] Slice 10: copy a food, a meal or a day
 - [x] Slice 11: French and English
+
+## M12 · First feedback
+Slices and progress: [the spec](superpowers/specs/2026-12-29-first-feedback.md).

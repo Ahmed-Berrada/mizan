@@ -4,7 +4,11 @@ Usage:
     curl -L -o exercises.json \\
         https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json
     uv run python -m mizan_pipeline.exercises exercises.json \\
-        ../packages/core/src/data/exercises.json
+        ../packages/core/src/data/exercises.json \\
+        ../packages/core/src/data/library-steps.json
+
+The second file holds the source's English steps for the exercises whose instructions I haven't
+rewritten in instructions.json (next to it).
 """
 
 from __future__ import annotations
@@ -55,12 +59,26 @@ def trim(entry: dict) -> dict:
     }
 
 
+def library_steps(entries: list[dict], wanted: set[str]) -> dict[str, list[str]]:
+    steps = {
+        e["id"]: [line.strip() for line in e.get("instructions", []) if line.strip()]
+        for e in entries
+        if e["id"] in wanted
+    }
+    return {ident: lines for ident, lines in sorted(steps.items()) if lines}
+
+
 def main() -> None:
-    src, dst = Path(sys.argv[1]), Path(sys.argv[2])
-    entries = [trim(e) for e in json.loads(src.read_text())] + [extra(row) for row in EXTRA]
+    src, dst, steps_dst = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+    source = json.loads(src.read_text())
+    entries = [trim(e) for e in source] + [extra(row) for row in EXTRA]
     library = sorted(entries, key=lambda e: e["name"])
     dst.write_text(json.dumps(library, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"{len(library)} exercises -> {dst}")
+    rewritten = set(json.loads(dst.with_name("instructions.json").read_text())["of"])
+    steps = library_steps(source, {e["id"] for e in library} - rewritten)
+    steps_dst.write_text(json.dumps(steps, ensure_ascii=False, separators=(",", ":")) + "\n")
+    print(f"{len(steps)} exercises with original steps -> {steps_dst}")
 
 
 if __name__ == "__main__":

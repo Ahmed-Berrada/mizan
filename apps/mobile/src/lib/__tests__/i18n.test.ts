@@ -1,7 +1,8 @@
 import * as ts from 'typescript';
 
 import { FR as CORE, WORDS as CORE_WORDS } from '../../../../../packages/core/src/fr';
-import { FR } from '../fr';
+import { FR as BASE_FR } from '../fr';
+import { FR_EXO } from '../fr.exo';
 import { WORDS } from '../words';
 
 declare const __dirname: string;
@@ -12,13 +13,14 @@ const fs = jest.requireActual<{
   readFileSync: (path: string, encoding: 'utf8') => string;
 }>('node:fs');
 
+const FR: Readonly<Record<string, string>> = { ...BASE_FR, ...FR_EXO };
 /** What the app can show in French: its own texts and those of the shared package. */
 const shared: Readonly<Record<string, string>> = { ...CORE_WORDS, ...CORE };
 const all = { ...shared, ...FR };
 
 const SRC = `${__dirname}/../..`;
 /** Not sources of texts: the tests, the dictionary and the generated figures. */
-const SKIP = /__tests__|lib\/fr\.ts$|lib\/figures\.data\.ts$/;
+const SKIP = /__tests__|lib\/fr(\.\w+)?\.ts$|lib\/figures\.data\.ts$/;
 const FILES = fs
   .readdirSync(SRC, { recursive: true })
   .filter((f) => /\.tsx?$/.test(f) && !SKIP.test(f))

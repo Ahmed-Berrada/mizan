@@ -1,4 +1,4 @@
-import { PLAIN_WORDS, type CareSheet, type CareStatus, type SheetIngredient } from './cosmetics';
+import { inciKey, isSerious, PLAIN_WORDS, type CareSheet, type SheetIngredient } from './cosmetics';
 import { FR_COSMETICS_SCORE } from './fr.cosmetics-score';
 import { addFrench, t, tn } from './i18n';
 import { labelFor, type ScoreLabel } from './score';
@@ -42,16 +42,21 @@ const MAX_LIMITED = 10;
 /** Above this share of names not recognised, a score would mostly rate what we can't read. */
 const MAX_UNREAD = 0.2;
 
-/** Fewer names than this is often a list cut short, though a soap or an oil can be that simple. */
+/** Fewer names than this is a list cut short, or not a list, except for the simple products below. */
 const SHORT_LIST = 5;
+/** What an oil, a butter, a soap, a talc or an alum stone is made of. */
+const SIMPLE = /\b(OIL|BUTTER|PETROLATUM|PARAFFIN|PARAFFINUM LIQUIDUM|CERA|TALC|ALUM|KAOLIN)\b|^(SODIUM|POTASSIUM) (OLIVATE|PALMATE|PALM KERNELATE|COCOATE|TALLOWATE|STEARATE|SHEA BUTTERATE)$/i;
+const BESIDE = /^(AQUA|PARFUM|AROMA|GLYCERIN|TOCOPHEROL|TOCOPHERYL ACETATE|SODIUM CHLORIDE|SODIUM HYDROXIDE)$/i;
 
 const nameOf = (i: SheetIngredient) => i.name ?? i.label;
-const isSerious = (s: CareStatus): s is Serious => (SERIOUS as readonly CareStatus[]).includes(s);
-const isHazard = (i: SheetIngredient) => i.findings.some((f) => f.hazard);
+const isSimple = (sheet: CareSheet) => {
+  const names = sheet.ingredients.map(nameOf);
+  return names.some((n) => SIMPLE.test(n)) && names.every((n) => SIMPLE.test(n) || BESIDE.test(n));
+};
 
 function seriousText(i: SheetIngredient, status: Serious): string {
   const name = nameOf(i);
-  if (status === 'banned') return isHazard(i) ? t('{name}: banned in the EU, recognised health hazard', { name }) : t('{name}: banned in the EU', { name });
+  if (status === 'banned') return t('{name}: banned in the EU', { name });
   if (status === 'disruptor') return t('{name}: recognised endocrine disruptor', { name });
   return t('{name}: under evaluation, not proven', { name });
 }
@@ -61,6 +66,13 @@ export function careScore(sheet: CareSheet): CareScore {
   if (sheet.state === 'missing') return none(t('No score without the ingredient list.'));
   // Water alone, or water and perfume: somebody stopped typing.
   if (sheet.state === 'partial' || sheet.ingredients.every((i) => PLAIN_WORDS.has(nameOf(i)))) return none(t('No score: the list is incomplete or can’t be read well enough.'));
+  // It could hide something worse, unless that is already counted or the product is at the bottom anyway.
+  const read = new Set(sheet.ingredients.map((i) => i.name));
+  const banned = sheet.ingredients.some((i) => i.status === 'banned');
+  const close = banned ? undefined : sheet.ingredients.find((i) => i.resembles && !read.has(i.resembles));
+  if (close?.resembles) return none(t('No score: “{label}” can’t be read, and it looks like {name}.', { label: close.label, name: close.resembles }));
+  if (sheet.ingredients.length < SHORT_LIST && !isSimple(sheet))
+    return none(tn(sheet.ingredients.length, 'No score: only one name on this list, it is probably incomplete.', 'No score: only {n} names on this list, it is probably incomplete.'));
   const unread = sheet.ingredients.filter((i) => i.status === 'unknown').length;
   if (unread > sheet.ingredients.length * MAX_UNREAD)
     return none(t('No score: {n} names out of {total} are not recognised.', { n: unread, total: sheet.ingredients.length }));
@@ -73,25 +85,16 @@ export function careScore(sheet: CareSheet): CareScore {
     reasons.push({ level, points: taken, text });
   };
   const serious = SERIOUS.flatMap((status) =>
-    sheet.ingredients
-      .filter((i) => i.status === status)
-      // A recognised health hazard first: it leaves no point at all.
-      .sort((a, b) => Number(isHazard(b)) - Number(isHazard(a)))
-      .map((ingredient) => ({ status, ingredient })),
+    sheet.ingredients.filter((i) => i.status === status).map((ingredient) => ({ status, ingredient })),
   );
   serious.forEach(({ status, ingredient }, i) => {
-    const first = isHazard(ingredient) ? 100 : 100 - CARE_CAP[status];
-    take(i === 0 ? first : EXTRA[status], status, seriousText(ingredient, status));
+    take(i === 0 ? 100 - CARE_CAP[status] : EXTRA[status], status, seriousText(ingredient, status));
   });
   const limited = sheet.ingredients.filter((i) => i.status === 'limited').length;
   if (limited > 0 && score > 0) take(Math.min(limited, MAX_LIMITED), 'limited', tn(limited, 'One ingredient with a legal limit', '{n} ingredients with a legal limit'));
 
-  const total = sheet.ingredients.length;
-  const notes = [
-    unread > 0 && tn(unread, 'One name was not recognised: it doesn’t count.', '{n} names were not recognised: they don’t count.'),
-    total < SHORT_LIST && tn(total, 'Only one name on this list: check that it is complete.', 'Only {n} names on this list: check that it is complete.'),
-  ];
-  return { score, label: labelFor(score), reasons, note: notes.filter(Boolean).join(' ') || null };
+  const note = unread > 0 ? tn(unread, 'One name was not recognised: it doesn’t count.', '{n} names were not recognised: they don’t count.') : null;
+  return { score, label: labelFor(score), reasons, note };
 }
 
 /* ---------- better options ---------- */
@@ -109,6 +112,12 @@ export interface CareCandidate {
   clear: boolean;
   fluoride: boolean;
   uvFilter: boolean;
+  /** Filters added to protect the skin, when titanium or zinc may only be there for the colour. */
+  organicFilter: boolean;
+  /** Aluminium salts: they stop sweat, a plain deodorant doesn't. */
+  antiperspirant: boolean;
+  /** The same for two products with the same ingredients. */
+  list: string;
   spf: number | null;
   /** Names of what is banned, disrupting or under evaluation. */
   flagged: readonly string[];
@@ -117,6 +126,7 @@ export interface CareCandidate {
 export interface CareTarget {
   code: string;
   name: string;
+  brand: string | null;
   /** As written by pipeline/mizan_pipeline/kinds.py. The candidates are of the same one. */
   kind: string;
   sheet: CareSheet;
@@ -128,7 +138,23 @@ export interface CareAlternative {
   reason: string;
 }
 
-const FLUORIDE = /FLUORIDE|FLUOROPHOSPHATE|OLAFLUR/i;
+/** The forms that protect teeth, not traces of calcium fluoride in a plant extract. */
+const FLUORIDE = /^(SODIUM|STANNOUS|AMINE) FLUORIDE$|MONOFLUOROPHOSPHATE|^(OLA|DECTA|HETA)FLUR$/i;
+const ALUMINIUM_SALT = /^ALUMINI?UM\b.*(CHLOR|SULFATE)/i;
+const MINERAL_FILTER = /^(TITANIUM DIOXIDE|ZINC OXIDE|CI 77891|CI 77947)\b/i;
+/** Left on the skin by day. Elsewhere (perfume, shampoo) a UV filter protects the product itself. */
+const LEAVE_ON = /(cream|serum|foundation|concealer|powder|blush|lipstick|lip-balm|body-oil)$/;
+
+const uses = (sheet: CareSheet) => {
+  const filters = sheet.ingredients.filter((i) => i.findings.some((f) => f.list === 'annex-VI')).map(nameOf);
+  return {
+    fluoride: sheet.ingredients.some((i) => FLUORIDE.test(nameOf(i))),
+    uvFilter: filters.length > 0,
+    organicFilter: filters.some((name) => !MINERAL_FILTER.test(name)),
+    antiperspirant: sheet.ingredients.some((i) => ALUMINIUM_SALT.test(nameOf(i))),
+  };
+};
+const sameName = (p: { name: string; brand: string | null }) => `${inciKey(p.brand ?? '')}|${inciKey(p.name)}`;
 
 /** Sun protection written in a name: "SPF 50+", "IP30", "FPS 50". */
 export function spfIn(name: string): number | null {
@@ -150,8 +176,8 @@ export function careCandidate(product: { code: string; name: string; brand: stri
     local,
     score,
     clear: sheet.ingredients.length >= SHORT_LIST && sheet.ingredients.every((i) => i.status !== 'unknown'),
-    fluoride: sheet.ingredients.some((i) => FLUORIDE.test(nameOf(i))),
-    uvFilter: sheet.ingredients.some((i) => i.findings.some((f) => f.list === 'annex-VI')),
+    ...uses(sheet),
+    list: [...new Set(sheet.ingredients.map((i) => inciKey(nameOf(i))))].sort().join(),
     spf: spfIn(name),
     flagged: sheet.ingredients.filter((i) => isSerious(i.status)).map(nameOf),
   };
@@ -173,27 +199,32 @@ function reasonFor(target: CareSheet, candidate: CareCandidate): string {
 /**
  * Better products among those of the same kind. Sold in France first, then the best score (within
  * 5 points it is a tie), then the most scanned. Only lists read in full count. A fluoride toothpaste
- * is only compared with fluoride ones, and a sunscreen with those that filter UV and protect at
- * least as much: a better list isn't worth losing that.
+ * is only compared with fluoride ones, an antiperspirant with antiperspirants, and a sunscreen or a
+ * day cream with UV filters with those that have some and protect at least as much: a better list
+ * isn't worth losing that.
  */
 export function betterCare(target: CareTarget, candidates: readonly CareCandidate[], limit = 10): CareAlternative[] {
   const { score } = careScore(target.sheet);
   if (score === null) return [];
-  const fluoride = target.sheet.ingredients.some((i) => FLUORIDE.test(nameOf(i)));
+  const own = uses(target.sheet);
   const sunscreen = target.kind.endsWith('sunscreen');
+  const protects = LEAVE_ON.test(target.kind) && own.organicFilter;
   const spf = spfIn(target.name);
-  const seen = new Set<string>();
+  const seen = new Set([sameName(target)]);
   return candidates
     .filter(
       (c) =>
         c.code !== target.code && c.clear && c.brand && c.score - score >= MIN_GAIN &&
-        (!fluoride || c.fluoride) && (!sunscreen || c.uvFilter) && (spf === null || (c.spf ?? 0) >= spf),
+        (!own.fluoride || c.fluoride) && (!target.kind.endsWith('deodorant') || c.antiperspirant === own.antiperspirant) &&
+        (!sunscreen || c.uvFilter) && (!protects || c.organicFilter || (c.uvFilter && c.spf !== null)) && (spf === null || (c.spf ?? 0) >= spf),
     )
     .sort((a, b) => Number(b.local) - Number(a.local) || tie(b.score) - tie(a.score) || b.popularity - a.popularity || a.code.localeCompare(b.code))
     .filter((c) => {
-      // The same product in two sizes is one suggestion.
-      const key = `${c.brand}|${c.name}`.toLowerCase();
-      return !seen.has(key) && seen.add(key);
+      // The same product in two sizes, or the same formula under two names, is one suggestion.
+      const keys = [sameName(c), c.list];
+      if (keys.some((key) => seen.has(key))) return false;
+      keys.forEach((key) => seen.add(key));
+      return true;
     })
     .slice(0, limit)
     .map((candidate) => ({ candidate, reason: reasonFor(target.sheet, candidate) }));

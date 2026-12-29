@@ -103,6 +103,10 @@ export interface LabelItem {
   label: string;
   /** Names to try, best first. */
   candidates: string[];
+  /** Names in brackets after it: often the official name of a common one. */
+  aside: string[];
+  /** Brackets cut the name in two: without what they hold, it may be another substance. */
+  broken: boolean;
   /** What is printed in brackets after it: a translation, or another ingredient. */
   inside: LabelItem[];
   nano: boolean;
@@ -124,7 +128,7 @@ export interface ParsedLabel {
 /** Text is made of single spaces before any of these runs, and every repeat is bounded: a hostile text can't slow them down. */
 const HEADER = /\b(?:ingr[eé]dien[a-zé]{0,10}|inci|composition)\b(?:[^:,\n]{0,40}:| ?;)/i;
 const HEADER_WORD = /^[^\p{L}\d]{0,20}(?:ingr[eé]dient[a-zé]{0,10}|inci)\b[\s/:.-]{0,10}/iu;
-const NEXT_HEADER = /\b(?:ingr[eé]dien[a-zé]{0,10}|inci) ?[:;]/gi;
+const NEXT_HEADER = /\b(?:(?:in)?active |other )?(?:ingr[eé]dien[a-zé]{0,10}|inci) ?[:;]/gi;
 const MAY_CONTAIN = /\+ ?\/ ?-|±|\b(?:may|can) contain\b|\bpeut contenir\b|\bkann enthalten\b|\bpuede contener\b/i;
 /** Factory code of a pack. */
 const PACK_CODE = /\(? ?\bF\.? ?[I1L]\.? ?L\.?[ :.]{0,4}[A-Z]{0,2}\d{1,12}(?:[/ ]\d{1,6}){0,2} ?\)?/gi;
@@ -172,9 +176,9 @@ export function splitNames(text: string): string[] {
       if (!commaInName(text, i)) cut(i);
     } else if (/\s/.test(text[i + 1] ?? '')) {
       if (c === ':') cut(i);
-      else if ((c === '-' || c === '–' || c === '—') && /\s/.test(text[i - 1] ?? '')) cut(i);
+      else if ((c === '-' || c === '–' || c === '—') && /[\s)]/.test(text[i - 1] ?? '')) cut(i);
       // Not after "NO." or an initial, which belong to the name.
-      else if (c === '.' && /[\p{L}\d]{3}$/u.test(text.slice(Math.max(0, i - 3), i))) cut(i);
+      else if (c === '.' && /(?:[\p{L}\d]{3}|[\s)])$/u.test(text.slice(Math.max(0, i - 3), i))) cut(i);
     }
   }
   parts.push(text.slice(from));
@@ -195,6 +199,9 @@ function balance(text: string): string {
   for (const i of open) out[i] = ' ';
   return out.join('');
 }
+
+/** Words around a name: "Contient du fluorure de sodium", "INGREDIENTS Cyclopentasiloxane". */
+const AROUND = /^(?:(?:in)?active )?ingr[eé]di\w* |^(?:contient|contains|contiene) (?:(?:du|de|des) )?|^du | à$/giu;
 
 const EDGE = ' .,:;/+-';
 /** Without marks, percentages and stray punctuation at both ends. */
@@ -236,14 +243,16 @@ function itemsOf(chunk: string, mayContain: boolean, level = 0): LabelItem[] {
   const single = read.filter((g) => g.names.length === 1).map((g) => g.text);
   const nested = read.filter((g) => g.names.length > 1).flatMap((g) => g.names.flatMap((part) => itemsOf(part, mayContain, level + 1)));
   const nano = /\bnano\b|^\W{0,20}colloidal\b/i.test(outer) || single.some((g) => /\bnano\b/i.test(g));
-  const withoutNano = (s: string) => tidy(s.replace(/\bnano\b/gi, ' '));
+  const withoutNano = (s: string) => tidy(tidy(s.replace(/\bnano\b/gi, ' ')).replace(AROUND, ' '));
 
   const main = withoutNano(outer);
-  const candidates = [main, withoutNano(chunk.replace(/[()]/g, ' ')), ...single.map(withoutNano)].filter((s) => /[\p{L}]{2}|\d{5}/u.test(s));
+  const isName = (s: string) => /[\p{L}]{2}|\d{5}/u.test(s);
+  const candidates = [main, withoutNano(chunk.replace(/[()]/g, ' '))].filter(isName);
+  const aside = single.map(withoutNano).filter(isName);
   const label = tidy(nested.length ? outer : chunk).slice(0, 120);
   if (candidates.length === 0 || !label) return nested;
   const inside = single.flatMap((g) => itemsOf(g, mayContain, level + 1));
-  return [{ label, candidates: [...new Set(candidates)], inside, nano, mayContain }, ...nested];
+  return [{ label, candidates: [...new Set(candidates)], aside, broken: /[\p{L}\d]\W*\([^()]*\)\W*\p{L}/u.test(chunk), inside, nano, mayContain }, ...nested];
 }
 
 /** Items of a piece of text, always present first, then those it may contain. */
@@ -267,7 +276,7 @@ export function parseIngredients(input: string): ParsedLabel {
     .normalize('NFKC')
     .replace(/&(?:quot|gt|lt|nbsp|#\d{1,5});/g, ' ')
     .replace(/&amp;/g, '&')
-    .replace(/\r\n?/g, '\n')
+    .replace(/\r\n?|\\n/g, '\n')
     .replace(/[\u0000-\u0009\u000b-\u001f\u007f\u00ad\u200b-\u200f\ufeff]/g, ' ')
     .replace(/[[{]/g, '(')
     .replace(/[\]}]/g, ')')
@@ -277,6 +286,11 @@ export function parseIngredients(input: string): ParsedLabel {
     .replace(/\*[* ]*/g, '* ')
     .replace(/\bC ?\. ?[I1l] ?\. ?(?=\d{5})/g, 'CI ')
     .replace(/\( ?(?:and|et|und|y|e) ?\)/gi, ',')
+    // "Benzophenone - 4"
+    .replace(/(\p{L}) ?- (\d{1,2})(?=\s*(?:[,;.)]|$| - ))/gu, '$1-$2')
+    // The sentence of toothpastes: "Contains Sodium Fluoride (1450 ppm F)", "Contient du fluorure d'étain et du fluorure de sodium".
+    .replace(/\b(?:(?:it )?contains|contient|contiene|bevat|enth[aä]lt|et du|and)\b(?=[^,;]{0,60}fluor)/gi, ',')
+    .replace(/\btotal fluoride content\b|(?: [àa])? p\/p(?![\p{L}\d])|\bw\/[wv]\b|\b\d{3,4} ?ppm\b(?: (?:de |of )?fl?[a-zú]*)?/giu, ' ')
     .replace(NOTE_IN_BRACKETS, ' ');
 
   if (/(?:\.{3}|…)$/.test(text.trimEnd())) cut = true;
@@ -327,6 +341,30 @@ const ALIASES: Record<string, string> = {
   SODIUMHYDROXYDE: 'SODIUMHYDROXIDE',
   GLYCERINE: 'GLYCERIN',
   // Printed after the official name on American packs: "HELIANTHUS ANNUUS SEED OIL / SUNFLOWER SEED OIL".
+  // American names of UV filters, trade names and French words.
+  AVOBENZONE: 'BUTYLMETHOXYDIBENZOYLMETHANE',
+  OCTINOXATE: 'ETHYLHEXYLMETHOXYCINNAMATE',
+  OCTYLMETHOXYCINNAMATE: 'ETHYLHEXYLMETHOXYCINNAMATE',
+  OCTISALATE: 'ETHYLHEXYLSALICYLATE',
+  OCTYLSALICYLATE: 'ETHYLHEXYLSALICYLATE',
+  ENSULIZOLE: 'PHENYLBENZIMIDAZOLESULFONICACID',
+  OXYBENZONE: 'BENZOPHENONE3',
+  GALAXOLIDE: 'HEXAMETHYLINDANOPYRAN',
+  LILIAL: 'BUTYLPHENYLMETHYLPROPIONAL',
+  LYRAL: 'HYDROXYISOHEXYL3CYCLOHEXENECARBOXALDEHYDE',
+  PYRITHIONEZINC: 'ZINCPYRITHIONE',
+  BUTYLHYDROXYTOLUENE: 'BHT',
+  BUTYLATEDHYDROXYTOLUENE: 'BHT',
+  BUTYLATEDHYDROXYANISOLE: 'BHA',
+  ACIDESALICYLIQUE: 'SALICYLICACID',
+  FLUORUREDESODIUM: 'SODIUMFLUORIDE',
+  SODIUMFLOURIDE: 'SODIUMFLUORIDE',
+  NATRIUMFLUORIDE: 'SODIUMFLUORIDE',
+  NATRIUMFLUORID: 'SODIUMFLUORIDE',
+  FLUORURODISODIO: 'SODIUMFLUORIDE',
+  FLUORURODESODIO: 'SODIUMFLUORIDE',
+  FLUORUREDETAIN: 'STANNOUSFLUORIDE',
+  MONOFLUOROPHOSPHATEDESODIUM: 'SODIUMMONOFLUOROPHOSPHATE',
   FRAGANCE: 'PARFUM',
   SHEABUTTER: 'BUTYROSPERMUMPARKIIBUTTER',
   SUNFLOWERSEEDOIL: 'HELIANTHUSANNUUSSEEDOIL',
@@ -390,6 +428,8 @@ export interface CareIndex {
   /** The official name behind a spelling, or null. */
   find(name: string): Substance | null;
   entriesFor(substance: Substance, nano: boolean): ListEntry[];
+  /** Every known name. */
+  all(): Iterable<Substance>;
 }
 
 function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
@@ -406,7 +446,8 @@ function titleNames({ list, name }: ListEntry): { main: string[]; aside: string[
   // Annex titles go on with chemical synonyms and "its esters": only the first part is safe.
   const main = annex ? parts.filter((part, i) => i === 0 || /\(INCI\)/i.test(part)) : parts;
   return {
-    main: main.map((part) => part.replace(/\s[([][^()[\]]*[)\]]/g, ' ')),
+    // Only brackets at the end: "Tris (nonylphenyl) phosphite" isn't any "tris phosphite".
+    main: main.map((part) => part.replace(/(?:\s[([][^()[\]]*[)\]])+\s*$/, ' ')),
     aside: annex ? [] : [...short.matchAll(/\s\(([^()]{5,80})\)/g)].map((m) => m[1] ?? ''),
   };
 }
@@ -418,7 +459,7 @@ const SHARES_CAS = /\b(?:OIL|EXTRACT|WATER|CERA|WAX|POWDER|JUICE|PEEL|LEAF|FLOWE
 const COLOUR_WORDS =
   /^(?:RED|YELLOW|BLUE|GREEN|BLACK|WHITE|ORANGE|BROWN|VIOLET|PINK|ROUGE|JAUNE|BLEU|NOIR|BLANC|VERT|LAKE|ALUMINUM|BARIUM|CALCIUM|IRON|OXIDES?|OXYDES?|DE|FER|TITANIUM|DIOXIDE|DIOXYDE|TITANE|MICA|FDC|DC|EXT|NO|\d)*$/;
 
-const MAX_ASKED = 30_000;
+const MAX_ASKED = 100_000;
 
 export function buildCareIndex(data: ListData, glossary: Glossary): CareIndex {
   const known = new Map<string, Substance>();
@@ -488,6 +529,7 @@ export function buildCareIndex(data: ListData, glossary: Glossary): CareIndex {
   return {
     sources: new Map(data.sources.map((s) => [s.id, s])),
     find,
+    all: () => known.values(),
     entriesFor(substance, nano) {
       const found = new Set<ListEntry>();
       for (const cas of substance.cas) {
@@ -519,8 +561,6 @@ export interface Finding {
   url: string;
   /** Date of the list, or the day it was read. */
   date: string;
-  /** Banned, and classified as a cause (not a suspected one) of cancer, genetic damage or harm to fertility. */
-  hazard?: true;
 }
 
 export interface SheetIngredient {
@@ -531,6 +571,8 @@ export interface SheetIngredient {
   findings: Finding[];
   allergen: boolean;
   mayContain: boolean;
+  /** Not recognised, but it looks like this banned, disrupting or evaluated ingredient. */
+  resembles?: string;
 }
 
 export interface CareSheet {
@@ -662,14 +704,163 @@ function findingOf(entry: ListEntry, substance: Substance, entries: readonly Lis
     rule: status === 'limited' && !entry.allergen ? ruleText(entry) : null,
     url: entry.page ?? source?.url ?? '',
     date: source?.updated ?? source?.readAt.slice(0, 10) ?? '',
-    ...(status === 'banned' && entry.cmr?.some((c) => !c.suspected) ? { hazard: true as const } : {}),
   };
 }
 
 const rank = (s: CareStatus) => CARE_STATUSES.indexOf(s);
 
+/** All the lists say of a substance, worst first. */
+function assess(substance: Substance, nano: boolean, index: CareIndex): { entries: ListEntry[]; findings: Finding[]; status: CareStatus } {
+  // Named in annexes III to VI: it is allowed under those conditions, so not flatly banned.
+  const listed = index.entriesFor(substance, nano);
+  const allowed = listed.some((e) => /^annex-(III|IV|V|VI)$/.test(e.list));
+  const entries = listed.map((e) => (allowed && e.list === 'annex-II' ? { ...e, conditional: true as const } : e));
+  const findings = entries
+    .map((e) => findingOf(e, substance, entries, index))
+    // Lists have several lines for one ingredient (every length of NONOXYNOL): said once.
+    .filter((f, i, all) => all.findIndex((o) => o.list === f.list && o.reason === f.reason && o.rule === f.rule) === i)
+    .sort((a, b) => rank(a.status) - rank(b.status));
+  return { entries, findings, status: findings[0]?.status ?? 'unlisted' };
+}
+
+/** Banned, disrupting or under evaluation: what a score depends on most. */
+export const isSerious = (status: CareStatus) => status === 'banned' || status === 'disruptor' || status === 'evaluation';
+
+/**
+ * Banned as free substances, but alone on a label they are what is left of a longer name:
+ * "STYRENE/ACRYLATES COPOLYMER", "STEARAMIDOPROPYL DIMETHYLAMINE", "BENZOPHENONE-4".
+ * Neither accused nor scored: they are said to be unread, and close to a banned name.
+ */
+const LEFTOVERS = new Set(['STYRENE', 'BUTADIENE', 'ACRYLONITRILE', 'DIMETHYLAMINE', 'BENZOPHENONE']);
+const isPiece = (name: string, index: CareIndex) => LEFTOVERS.has(inciKey(name)) || !index.find(name);
+
+interface Spelling {
+  key: string;
+  name: string;
+  digits: string;
+  letters: Uint8Array;
+}
+interface Spellings {
+  /** By key, then by length: to compare with what can't be read. */
+  serious: Map<string, string>;
+  seriousByLength: Map<number, Spelling[]>;
+  harmless: Map<number, Spelling[]>;
+  /** Every word of a known name, with the serious name when no other name has that word. */
+  words: Map<string, string | null>;
+  /** Answers already given, by key. */
+  asked: Map<string, string | null>;
+}
+const spellings = new WeakMap<CareIndex, Spellings>();
+
+function spellingsOf(index: CareIndex): Spellings {
+  let kept = spellings.get(index);
+  if (!kept) {
+    kept = { serious: new Map(), seriousByLength: new Map(), harmless: new Map(), words: new Map(), asked: new Map() };
+    for (const s of index.all()) {
+      const serious = !LEFTOVERS.has(s.key) && isSerious(assess(s, false, index).status);
+      // Capitals: the name of an ingredient, not the title of a banned drug.
+      const official = serious && s.name === s.name.toUpperCase();
+      for (const word of wordsIn(s.name)) kept.words.set(word, official && kept.words.get(word) !== null ? s.name : null);
+      if (serious) kept.serious.set(s.key, s.name);
+      push(serious ? kept.seriousByLength : kept.harmless, s.key.length, { key: s.key, name: s.name, digits: digitsOf(s.key), letters: lettersOf(s.key) });
+    }
+    // "Avonenzone" is a misspelt alias.
+    for (const [key, target] of Object.entries(ALIASES)) {
+      const name = kept.serious.get(target);
+      if (name) push(kept.seriousByLength, key.length, { key, name, digits: digitsOf(key), letters: lettersOf(key) });
+    }
+    spellings.set(index, kept);
+  }
+  return kept;
+}
+
+/** The words that carry a name, without the short ones. */
+const wordsIn = (text: string) => text.toUpperCase().match(/[A-Z]{3,}/g) ?? [];
+const digitsOf = (key: string) => key.replace(/\D/g, '');
+/** How many of each letter: comparing them is much quicker than comparing the names. */
+const lettersOf = (key: string) => {
+  const counts = new Uint8Array(26);
+  for (let i = 0; i < key.length; i++) {
+    const at = key.charCodeAt(i) - 65;
+    if (at >= 0) counts[at] = (counts[at] ?? 0) + 1;
+  }
+  return counts;
+};
+/** A changed letter makes two counts differ by one. */
+const mayBeWithin = (a: Uint8Array, b: Uint8Array, max: number) => {
+  let left = 2 * max;
+  for (let i = 0; i < 26; i++) if ((left -= Math.abs((a[i] ?? 0) - (b[i] ?? 0))) < 0) return false;
+  return true;
+};
+
+/** Letters to change between two names, or more than `max`. */
+function distance(a: string, b: string, max: number): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next.push(Math.min((row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1, (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    if (Math.min(...next) > max) return max + 1;
+    row = next;
+  }
+  return row[b.length] ?? 0;
+}
+
+/** Short names differ by a letter from too many others. */
+const tolerance = (length: number) => (length < 8 ? 0 : length < 14 ? 1 : length < 25 ? 2 : 4);
+
+/** The serious name a few letters away from this key. */
+function closeTo(key: string, { seriousByLength, harmless, asked }: Spellings): string | null {
+  const before = asked.get(key);
+  if (before !== undefined) return before;
+  const [digits, letters] = [digitsOf(key), lettersOf(key)];
+  const within = (names: Map<number, Spelling[]>, max: number) => {
+    for (let length = key.length - max; length <= key.length + max; length++) {
+      const close = names.get(length)?.find((s) => s.digits === digits && mayBeWithin(s.letters, letters, max) && distance(key, s.key, max) <= max);
+      if (close) return close;
+    }
+    return null;
+  };
+  const close = within(seriousByLength, tolerance(key.length));
+  // "TRETHANOLAMINE" is nearer to TRIETHANOLAMINE than to DIETHANOLAMINE.
+  const found = close && !within(harmless, distance(key, close.key, tolerance(key.length)) - 1) ? close.name : null;
+  if (asked.size >= MAX_ASKED) asked.clear();
+  asked.set(key, found);
+  return found;
+}
+
+/** A word this long that only one kind of name has is enough: "METHOXYDIBENZOYLMETHANE". */
+const TELLING = 12;
+
+/** The serious ingredient that a text nothing recognises could be, misspelt or stuck to other words. */
+function lookalike(text: string, index: CareIndex): string | null {
+  const alone = index.find(text);
+  if (alone && LEFTOVERS.has(alone.key)) return alone.name;
+  if (/POLYMER|ACRYL/i.test(text)) return null;
+  const known = spellingsOf(index);
+  const telling = wordsIn(text).find((word) => word.length >= TELLING && known.words.get(word));
+  if (telling) return known.words.get(telling) ?? null;
+  const words = wordsOf(text)
+    .flatMap((w) => w.split(/[/.,:;]/))
+    .map((w) => ({ key: inciKey(w), odd: wordsIn(w).some((word) => !known.words.has(word)) }))
+    .filter((w) => w.key)
+    .slice(0, 60);
+  for (let from = 0; from < words.length; from++) {
+    let key = '';
+    // Words that are all spelled right are another name: "ETHYLENE GLYCOL" isn't "METHYLENE GLYCOL".
+    let odd = false;
+    for (const word of words.slice(from, from + 5)) {
+      key += word.key;
+      odd ||= word.odd;
+      if (key.length > 60) break;
+      const found = known.serious.get(ALIASES[key] ?? key) ?? (odd && key.length >= 8 ? closeTo(key, known) : null);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 /** Words of the longest names. */
-const MAX_WORDS = 10;
+const MAX_WORDS = 14;
 
 /** "STYRENE/ACRYLATE COPOLYMER" is one polymer, not free styrene. */
 const slashParts = (text: string) => (text.includes('/') && !/POLYMER|ACR[YI][LI]/i.test(text) ? text.split('/').filter((part) => part.trim()) : []);
@@ -677,6 +868,7 @@ const slashParts = (text: string) => (text.includes('/') && !/POLYMER|ACR[YI][LI
 /** One name, or its translations around slashes. Every part has to be known: half a name isn't one. */
 function lookUp(text: string, index: CareIndex): Substance[] | null {
   const whole = index.find(text);
+  if (whole && LEFTOVERS.has(whole.key)) return null;
   if (whole) return [whole];
   const found = slashParts(text).map((part) => index.find(part));
   if (found.length === 0 || !found.every((s) => s !== null)) return null;
@@ -685,9 +877,16 @@ function lookUp(text: string, index: CareIndex): Substance[] | null {
   return colour ? [colour] : found;
 }
 
+/** Hyphens between letters may be separators: names are compared without them anyway. */
+const wordsOf = (text: string) =>
+  text
+    .replace(/ ?\/ ?/g, '/')
+    .replace(/(\p{L})-(?=\p{L})/gu, '$1 ')
+    .split(' ');
+
 /** Missing separators ("GLYCERIN DIMETHICONE"): cut only if every word belongs to a known name. */
 function segment(text: string, index: CareIndex): Substance[] | null {
-  const words = text.replace(/ ?\/ ?/g, '/').split(' ');
+  const words = wordsOf(text);
   if (words.length < 2) return null;
   // Fewest names that cover the first words, and the last of them.
   const best: ({ names: number; from: number; found: Substance[] } | null)[] = [{ names: 0, from: 0, found: [] }, ...words.map(() => null)];
@@ -726,22 +925,34 @@ function halves(item: LabelItem, index: CareIndex): NameRead[] {
   return parts.map(({ part, substance }) => ({ item: { ...item, label: part.slice(0, 120), candidates: [part] }, substance }));
 }
 
+/** Words outside the brackets when they are a common name: "ORGANIC SWEET ALMOND OIL (PRUNUS…)". */
+const MAX_COMMON = 4;
+
 function resolve(item: LabelItem, index: CareIndex): NameRead[] {
-  const first = <T>(look: (name: string) => T | null): T | null => item.candidates.reduce<T | null>((found, name) => found ?? look(name), null);
-  const whole = first((name) => index.find(name));
-  const found = whole ? [whole] : (first((name) => lookUp(name, index)) ?? segment(item.candidates[0] ?? '', index));
+  const first = <T>(names: readonly string[], look: (name: string) => T | null): T | null => names.reduce<T | null>((found, name) => found ?? look(name), null);
+  const main = item.candidates[0] ?? '';
+  const whole = item.broken ? lookUp(item.candidates[1] ?? '', index) : null;
+  let found = whole ?? first(item.candidates, (name) => lookUp(name, index)) ?? segment(main, index);
+  // Never an accusation on a name whose middle was left out.
+  if (item.broken && !whole && found?.some((s) => isSerious(assess(s, item.nano, index).status))) found = null;
+  // Brackets only speak for a short name: a long one is a list whose separators are missing.
+  if (!found && main.split(' ').length <= MAX_COMMON) {
+    found = first(item.aside, (name) => lookUp(name, index));
+    // "Butyphenyl Methylpropional (Fragrance)" isn't just a fragrance.
+    if (found?.every((s) => PLAIN_WORDS.has(s.name)) && lookalike(main, index)) found = null;
+  }
 
   const reads: NameRead[] = found ? found.map((substance) => ({ item, substance })) : halves(item, index);
-  const main = reads[0]?.substance;
+  const lead = reads[0]?.substance;
   for (const { item: inner, substance } of item.inside.flatMap((i) => resolve(i, index))) {
     if (!substance) {
-      if (main && MIXTURES.has(main.key)) reads.push({ item: inner, substance });
+      if (lead && MIXTURES.has(lead.key)) reads.push({ item: inner, substance });
       continue;
     }
     // A translation or a synonym, unless it is another substance.
     if (reads.some((r) => r.substance?.key === substance.key || r.substance?.cas.some((c) => substance.cas.includes(c)))) continue;
     // "CI 77891 (TITANIUM DIOXIDE)": the number says it all, except about a ban.
-    if (main && /^CI\d/.test(main.key) && !index.entriesFor(substance, true).some((e) => !e.conditional && (e.list === 'annex-II' || e.list.startsWith('ed-')))) continue;
+    if (lead && /^CI\d/.test(lead.key) && !index.entriesFor(substance, true).some((e) => !e.conditional && (e.list === 'annex-II' || e.list.startsWith('ed-')))) continue;
     reads.push({ item: inner, substance });
   }
   return reads;
@@ -750,10 +961,30 @@ function resolve(item: LabelItem, index: CareIndex): NameRead[] {
 /** Also words of ordinary sentences: alone, they don't prove that a text is a list. */
 export const PLAIN_WORDS = new Set(['AQUA', 'PARFUM', 'AROMA', 'ALCOHOL']);
 
+/** Names cut by stray separators: "STEARAMIDOPROPYL, DIMETHYLAMINE", "Tetramethyl Acetyl - octahydronaphtha - lenes". */
+function rejoin(items: readonly LabelItem[], index: CareIndex): LabelItem[] {
+  const out: LabelItem[] = [];
+  const join = (parts: readonly LabelItem[]): LabelItem | null => {
+    const names = parts.map((p) => p.candidates[0] ?? '');
+    const last = parts.at(-1);
+    if (!last || parts.slice(0, -1).some((p) => p.inside.length > 0) || !names.some((n) => isPiece(n, index))) return null;
+    const whole = names.join(' ');
+    return index.find(whole) ? { ...last, label: parts.map((p) => p.label).join(' ').slice(0, 120), candidates: [whole] } : null;
+  };
+  for (let i = 0; i < items.length; ) {
+    let count = Math.min(3, items.length - i);
+    let joined: LabelItem | null = null;
+    while (count > 1 && !(joined = join(items.slice(i, i + count)))) count--;
+    out.push(joined ?? (items[i] as LabelItem));
+    i += count;
+  }
+  return out;
+}
+
 /** Every name of a label, with what goes on after a footnote or a code when it is still the list. */
 function readLabel(text: string, index: CareIndex): { reads: NameRead[]; cut: boolean } {
   const { items, around, cut } = parseIngredients(text);
-  const reads = items.flatMap((item) => resolve(item, index));
+  const reads = rejoin(items, index).flatMap((item) => resolve(item, index));
   for (const part of around) {
     const more = part.map((item) => resolve(item, index));
     const isName = (r: NameRead[]) => r.some(({ substance }) => substance && substance.key.length >= 5 && !PLAIN_WORDS.has(substance.key));
@@ -804,7 +1035,8 @@ export function careSheet(text: string | null, index: CareIndex): CareSheet {
   for (const { item, substance } of reads) {
     if (!substance) {
       hidden += namesIn(item);
-      ingredients.push({ label: item.label, name: null, status: 'unknown', findings: [], allergen: false, mayContain: item.mayContain });
+      const resembles = lookalike(item.label, index);
+      ingredients.push({ label: item.label, name: null, status: 'unknown', findings: [], allergen: false, mayContain: item.mayContain, ...(resembles ? { resembles } : {}) });
       continue;
     }
     const before = seen.get(substance.key);
@@ -812,19 +1044,11 @@ export function careSheet(text: string | null, index: CareIndex): CareSheet {
       before.mayContain &&= item.mayContain;
       continue;
     }
-    // Named in annexes III to VI: it is allowed under those conditions, so not flatly banned.
-    const listed = index.entriesFor(substance, item.nano);
-    const allowed = listed.some((e) => /^annex-(III|IV|V|VI)$/.test(e.list));
-    const entries = listed.map((e) => (allowed && e.list === 'annex-II' ? { ...e, conditional: true as const } : e));
-    const findings = entries
-      .map((e) => findingOf(e, substance, entries, index))
-      // Lists have several lines for one ingredient (every length of NONOXYNOL): said once.
-      .filter((f, i, all) => all.findIndex((o) => o.list === f.list && o.reason === f.reason && o.rule === f.rule) === i)
-      .sort((a, b) => rank(a.status) - rank(b.status));
+    const { entries, findings, status } = assess(substance, item.nano, index);
     const ingredient: SheetIngredient = {
-      label: item.candidates.some((c) => index.find(c)?.key === substance.key) ? item.label : substance.name,
+      label: [...item.candidates, ...item.aside].some((c) => index.find(c)?.key === substance.key) ? item.label : substance.name,
       name: substance.name,
-      status: findings[0]?.status ?? 'unlisted',
+      status,
       findings,
       allergen: entries.some((e) => e.allergen),
       mayContain: item.mayContain,

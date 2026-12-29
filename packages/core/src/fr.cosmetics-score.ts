@@ -1,0 +1,20 @@
+/** French of the cosmetics score, by its English text. */
+export const FR_COSMETICS_SCORE: Readonly<Record<string, string>> = {
+  'No score without the ingredient list.': 'Pas de note sans la liste d’ingrédients.',
+  'No score: the list is incomplete or can’t be read well enough.': 'Pas de note : la liste est incomplète ou trop mal lue.',
+  'No score: {n} names out of {total} are not recognised.': 'Pas de note : {n} noms sur {total} ne sont pas reconnus.',
+  '{name}: banned in the EU, recognised health hazard': '{name} : interdit dans l’UE, danger reconnu pour la santé',
+  '{name}: banned in the EU': '{name} : interdit dans l’UE',
+  '{name}: recognised endocrine disruptor': '{name} : perturbateur endocrinien reconnu',
+  '{name}: under evaluation, not proven': '{name} : en cours d’évaluation, pas prouvé',
+  'One ingredient with a legal limit': 'Un ingrédient limité par la loi',
+  '{n} ingredients with a legal limit': '{n} ingrédients limités par la loi',
+  'One name was not recognised: it doesn’t count.': 'Un nom n’a pas été reconnu : il ne compte pas.',
+  '{n} names were not recognised: they don’t count.': '{n} noms n’ont pas été reconnus : ils ne comptent pas.',
+  'Only one name on this list: check that it is complete.': 'Un seul nom dans cette liste : vérifie qu’elle est complète.',
+  'Only {n} names on this list: check that it is complete.': 'Seulement {n} noms dans cette liste : vérifie qu’elle est complète.',
+  '{names} and {n} more': '{names} et {n} autres',
+  'Without {names}': 'Sans {names}',
+  'Another form of fluoride': 'Une autre forme de fluor',
+  'Fewer flagged ingredients': 'Moins d’ingrédients signalés',
+};

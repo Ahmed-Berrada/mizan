@@ -14,6 +14,20 @@ interface Row {
   img_rev: number | null;
   list_img_key: string | null;
   list_img_rev: number | null;
+  countries: string | null;
+  popularity: number;
+  /** Absent from databases built before 2026-12-29. */
+  kind?: string | null;
+}
+
+/** One product of a kind, with its ingredient list. */
+export interface KindRow {
+  code: string;
+  name: string;
+  brand: string | null;
+  ingredients: string;
+  popularity: number;
+  local: boolean;
 }
 
 /** Photo names come from the dump and end up in an address: nothing but plain names. */
@@ -27,12 +41,14 @@ const toProduct = (r: Row): BeautyProduct => ({
   ingredients: r.ingredients,
   image: image(r.img_key, r.img_rev),
   listImage: image(r.list_img_key, r.list_img_rev),
+  kind: r.kind ?? null,
 });
 
 class BeautyPack {
   private readonly db: Database.Database;
   private readonly byCode: Database.Statement<[string], Row>;
   private readonly searchStmt: Database.Statement<[string, number], Row>;
+  private readonly hasKinds: boolean;
   readonly count: number;
 
   constructor(path: string) {
@@ -46,6 +62,7 @@ class BeautyPack {
         WHERE products_fts MATCH ?
         ORDER BY bm25(products_fts, 2.0, 1.0) - ln(1 + p.popularity) * 0.5 + (p.ingredients IS NULL) * 2
         LIMIT ?`);
+      this.hasKinds = this.db.prepare("SELECT 1 FROM pragma_table_info('products') WHERE name = 'kind'").get() !== undefined;
       this.count = (this.db.prepare('SELECT count(*) AS n FROM products').get() as { n: number }).n;
       if (this.count === 0) throw new Error('no products in it');
     } catch (error) {
@@ -65,6 +82,24 @@ class BeautyPack {
   search(text: string, limit: number): BeautyProduct[] {
     const query = toFtsQuery(text);
     return query ? this.searchStmt.all(query, limit).map(toProduct) : [];
+  }
+
+  kinds(): string[] {
+    if (!this.hasKinds) return [];
+    return this.db.prepare<[], string>('SELECT DISTINCT kind FROM products WHERE kind IS NOT NULL').pluck().all();
+  }
+
+  ofKind(kind: string): KindRow[] {
+    if (!this.hasKinds) return [];
+    const rows = this.db.prepare<[string], Row>('SELECT * FROM products WHERE kind = ? AND ingredients IS NOT NULL').all(kind);
+    return rows.map(({ code, name, brand, ingredients, popularity, countries }) => ({
+      code,
+      name,
+      brand,
+      ingredients: ingredients ?? '',
+      popularity,
+      local: (countries ?? '').split(' ').includes('france'),
+    }));
   }
 
   close(): void {
@@ -112,6 +147,20 @@ export class BeautyDb {
 
   search(text: string, limit: number): BeautyProduct[] {
     return this.current?.search(text, limit) ?? [];
+  }
+
+  kinds(): string[] {
+    return this.current?.kinds() ?? [];
+  }
+
+  /** Every product of a kind that has an ingredient list. */
+  ofKind(kind: string): KindRow[] {
+    return this.current?.ofKind(kind) ?? [];
+  }
+
+  /** Changes when the file is replaced: what was worked out from it is out of date. */
+  get version(): string | null {
+    return this.current ? this.seen : null;
   }
 
   get count(): number {

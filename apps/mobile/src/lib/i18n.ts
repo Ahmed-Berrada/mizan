@@ -5,6 +5,7 @@ import { FR_SESSION } from './fr.session';
 import { FR_WATCH } from './fr.watch';
 import { FR_EXO } from './fr.exo';
 import { FR as FOOD } from './fr.food2';
+import { FR_CARE } from './fr.care';
 
 /** The phone's language, read once: French, or English for everyone else. */
 const phone: Language = (globalThis.navigator?.language ?? Intl.DateTimeFormat().resolvedOptions().locale).toLowerCase().startsWith('fr') ? 'fr' : 'en';
@@ -14,6 +15,7 @@ addFrench(FR_SESSION);
 addFrench(FR_WATCH);
 addFrench(FR_EXO);
 addFrench(FOOD);
+addFrench(FR_CARE);
 
 export { language, locale, t, tn } from '@mizan/core';
 

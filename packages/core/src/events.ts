@@ -159,6 +159,12 @@ const exerciseNote = z.object({
   payload: z.object({ workoutId: z.uuid(), exerciseId, text: z.string().trim().max(500) }),
 });
 
+/** My standing note on an exercise ("seat at 4"), shown every time. Latest wins; empty removes it. */
+const exerciseMemo = z.object({
+  type: z.literal('exercise_memo'),
+  payload: z.object({ exerciseId, text: z.string().trim().max(500) }),
+});
+
 const setDelete = z.object({ type: z.literal('set_delete'), payload: z.object({ setId: z.uuid() }) });
 
 const workoutFinish = z.object({
@@ -302,6 +308,7 @@ export const eventSchema = z
       favourite,
       workoutPlan,
       exerciseNote,
+      exerciseMemo,
       watchWorkout,
       waist,
       bodyPhoto,

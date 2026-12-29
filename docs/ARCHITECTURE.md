@@ -23,6 +23,7 @@ Open Beauty Facts dump ──► pipeline/ ────────────�
 - **pipeline/**: builds the food database from the Open Food Facts dump. `normalize.py` holds tested cleaning helpers (names, stores, house brands, additives, images); `build.py` streams the dump through DuckDB into SQLite with FTS5; `additives.py` produces the additive risk table.
 - **packages/core/**: everything worth testing, with no I/O: health score, data-quality rules, recommendations ranking, expenditure estimate, progression.
 - **apps/server/**: API, auth, my database, food database access. Runs as a hardened container.
+  - Food: `foods.ts` (the food pack), `lookup.ts` (a barcode it doesn't have, asked to Open Food Facts), `speech.ts` and `speech-main.ts` (dictated meals, read in their own container).
   - Cosmetics: `care.ts` (routes), `beauty.ts` (product database), `careoptions.ts` (better products, scores kept in memory), `substances.ts` (readers of the official lists), `watch.ts` (weekly refresh and alerts), `outbound.ts` (the only way out to the internet), `ocr.ts` (photo of a list). The rules are in `packages/core/src/cosmetics.ts`.
 - **apps/mobile/**: Expo Router screens, camera, offline outbox and cache.
 

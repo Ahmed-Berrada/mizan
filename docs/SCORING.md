@@ -40,4 +40,28 @@ The rules are in `packages/core/src/quality.ts` and described in [DATA-QUALITY.m
 - NOVA describes processing, not nutrition. It's kept at 15 points because the evidence links ultra-processed diets to worse outcomes, but it isn't decisive on its own.
 - Organic status isn't scored. The evidence for health benefits is weak, and labels are inconsistent in the data.
 
+## Cosmetics
+Implemented in `packages/core/src/cosmetics-score.ts` (tests: `cosmetics-score.test.ts`). Decision: [ADR 0007](adr/0007-score-for-cosmetics.md). It uses the official statuses of the ingredients and nothing else, with the same four labels as food.
+
+1. **The worst ingredient sets the highest score possible.**
+
+| Worst ingredient | Highest score | Each further one |
+|---|---|---|
+| Banned in the EU, classified as a cause of cancer, genetic damage or harm to fertility | 0 | |
+| Banned in the EU | 10 | −10 |
+| Recognised endocrine disruptor (list I) | 40 | −10 |
+| Under evaluation (lists II and III) | 65 | −5 |
+| None of these | 100 | |
+
+2. **Every other ingredient of these kinds takes off 5 or 10 points.**
+3. **A legal limit costs 1 point, 10 at most.** Preservatives, UV filters, colours and perfume allergens of annexes III to VI are normal, legal uses. The length of the list costs nothing.
+
+**No score** when the list is missing, cut short or too damaged for a verdict, holds only water and perfume, or has more than 20% of names not recognised. Below that, unrecognised names are counted on screen and left out of the score. A list of fewer than 5 names gets a score and a request to check it.
+
+**What it isn't.** Labels give no doses: the score is not a risk, nor a percentage of endocrine disruption. 100 means that nothing was found on the lists, not that the product is safe.
+
+**Better options.** Same kind of product, brand known, every name recognised, at least 5 names, at least 10 points more. Sold in France first, then by score (within 5 points it is a tie), then the most scanned. Products for children are only compared with each other. A fluoride toothpaste is only compared with fluoride ones, although sodium fluoride is under evaluation: fluoride protects teeth. A sunscreen is only compared with products that have a UV filter and, when the factor is in the name, at least the same one.
+
+**Measured on 27,643 lists (2026-12-29).** No score 25%. Of the others: excellent 67%, good 27%, poor 1%, bad 5%, mostly from Lilial (butylphenyl methylpropional, banned since 2022) in old lists. Nothing falls between 66 and 89. Of 1,812 products listed in France with a known kind and a score of 90 or less, 1,771 have at least one better option.
+
 Information, not medical advice.

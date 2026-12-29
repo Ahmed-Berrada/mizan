@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 
 import type { BeautyDb } from './beauty';
+import type { CareOptions } from './careoptions';
 import { MAX_PHOTO_BYTES, type PhotoReader } from './ocr';
 import { RateLimiter } from './ratelimit';
 import { eventsOfTypes } from './userdb';
@@ -16,16 +17,18 @@ interface CareDeps {
   vault: Vault;
   beauty: BeautyDb;
   watch: CareWatch;
+  options: CareOptions;
   readPhoto: PhotoReader;
 }
 
 const checkSchema = z.object({ ingredients: z.string().max(10_000) });
+const betterSchema = checkSchema.partial().extend({ code: z.string().regex(/^\d{6,14}$/) });
 const searchSchema = z.object({ q: z.string().trim().min(1).max(100), limit: z.coerce.number().int().min(1).max(50).default(10) });
 
 const PHOTO_STATUS = { bad_photo: 400, unreadable: 422, busy: 503, no_reader: 501 } as const;
 
 /** Cosmetics. Mounted on /api/care behind the identity and device checks. */
-export function careRoutes({ vault, beauty, watch, readPhoto }: CareDeps): Hono {
+export function careRoutes({ vault, beauty, watch, options, readPhoto }: CareDeps): Hono {
   const app = new Hono();
   // Reading a photo is the only heavy work a request can ask for.
   const photos = new RateLimiter(10, 60_000);
@@ -49,6 +52,13 @@ export function careRoutes({ vault, beauty, watch, readPhoto }: CareDeps): Hono 
     const parsed = checkSchema.safeParse(await c.req.json().catch(() => undefined));
     if (!parsed.success) return c.json({ error: 'invalid_body' }, 400);
     return c.json({ sheet: careSheet(parsed.data.ingredients, watch.index) });
+  });
+
+  // Better products of the same kind, for the database's list or for mine.
+  app.post('/better', async (c) => {
+    const parsed = betterSchema.safeParse(await c.req.json().catch(() => undefined));
+    if (!parsed.success) return c.json({ error: 'invalid_body' }, 400);
+    return c.json(await options.better(parsed.data.code, parsed.data.ingredients ?? null));
   });
 
   app.post('/photo', bodyLimit({ maxSize: MAX_PHOTO_BYTES, onError: (c) => c.json({ error: 'body_too_large' }, 413) }), async (c) => {

@@ -88,3 +88,15 @@ uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet 
 | Linked to a store | 260k (Lidl 63k, Carrefour 46k, Aldi 34k, U 29k, Auchan 22k, Leclerc 21k, …) |
 | Size | 1.18 GB SQLite · 389 MB compressed (zstd -12) |
 | Build time | ~8 min on the home-lab server |
+
+## Speech model
+Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0), as packed by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) in int8. 25 languages, French and English included.
+```bash
+mkdir -p ~/.cache/mizan/speech/model && cd ~/.cache/mizan/speech
+curl -L -o model.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
+echo "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d  model.tar.bz2" | sha256sum -c
+tar xjf model.tar.bz2 -C model --strip-components=1 && chmod -R a+rX model
+```
+
+## Products missing from the export
+The weekly export leaves out some products that are on the site (seen with three Lactel milks). The server asks the site for a barcode it doesn't have, and keeps the answer in memory for a day.

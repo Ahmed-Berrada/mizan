@@ -10,7 +10,7 @@ import { shortDate } from './WeightChart';
 import { space } from '@/lib/theme';
 import { msg, num, t } from '@/lib/i18n';
 
-const SINCE = { '1m': msg('1 month ago'), '3m': msg('3 months ago'), '1y': msg('1 year ago'), all: msg('Start') };
+const SINCE = { '1m': msg('1 month'), '3m': msg('3 months'), '1y': msg('1 year'), all: msg('Start') };
 type Since = keyof typeof SINCE;
 const MOVE = {
   left: { earlier: msg('Earlier weigh-in, left'), later: msg('Later weigh-in, left') },

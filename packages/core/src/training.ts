@@ -88,7 +88,7 @@ export interface Workout {
 
 /** Beyond this many reps (done + in reserve), 1RM formulas are guesswork. */
 const MAX_E1RM_REPS = 12;
-const reliableE1rm = (s: Pick<WorkoutSet, 'weightKg' | 'reps' | 'rir'>) => s.weightKg > 0 && s.reps > 0 && s.reps + (s.rir ?? 0) <= MAX_E1RM_REPS;
+export const reliableE1rm = (s: Pick<WorkoutSet, 'weightKg' | 'reps' | 'rir'>) => s.weightKg > 0 && s.reps > 0 && s.reps + (s.rir ?? 0) <= MAX_E1RM_REPS;
 
 /**
  * Estimated one-rep max (Epley), counting reps in reserve as reps that were possible. Longer
@@ -175,35 +175,53 @@ export function exerciseHistory(workouts: Workout[], exerciseId: string): Exerci
   return out;
 }
 
+/** A set with the day of its session. */
+export type DatedSet = WorkoutSet & { date: string };
+
 export interface Records {
   /** Weight records are null when only bodyweight sets (0 kg) were logged. */
-  heaviest: WorkoutSet | null;
+  heaviest: DatedSet | null;
   /** From sets of 12 reps or fewer only. */
-  bestE1rm: { value: number; set: WorkoutSet } | null;
+  bestE1rm: { value: number; set: DatedSet } | null;
+  /** Kilos × reps of one set; drop set steps don't count. */
+  bestSetVolume: { value: number; set: DatedSet } | null;
+  /** All kilos of a session, drop set steps included. */
   mostVolumeSession: { volume: number; date: string } | null;
   /** Longest bodyweight set (0 kg), null when every set had a load. */
-  mostReps: WorkoutSet | null;
+  mostReps: DatedSet | null;
+  /** All reps of a session, drop set steps included. */
+  mostTotalReps: { reps: number; date: string } | null;
 }
 
+const round1 = (n: number) => Math.round(n * 10) / 10;
+export const sessionVolume = (s: ExerciseSession): number => round1([...s.sets, ...(s.drops ?? [])].reduce((n, x) => n + x.weightKg * x.reps, 0));
+export const sessionReps = (s: ExerciseSession): number => [...s.sets, ...(s.drops ?? [])].reduce((n, x) => n + x.reps, 0);
+
+/** `history` as `exerciseHistory` gives it, most recent first. A tie keeps the day it was first done. */
 export function personalRecords(history: ExerciseSession[]): Records {
-  let heaviest: WorkoutSet | null = null;
-  let best: Records['bestE1rm'] = null;
-  let mostVolume: Records['mostVolumeSession'] = null;
-  let mostReps: WorkoutSet | null = null;
-  for (const session of history) {
-    const volume = [...session.sets, ...(session.drops ?? [])].reduce((s, x) => s + x.weightKg * x.reps, 0);
-    if (volume > (mostVolume?.volume ?? 0)) mostVolume = { volume, date: session.date };
-    for (const set of session.sets) {
+  const out: Records = { heaviest: null, bestE1rm: null, bestSetVolume: null, mostVolumeSession: null, mostReps: null, mostTotalReps: null };
+  for (const session of [...history].reverse()) {
+    const { date } = session;
+    const volume = sessionVolume(session);
+    if (volume > (out.mostVolumeSession?.volume ?? 0)) out.mostVolumeSession = { volume, date };
+    const reps = sessionReps(session);
+    if (reps > (out.mostTotalReps?.reps ?? 0)) out.mostTotalReps = { reps, date };
+    for (const done of session.sets) {
+      const set = { ...done, date };
       if (set.weightKg === 0) {
-        if (set.reps > (mostReps?.reps ?? 0)) mostReps = set;
+        if (set.reps > (out.mostReps?.reps ?? 0)) out.mostReps = set;
         continue;
       }
-      if (set.weightKg > (heaviest?.weightKg ?? 0)) heaviest = set;
-      const v = e1rm(set.weightKg, set.reps, set.rir);
-      if (reliableE1rm(set) && v > (best?.value ?? 0)) best = { value: v, set };
+      // At the same weight, more reps is the better record.
+      const heaviest = out.heaviest;
+      if (!heaviest || set.weightKg > heaviest.weightKg || (set.weightKg === heaviest.weightKg && set.reps > heaviest.reps)) out.heaviest = set;
+      const one = e1rm(set.weightKg, set.reps, set.rir);
+      if (reliableE1rm(set) && one > (out.bestE1rm?.value ?? 0)) out.bestE1rm = { value: one, set };
+      const lifted = round1(set.weightKg * set.reps);
+      if (lifted > (out.bestSetVolume?.value ?? 0)) out.bestSetVolume = { value: lifted, set };
     }
   }
-  return { heaviest, bestE1rm: best, mostVolumeSession: mostVolume, mostReps };
+  return out;
 }
 
 export interface Suggestion {

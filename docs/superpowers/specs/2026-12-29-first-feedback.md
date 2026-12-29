@@ -20,16 +20,16 @@ The first version works but feels static, the live session takes too much though
 ## Slices
 | | Slice | Accepted when | Needs | Model |
 |---|---|---|---|---|
-| [ ] | 1. Session screen | header with duration, volume, sets and Milon front and back coloured by the work done, tap opens the muscle split; one bordered card per exercise; set number, kg, reps and square tick framed; full-width "Add a set"; remove a set; "…" menu with drop set and superset, also to undo them; rest under the title, any value, starts on tick; optional note per exercise; RPE per set; tick a whole exercise; keep-screen-on setting | – | opus |
-| [ ] | 2. Exercise page | Milon doing the movement; heaviest, best 1RM, best set volume, best session; curve with a choice of measure and of period (1 week, 1 month, 3 months, 1 year, all); instructions in both languages | 1 | sonnet |
+| [x] | 1. Session screen | header with duration, volume, sets and Milon front and back coloured by the work done, tap opens the muscle split; one bordered card per exercise; set number, kg, reps and square tick framed; full-width "Add a set"; remove a set; "…" menu with drop set and superset, also to undo them; rest under the title, any value, starts on tick; optional note per exercise; RPE per set; tick a whole exercise; keep-screen-on setting | – | opus |
+| [x] | 2. Exercise page | Milon doing the movement; heaviest, best 1RM, best set volume, best session; curve with a choice of measure and of period (1 week, 1 month, 3 months, 1 year, all); instructions in both languages | 1 | sonnet |
 | [ ] | 3. Movement check | independent review of the 65 movements against written technique; each fault fixed and rendered again | – | opus |
-| [ ] | 4. Food day | week strip with filled days, streak, eaten and left, three macros, bordered meals; scan then amount without leaving the meal | – | sonnet |
-| [ ] | 5. Voice | "200 g of chicken and a banana" becomes entries to confirm | 4 | sonnet |
+| [x] | 4. Food day | week strip with filled days, streak, eaten and left, three macros, bordered meals; scan then amount without leaving the meal | – | sonnet |
+| [x] | 5. Voice | "200 g of chicken and a banana" becomes entries to confirm | 4 | sonnet |
 | [ ] | 6. Milon alive | eyes, face without the centre seam, natural colours, breathing and blinking; two looks shown before choosing; turn him, tap a muscle to see its work | – | opus |
 | [ ] | 7. Milon follows my weight | body at my height (from the vault) and the last weigh-in, waist used when known; compare two dates | 6 | opus |
 | [x] | 8. Cosmetics score | score out of 100 with its reasons, better products of the same kind | – | opus |
-| [ ] | 9. Apple Watch workouts | depends on the open question | 1 | opus |
-| [ ] | 10. Motion | transitions between screens, opening cards, values and ticks; none with reduced motion | 1, 4 | sonnet |
+| [x] | 9. Apple Watch workouts | the watch's heart rate and energy join the session they were measured in, through a Shortcut; the workout itself is started on the watch | 1 | opus |
+| [x] | 10. Motion | transitions between screens, opening cards, values and ticks; none with reduced motion | 1, 4 | sonnet |
 
 ## Default choices
 - RPE replaces reps in reserve on screen (RPE = 10 − reps in reserve), from 6 to 10, optional. Past sets are converted for display, not rewritten.

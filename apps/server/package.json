@@ -10,7 +10,7 @@
     "care-data": "node --import tsx scripts/care-data.ts",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=20000"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

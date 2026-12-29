@@ -1,18 +1,18 @@
 import type Database from 'better-sqlite3-multiple-ciphers';
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { healthDays, mergeHealthDay, readHealthExport, t, type HealthExport, type MizanEvent } from '@mizan/core';
+import { buildWorkouts, healthDays, measureWorkout, mergeHealthDay, readHealthExport, t, workoutHealthOf, workoutSpan, type HealthExport, type MizanEvent } from '@mizan/core';
 
 import { insertEvents, sha256 } from './userdb';
 
 /** Health data sent by the iPhone Shortcut, and the token that can do nothing else. */
 
-export const MAX_HEALTH_BYTES = 128 * 1024;
+export const MAX_HEALTH_BYTES = 256 * 1024;
 
 export interface HealthLink {
   createdAt: string;
   /** What came last, for the app to show. */
-  last: { at: string; days: number; nights: number; ignored: string[] } | null;
+  last: { at: string; days: number; nights: number; workouts?: number; ignored: string[] } | null;
 }
 
 interface TokenRow {
@@ -96,10 +96,34 @@ function weightEvents(db: Database.Database, data: HealthExport): MizanEvent[] {
   });
 }
 
+/** Heart and energy of the workouts these samples cover. What a list doesn't cover keeps its stored value. */
+function workoutEvents(db: Database.Database, data: HealthExport, now: Date): { events: MizanEvent[]; workouts: number } {
+  if (data.pulse.length === 0 && data.energy.length === 0) return { events: [], workouts: 0 };
+  const oldest = Math.min(...data.pulse.map((x) => x.ms), ...data.energy.map((x) => x.from));
+  const known = eventsOf(db, 'workout_health');
+  let workouts = 0;
+  const events = buildWorkouts(['workout_set', 'set_delete', 'workout_finish'].flatMap((type) => eventsOf(db, type))).flatMap((w) => {
+    const { from, to } = workoutSpan(w);
+    if (to < oldest) return [];
+    const measured = measureWorkout(data, from, to);
+    if (measured.averageHr === null && measured.activeKcal === null) return [];
+    workouts++;
+    const stored = workoutHealthOf(known, w.workoutId);
+    const next = { averageHr: measured.averageHr ?? stored?.averageHr ?? null, maxHr: measured.maxHr ?? stored?.maxHr ?? null, activeKcal: measured.activeKcal ?? stored?.activeKcal ?? null };
+    if (stored && next.averageHr === stored.averageHr && next.maxHr === stored.maxHr && next.activeKcal === stored.activeKcal) return [];
+    return [{ id: randomUUID(), type: 'workout_health', occurredAt: now.toISOString(), payload: { workoutId: w.workoutId, ...next } } as MizanEvent];
+  });
+  return { events, workouts };
+}
+
 export interface ImportResult {
   days: number;
   nights: number;
   weights: number;
+  /** Workouts measured by the watch. */
+  workouts: number;
+  /** Heart or energy samples came, with or without a workout to match. */
+  samples: boolean;
   /** Events written: 0 when everything was already there. */
   changed: number;
   ignored: string[];
@@ -109,17 +133,21 @@ export interface ImportResult {
 export function importHealth(db: Database.Database, token: TokenRow, body: unknown, now: Date): ImportResult {
   const data = readHealthExport(body, { now, zone: token.zone });
   return db.transaction(() => {
-    const changed = insertEvents(db, token.device_id, [...dayEvents(db, data, now), ...weightEvents(db, data)]);
+    const measured = workoutEvents(db, data, now);
+    const changed = insertEvents(db, token.device_id, [...dayEvents(db, data, now), ...weightEvents(db, data), ...measured.events]);
     const nights = data.days.filter((d) => d.sleepMinutes !== null).length;
-    const last: HealthLink['last'] = { at: now.toISOString(), days: data.days.length, nights, ignored: data.ignored };
+    const samples = data.pulse.length > 0 || data.energy.length > 0;
+    const last: HealthLink['last'] = { at: now.toISOString(), days: data.days.length, nights, workouts: measured.workouts, ignored: data.ignored };
     db.prepare('UPDATE health_tokens SET last_result = ? WHERE id = ?').run(JSON.stringify(last), token.id);
     const lastNight = data.days.find((d) => d.date === data.today)?.sleepMinutes ?? null;
-    return { days: data.days.length, nights, weights: data.weights.length, changed, ignored: data.ignored, lastNight };
+    return { days: data.days.length, nights, weights: data.weights.length, workouts: measured.workouts, samples, changed, ignored: data.ignored, lastNight };
   })();
 }
 
 /** One sentence the Shortcut can show. It only repeats what was just sent. */
 export function importMessage(r: ImportResult): string {
+  if (r.workouts > 0) return t('Milon has the heart rate and energy of your workout.');
+  if (r.samples && r.days === 0) return t('Milon got the watch’s data, but found no workout at that time. Tick your sets first.');
   if (r.days === 0 && r.weights === 0) return t('Milon got no health data. Unlock the iPhone and check that Shortcuts may read Health.');
   if (r.lastNight === null) return t('Milon is up to date. No sleep for last night yet.');
   return t('Milon is up to date. Last night: {hours} h {minutes}.', { hours: Math.floor(r.lastNight / 60), minutes: String(r.lastNight % 60).padStart(2, '0') });

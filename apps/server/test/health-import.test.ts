@@ -1,4 +1,6 @@
-import { healthDays, weighIns, type MizanEvent } from '@mizan/core';
+import { healthDays, weighIns, workoutHealthOf, type MizanEvent } from '@mizan/core';
+import { randomUUID } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
 import { healthTokenRow, importHealth } from '../src/health';
@@ -115,7 +117,7 @@ describe('health import', () => {
   it('refuses big bodies and too many sends', async () => {
     const t = await linked();
     // Just over its own limit, and over the general one of 256 KB: the same helpful answer.
-    for (const kb of [130, 300]) {
+    for (const kb of [260, 600]) {
       const res = await t.send({ steps: 'x'.repeat(kb * 1024) });
       expect([res.status, await res.json()]).toEqual([413, { error: 'body_too_large', message: 'Too much data at once. Group the steps by day.' }]);
     }
@@ -176,5 +178,22 @@ describe('health token', () => {
   it('needs a real time zone', async () => {
     const t = await linked();
     expect((await t.json('/api/health-token', 'POST', { zone: 'Mars/Base' }, { token: t.phone })).status).toBe(400);
+  });
+
+  it('gives a workout the heart rate and energy measured during it, once', async () => {
+    const t = await linked();
+    const start = Date.now() - 60 * 60_000;
+    const iso = (minute: number) => new Date(start + minute * 60_000).toISOString();
+    const workoutId = randomUUID();
+    const set = (minute: number) => ({ id: randomUUID(), occurredAt: iso(minute), type: 'workout_set', payload: { workoutId, setId: randomUUID(), exerciseId: 'Pushups', weightKg: 0, reps: 10, rir: null, warmup: false } });
+    const pulse = [0, 5, 10, 20, 30].map((m) => `${iso(m)};;${120 + m};Watch`);
+    const none = await t.send({ pulse });
+    expect(none.status).toBe(200);
+    expect(await none.json()).toMatchObject({ workouts: 0, changed: 0 });
+    await t.json('/api/events', 'POST', { events: [set(0), set(30)] }, { token: t.phone });
+    const energy = `${iso(0)};${iso(30)};210 kcal;Watch`;
+    expect(await (await t.send({ pulse, energy })).json()).toMatchObject({ workouts: 1, changed: 1, message: 'Milon has the heart rate and energy of your workout.' });
+    expect(await (await t.send({ pulse, energy })).json()).toMatchObject({ workouts: 1, changed: 0 });
+    expect(workoutHealthOf(t.events(), workoutId)).toEqual({ averageHr: 133, maxHr: 150, activeKcal: 210 });
   });
 });

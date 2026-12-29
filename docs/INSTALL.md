@@ -31,7 +31,7 @@ A Shortcut sends the last 7 days to your server (ADR 0006). About 15 minutes, on
 5. After **End Repeat**, **Set Variable**: name it `sleep`, value *Repeat Results*.
 
 **2. Steps and heart.**
-1. The same five actions for **Steps**, with **Group by: Day** and *Source* is **your watch**. Name the variable `steps`. The source matters: the iPhone and the watch both count the same walk. Without grouping and with every source, the server sorts it out, but the Shortcut gets slow and may go over the 128 KB limit.
+1. The same five actions for **Steps**, with **Group by: Day** and *Source* is **your watch**. Name the variable `steps`. The source matters: the iPhone and the watch both count the same walk. Without grouping and with every source, the server sorts it out, but the Shortcut gets slow and may go over the 256 KB limit.
 2. Once more for **Resting Heart Rate**, without grouping. Name it `heart`.
 3. Optional, for a connected scale: **Weight**, named `weight`. A weigh-in typed in the app always wins.
 
@@ -44,6 +44,14 @@ A Shortcut sends the last 7 days to your server (ADR 0006). About 15 minutes, on
 6. Run it with Tailscale on, and allow Shortcuts to read Health. The app then shows what arrived and any line it did not understand.
 
 **4. Every morning.** Shortcuts → **Automation** → **+** → **App** → an app you open every morning → **Is Opened** → **Run Immediately** → pick the Shortcut. Health can't be read while the iPhone is locked, so opening an app is safer than a fixed time. Sending several times a day is fine: nothing counts twice.
+
+**5. Workouts.** A web app can't start a workout on the watch (ADR 0006), so start **Strength Training** there. A second Shortcut, named **Milon workout** (in French **Milon séance**), then sends what the watch measured:
+1. The five actions of part 1 for **Heart Rate**, *Start Date* in the last **3 hours**, **Group by: Minute**. Name the variable `pulse`.
+2. The same for **Active Energy**, **Group by: Minute**, *Source* is **your watch**. Name it `energy`.
+3. Send as in part 3, same token, with two **Text** fields `pulse` and `energy`.
+4. **Automation** → **+** → **Apple Watch Workout** → **Ends** → **Run Immediately** → pick it.
+
+The server matches the samples to the sets ticked at that time and stores the average and highest heart rate and the energy of that workout. The number of sets and the kilos stay in Milon.
 
 | Answer | What to do |
 |---|---|

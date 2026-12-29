@@ -41,6 +41,7 @@ import { SessionSummary } from '@/components/SessionSummary';
 import { Tap } from '@/components/Tap';
 import { TextAction } from '@/components/TextAction';
 import { Thumb } from '@/components/Thumb';
+import { WatchData } from '@/components/WatchData';
 import { Toggle } from '@/components/Toggle';
 import { Body, Button, Card, Row, Screen } from '@/components/ui';
 import { KeepAwake } from '@/lib/awake';
@@ -379,6 +380,8 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
       <Stack.Screen options={{ title: routineName(routine?.name ?? workout?.name ?? 'Workout') }} />
       {prefs.awake && !finished ? <KeepAwake /> : null}
       <SessionSummary key={String(finished)} workout={workout} runningSince={finished ? null : live.startedAt} health={health} />
+      {prefs.watch && !finished && !workout ? <Body muted>{t('Start Strength Training on your watch: its heart rate will join this session.')}</Body> : null}
+      {prefs.watch && finished && !health ? <WatchData /> : null}
       {plan.length === 0 ? <Body muted>{t('Add your first exercise.')}</Body> : null}
       {planUnits(plan).map((group) => {
         const members = group.flatMap((i) => plan[i] ?? []);

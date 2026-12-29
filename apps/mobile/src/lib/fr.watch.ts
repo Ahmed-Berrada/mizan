@@ -1,0 +1,22 @@
+/** French of the watch's workouts. */
+export const FR_WATCH: Record<string, string> = {
+  '5. Your workouts': '5. Tes séances',
+  'A web app can’t start a workout on the watch. Start Strength Training there: at the end, its heart rate and energy join your sets here.': 'Une app web ne peut pas lancer une séance sur la montre. Lance Musculation sur la montre : à la fin, le cœur et l’énergie rejoignent tes séries ici.',
+  'New Shortcut, named exactly like this:': 'Nouveau raccourci, avec exactement ce nom :',
+  'Copy the name': 'Copier le nom',
+  'Milon workout': 'Milon séance',
+  'The five actions of part 1 for Heart Rate, Start Date in the last 3 hours, Group by Minute. Name the variable pulse.': 'Les cinq actions de la partie 1 pour Fréquence cardiaque, date de début dans les 3 dernières heures, grouper par minute. Nomme la variable pulse.',
+  'The same for Active Energy, Group by Minute and Source is your watch. Name the variable energy.': 'Pareil pour Énergie active, grouper par minute et la source est ta montre. Nomme la variable energy.',
+  'Send them as in part 3, with the same token and two Text fields: pulse and energy.': 'Envoie-les comme dans la partie 3, avec le même jeton et deux champs Texte : pulse et energy.',
+  'Automation, +, Apple Watch Workout, Ends, Run Immediately: pick this Shortcut. It then goes by itself.': 'Automatisation, +, Exercice sur l’Apple Watch, Se termine, Exécuter immédiatement : choisis ce raccourci. Ensuite, il part tout seul.',
+  'I use the watch during my sessions': 'J’utilise la montre pendant mes séances',
+  'Your sessions then remind you to start the watch, and have a button to fetch its data.': 'Tes séances te rappellent alors de lancer la montre, et un bouton récupère ses données.',
+  '{n} workout measured': '{n} séance mesurée',
+  '{n} workouts measured': '{n} séances mesurées',
+  'Start Strength Training on your watch: its heart rate will join this session.': 'Lance Musculation sur ta montre : ton cœur rejoindra cette séance.',
+  'Once the Shortcut has answered, come back here.': 'Quand le raccourci a répondu, reviens ici.',
+  'No heart rate for this session yet. End the workout on the watch first.': 'Pas encore de fréquence cardiaque pour cette séance. Termine d’abord l’exercice sur la montre.',
+  'Show the watch’s data': 'Afficher les données',
+  'Fetch the watch’s data': 'Récupérer les données de la montre',
+  'Nothing opened? Check the name of the Shortcut in Settings, Apple Watch.': 'Rien ne s’est ouvert ? Vérifie le nom du raccourci dans Réglages, Apple Watch.',
+};

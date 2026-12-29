@@ -49,7 +49,7 @@ export function CareScoreCard({ sheet }: { sheet: CareSheet }) {
       {why ? <Body muted>{why}</Body> : null}
       {score === null ? null : (
         <Fold title={t('How it is counted')}>
-          <Body muted>{t('The worst ingredient sets the highest score: 10 if banned (0 for a recognised health hazard), 40 for a recognised endocrine disruptor, 65 if under evaluation.')}</Body>
+          <Body muted>{t('The worst ingredient sets the highest score: 10 if banned, 40 for a recognised endocrine disruptor, 65 if under evaluation.')}</Body>
           <Body muted>{t('Each other one takes off 5 or 10 points. A legal limit costs 1 point, 10 at most: it is a normal, legal use.')}</Body>
           <Body muted>{t('Labels give no doses. 100 means that nothing was found on the official lists, not that the product is proven safe.')}</Body>
         </Fold>

@@ -18,10 +18,10 @@ import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme'
 import { useAction } from '@/lib/useAction';
 import { msg, t } from '@/lib/i18n';
 
-export function Screen({ children, scroll = true, footer }: { children: ReactNode; scroll?: boolean; footer?: ReactNode }) {
+export function Screen({ children, scroll = true, tight, footer }: { children: ReactNode; scroll?: boolean; /** Narrow margins, for a screen full of tables. */ tight?: boolean; footer?: ReactNode }) {
   const p = usePalette();
   const body = scroll ? (
-    <ScrollView contentContainerStyle={styles.screenBody} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.screenBody, tight ? styles.tight : null]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   ) : (
@@ -164,6 +164,7 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 
 const styles = StyleSheet.create({
   screenBody: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.lg, gap: space.xl, paddingBottom: 48 },
+  tight: { paddingHorizontal: space.md, gap: space.lg },
   title: { fontSize: 28, fontWeight: '500', letterSpacing: -0.6 },
   body: { fontSize: 16, lineHeight: 22 },
   sectionTitle: { fontSize: 18, fontWeight: '600' },

@@ -29,6 +29,7 @@ jest.mock('expo-router', () => ({
 }));
 
 const BENCH = 'Barbell Bench Press - Medium Grip';
+const KG = (n: number | string) => `Kilos, set ${n}, ${BENCH}`;
 const uuid = () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID();
 const at = (minute: number) => new Date(Date.UTC(2026, 2, 29, 9, minute)).toISOString();
 let now = Date.now();
@@ -99,18 +100,18 @@ afterEach(async () => {
 it('does not fill the working set with the warm-up values', async () => {
   open();
   const s = await mount('workout');
-  await s.press(`Options for ${BENCH}`);
-  await s.press('Next set is a warm-up');
-  await s.type('kg', '40');
+  await s.press(`Options of set 1, ${BENCH}`);
+  await s.press('Warm-up');
+  await s.type(KG('W'), '40');
   await s.press(`Log warm-up, ${BENCH}`);
-  expect(s.value('kg')).toBe('');
+  expect(s.value(KG(1))).toBe('');
   expect(logged().map((x) => [x.weightKg, x.warmup])).toEqual([[40, true]]);
 });
 
 it('ignores the second tap of a double tap', async () => {
   open();
   const s = await mount('workout');
-  await s.type('kg', '60');
+  await s.type(KG(1), '60');
   await s.press(`Log set 1, ${BENCH}`);
   now += 100;
   await s.press(`Log set 2, ${BENCH}`, false);
@@ -120,14 +121,15 @@ it('ignores the second tap of a double tap', async () => {
 it('brings the drop set back when its last step is unticked', async () => {
   open();
   const s = await mount('workout');
-  await s.type('kg', '100');
-  await s.press(`Drop set, ${BENCH}`);
+  await s.type(KG(1), '100');
+  await s.press(`Options of set 1, ${BENCH}`);
+  await s.press('Drop set');
   await s.press(`Log set 1, ${BENCH}`);
   await s.press(`Log drop step, ${BENCH}`);
   await s.press(`Log drop step, ${BENCH}`);
   expect(s.all(`Log drop step, ${BENCH}`)).toHaveLength(0);
   await s.press(`Untick set ↓, ${BENCH}`);
-  expect(s.value('kg')).toBe('65');
+  expect(s.value(KG('↓'))).toBe('65');
   await s.press(`Log drop step, ${BENCH}`);
   expect(logged().at(-1)).toMatchObject({ weightKg: 65, dropOf: logged()[0]?.setId });
 });
@@ -135,9 +137,9 @@ it('brings the drop set back when its last step is unticked', async () => {
 it('asks again after the app closed on the question, and the order goes on', async () => {
   const id = open();
   const s = await mount('workout');
-  await s.press(`Options for ${BENCH}`);
-  await s.press('Longer rest');
-  await s.type('kg', '60');
+  await s.press(/^Rest of Barbell Bench Press - Medium Grip/);
+  await s.press('3:00');
+  await s.type(KG(1), '60');
   await s.press(`Log set 1, ${BENCH}`);
   await s.press('Finish workout');
   await close();
@@ -168,7 +170,7 @@ it('offers the programme beside my own sessions, once', async () => {
 it('keeps the rest bar above the home indicator', async () => {
   open();
   const s = await mount('workout', 34);
-  await s.type('kg', '60');
+  await s.type(KG(1), '60');
   await s.press(`Log set 1, ${BENCH}`);
   expect(s.root.container.queryAll((n) => JSON.stringify(n.props.style ?? null).includes('"paddingBottom":34'))).not.toHaveLength(0);
 });
@@ -182,10 +184,69 @@ it('shows a finished workout without rows to tick, and adds a forgotten set on p
   const running = JSON.stringify({ workoutId: 'other', rest: { endsAt: now + 60_000, seconds: 60 }, drop: null, noDrop: [] });
   mockStore.set('mizan.live', running);
   const s = await mount('workout');
-  expect(s.all(/^(Log |Set \d+ to come|Add set)/)).toHaveLength(0);
+  expect(s.all(/^(Log |Add set)/)).toHaveLength(0);
   await s.press(`Add a forgotten set, ${BENCH}`);
   await s.press(`Log set 2, ${BENCH}`);
   expect(logged()).toHaveLength(2);
   expect(mockEvents.at(-1)!.occurredAt.slice(0, 16)).toBe(at(10).slice(0, 16));
   expect(mockStore.get('mizan.live')).toBe(running);
+});
+
+it('ticks every set of an exercise at once, in order, with one rest', async () => {
+  open();
+  const s = await mount('workout');
+  await s.type(KG(1), '60');
+  await s.type(KG(3), '65');
+  await s.press(`Tick every set of ${BENCH}`);
+  expect(logged().map((x) => x.weightKg)).toEqual([60, 60, 65, 65]);
+  expect(new Set(mockEvents.filter((e) => e.type === 'workout_set').map((e) => e.occurredAt)).size).toBe(4);
+  expect(s.all('Skip rest')).not.toHaveLength(0);
+});
+
+it('keeps what was typed above a set ticked out of order', async () => {
+  open();
+  const s = await mount('workout');
+  await s.type(KG(1), '60');
+  await s.type(KG(2), '70');
+  await s.press(`Log set 2, ${BENCH}`);
+  expect(logged().map((x) => x.weightKg)).toEqual([70]);
+  expect(s.value(KG(1))).toBe('70');
+  expect(s.value(KG(2))).toBe('60');
+});
+
+it('takes back any set, and removes one from the plan', async () => {
+  open();
+  const s = await mount('workout');
+  await s.type(KG(1), '60');
+  await s.press(`Log set 1, ${BENCH}`);
+  await s.type(KG(2), '62.5');
+  await s.press(`Log set 2, ${BENCH}`);
+  await s.press(`Untick set 1, ${BENCH}`);
+  expect(s.value(KG(1))).toBe('62.5');
+  expect(s.value(KG(2))).toBe('60');
+  await s.press(`Options of set 4, ${BENCH}`);
+  await s.press(`Remove set 4, ${BENCH}`);
+  expect(s.all(`Log set 4, ${BENCH}`)).toHaveLength(0);
+});
+
+it('stores the effort as reps in reserve', async () => {
+  open();
+  const s = await mount('workout');
+  await s.type(KG(1), '60');
+  await s.press(`Log set 1, ${BENCH}`);
+  await s.press(`Effort of set 1, ${BENCH}`);
+  await s.press('8.5');
+  expect(logged().at(-1)).toMatchObject({ weightKg: 60, rir: 1.5 });
+});
+
+it('starts the clock when the session opens, and shows what it adds up to at the end', async () => {
+  const id = open();
+  const opened = now;
+  const s = await mount('workout');
+  await s.type(KG(1), '60');
+  await s.press(`Log set 1, ${BENCH}`);
+  await s.press('Finish workout');
+  const finish = mockEvents.flatMap((e) => (e.type === 'workout_finish' && e.payload.workoutId === id ? [e.payload] : []))[0];
+  expect(finish?.startedAt).toBe(new Date(opened).toISOString());
+  expect(s.all('Hide the muscles worked')).not.toHaveLength(0);
 });

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Switch } from 'react-native';
+import { Platform } from 'react-native';
 
 import { Chips } from '@/components/Chips';
 import { biometricsReady, changeLock } from '@/components/LockGate';
-import { Body, Button, Card, Row, Screen, Section } from '@/components/ui';
+import { Toggle } from '@/components/Toggle';
+import { Body, Button, Card, Screen, Section } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { UnsyncedEventsError, useConnection } from '@/lib/connection';
 import { FIGURE_CREDIT } from '@/lib/figures';
@@ -92,21 +93,18 @@ export default function Settings() {
         <>
           <Section title={t('Security')}>
             <Card>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Body style={{ flex: 1 }}>{t('Lock with Face ID / fingerprint')}</Body>
-                <Switch
-                  accessibilityLabel={t('Lock with Face ID / fingerprint')}
-                  value={lock}
-                  disabled={!canLock}
-                  onValueChange={(v) => {
-                    setLock(v);
-                    changeLock(v).catch(() => {
-                      setLock(!v);
-                      notify(t('Couldn’t change the lock setting.'), 'error');
-                    });
-                  }}
-                />
-              </Row>
+              <Toggle
+                label={t('Lock with Face ID / fingerprint')}
+                value={lock}
+                disabled={!canLock}
+                onChange={(v) => {
+                  setLock(v);
+                  changeLock(v).catch(() => {
+                    setLock(!v);
+                    notify(t('Couldn’t change the lock setting.'), 'error');
+                  });
+                }}
+              />
               {!canLock ? <Body muted>{t('Set up Face ID or a fingerprint on the phone to use this.')}</Body> : null}
             </Card>
           </Section>

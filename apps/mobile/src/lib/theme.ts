@@ -10,7 +10,7 @@ const light = {
   card: '#FFFFFF',
   text: '#07121F',
   muted: '#4C5D72',
-  border: '#D3DEE9',
+  border: '#C3D1DF',
   /** Thin lines that tie a number to the body, and empty gauges. */
   line: '#7D93AA',
   accent: '#005FA8',
@@ -27,7 +27,7 @@ const dark: typeof light = {
   card: '#0D141D',
   text: '#EDF4FB',
   muted: '#93A3B8',
-  border: '#1C2836',
+  border: '#26364A',
   line: '#5F7590',
   accent: '#62D9FF',
   accentText: '#03141A',

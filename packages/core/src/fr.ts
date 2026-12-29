@@ -20,6 +20,8 @@ export const FR: Readonly<Record<string, string>> = {
   '{label}: no EFSA overexposure assessment': '{label} : pas d’évaluation de surexposition par l’EFSA',
   'Capped: contains a high-risk additive': 'Plafonné : contient un additif à risque élevé',
   "Capped: Nutri-Score {grade} can't score above {cap}": 'Plafonné : un Nutri-Score {grade} ne peut pas dépasser {cap}',
+  'Calories were missing: worked out from protein, carbohydrates and fat.': 'Les calories manquaient : calculées à partir des protéines, glucides et lipides.',
+  'The label isn’t filled in: values estimated from {n} similar products.': 'L’étiquette n’est pas remplie : valeurs estimées à partir de {n} produits semblables.',
   energy: 'énergie',
   sugars: 'sucres',
   fat: 'matières grasses',

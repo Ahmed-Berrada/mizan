@@ -196,3 +196,10 @@ describe('asHeard', () => {
     expect(asHeard('200 g de poulet, une escalope et du scarole')).toBe('200 g de poulet, une escalope et du scarole');
   });
 });
+
+describe('everyday drinks', () => {
+  it('tells tea from "the"', () => {
+    expect(commonFood('thé')?.ciqual).toBe('990100018020');
+    expect(commonFood('the')).toBeNull();
+  });
+});

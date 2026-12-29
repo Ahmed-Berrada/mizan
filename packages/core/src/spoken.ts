@@ -34,9 +34,12 @@ const MISHEARD: [RegExp, string][] = [
 /** The words heard, with those foods put right. I still see and confirm the text. */
 export const asHeard = (text: string): string => MISHEARD.reduce((said, [wrong, right]) => said.replace(wrong, right), text);
 
+const TEA = /(?<!\p{L})thés?(?!\p{L})/giu;
+
 /** A name as compared: no accents, no small words, no plurals. */
 export function foodWords(name: string): string[] {
-  return plain(name)
+  // Without its accent "thé" would read as the English "the".
+  return plain(name.replace(TEA, 'tea'))
     .split(/[^a-z0-9%]+/)
     .filter((w) => w && !SMALL.has(w))
     .map((w) => (w.length > 2 ? w.replace(/[sx]$/, '') : w));

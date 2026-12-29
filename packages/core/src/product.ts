@@ -38,6 +38,8 @@ export interface Product {
   consensus?: Consensus | null;
   /** Nutrients I corrected myself from the label; they replace the source values. */
   corrected?: (keyof Per100g)[];
+  /** The label is empty in the source: energy worked out from the macros, or every value from `n` similar products. */
+  filled?: { from: 'macros' } | { from: 'similar'; n: number };
 }
 
 export interface Consensus {

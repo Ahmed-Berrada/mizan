@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-na
 
 import { Tap } from './Tap';
 import { t } from '@/lib/i18n';
+import { useTween } from '@/lib/motion';
 import { radius, space, usePalette } from '@/lib/theme';
 
 /** Below this width the previous values leave room for the ones to type. */
@@ -10,12 +11,19 @@ const NARROW = 350;
 
 const Cell = ({ children, style }: { children: ReactNode; style: object }) => <View style={[styles.cell, style]}>{children}</View>;
 
+/** Ticked this recently, the row is new on screen because of that tap. */
+const JUST_MS = 1500;
+
 /** The square tick, empty or full. */
-function Tick({ done, on, strong }: { done: boolean; on: boolean; strong: boolean }) {
+function Tick({ done, on, strong, at }: { done: boolean; on: boolean; strong: boolean; at?: string }) {
   const p = usePalette();
   const color = done ? p.done : strong ? p.accent : p.line;
+  const [just] = useState(() => at !== undefined && Date.now() - Date.parse(at) < JUST_MS);
+  const fill = useTween(done ? 1 : 0, { ms: 260, from: done && !just ? 1 : 0 });
+  // Swells and settles as it fills.
+  const swell = 1 + 0.18 * Math.sin(Math.PI * fill);
   return (
-    <View style={[styles.tick, { borderColor: color, backgroundColor: done ? p.done : 'transparent', opacity: done || on ? 1 : 0.45 }]}>
+    <View style={[styles.tick, { borderColor: color, backgroundColor: done ? p.done : 'transparent', opacity: done || on ? 1 : 0.45, transform: [{ scale: swell }] }]}>
       <Text style={{ color: done ? p.bg : color, fontSize: 16, lineHeight: 20, fontWeight: '700' }}>✓</Text>
     </View>
   );
@@ -69,13 +77,15 @@ interface Props {
   /** Absent when effort isn't tracked. */
   rpe?: { text: string; label: string; open: boolean; onPress?: () => void };
   done: boolean;
+  /** When it was ticked. */
+  at?: string;
   /** The row to do now. */
   next?: boolean;
   tickLabel: string;
   onTick?: () => unknown;
 }
 
-export function SetRow({ number, onNumber, numberLabel, numberOpen, previous, kg, reps, rpe, done, next, tickLabel, onTick }: Props) {
+export function SetRow({ number, onNumber, numberLabel, numberOpen, previous, kg, reps, rpe, done, at, next, tickLabel, onTick }: Props) {
   const p = usePalette();
   const narrow = useWindowDimensions().width < NARROW;
   const [focus, setFocus] = useState<'kg' | 'reps' | null>(null);
@@ -120,7 +130,7 @@ export function SetRow({ number, onNumber, numberLabel, numberOpen, previous, kg
         </Tap>
       ) : null}
       <Tap accessibilityLabel={tickLabel} accessibilityState={{ checked: done, disabled: !onTick }} disabled={!onTick} onPress={() => onTick?.()} style={styles.tickCell}>
-        <Tick done={done} on={Boolean(onTick)} strong={Boolean(next)} />
+        <Tick done={done} on={Boolean(onTick)} strong={Boolean(next)} at={at} />
       </Tap>
     </View>
   );

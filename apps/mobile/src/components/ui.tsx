@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Appear } from './Appear';
 import { Notices } from './Notices';
 import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
@@ -30,7 +31,7 @@ export function Screen({ children, scroll = true, tight, footer }: { children: R
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top', 'left', 'right']}>
       <View style={{ flex: 1 }}>
-        {body}
+        <Appear style={{ flex: 1 }}>{body}</Appear>
         <Notices />
       </View>
       {footer}
@@ -92,7 +93,7 @@ export function Button({ label, onPress, kind = 'primary', busy: externalBusy, d
       disabled={disabled || busy}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, borderColor: kind === 'primary' ? bg : p.border, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+        { backgroundColor: bg, borderColor: kind === 'primary' ? bg : p.border, opacity: disabled ? 0.5 : pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}
     >
       {busy ? <ActivityIndicator color={fg} /> : <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>}

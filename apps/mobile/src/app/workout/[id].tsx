@@ -34,6 +34,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { ExerciseSets, type Draft, type SetInput } from '@/components/ExerciseSets';
 import { KeepSession } from '@/components/KeepSession';
+import { Appear } from '@/components/Appear';
 import { NoteField } from '@/components/NoteField';
 import { RestBar } from '@/components/RestBar';
 import { RestPicker } from '@/components/RestPicker';
@@ -343,7 +344,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     return (
       <View key={x.exerciseId} style={{ gap: space.xs }}>
         {header(x, mark)}
-        {menu === x.exerciseId ? options(x) : null}
+        {menu === x.exerciseId ? <Appear>{options(x)}</Appear> : null}
         <Row style={{ alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }}>
           {finished ? null : <RestPicker name={name} seconds={x.restSeconds ?? REST_SECONDS} onChange={(restSeconds) => change(x.exerciseId, { restSeconds })} />}
           <View style={{ flexGrow: 1, minWidth: 120 }}>

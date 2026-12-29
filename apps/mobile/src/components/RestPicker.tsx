@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { Appear } from './Appear';
 import { Chip } from './Chips';
 import { NumberField } from './NumberField';
 import { clock } from './RestBar';
@@ -33,7 +34,7 @@ export function RestPicker({ name, seconds, onChange }: { name: string; seconds:
         </View>
       </Tap>
       {open ? (
-        <View style={{ gap: space.sm }}>
+        <Appear style={{ gap: space.sm }}>
           <Row style={{ flexWrap: 'wrap', gap: 6 }}>
             {CHOICES.map((x) => (
               <Chip key={x} label={x === 0 ? t('None') : clock(x)} selected={x === seconds} onPress={() => void pick(x)} />
@@ -45,7 +46,7 @@ export function RestPicker({ name, seconds, onChange }: { name: string; seconds:
             </View>
             <TextAction label={t('Set (rest)')} text={t('OK')} disabled={typed === null} onPress={() => (typed === null ? undefined : pick(typed))} />
           </Row>
-        </View>
+        </Appear>
       ) : null}
     </View>
   );

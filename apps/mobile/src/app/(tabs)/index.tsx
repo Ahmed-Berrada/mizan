@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { BodyToday } from '@/components/BodyToday';
 import { DaySummary } from '@/components/DaySummary';
 import { MealCard } from '@/components/MealCard';
+import { MissingValues } from '@/components/MissingValues';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Card, Row, Screen, Title } from '@/components/ui';
 import { WeekStrip } from '@/components/WeekStrip';
@@ -91,6 +92,7 @@ export default function Today() {
       <BodyToday events={events} date={date} totals={day.totals} targets={targets} loading={isPending} />
       <DaySummary totals={day.totals} targets={targets} />
 
+      <MissingValues events={events} />
       {targets ? null : <Button label={t('Set my goal')} onPress={() => router.push('/profile')} />}
       {date === today ? (
         <Button label={t(ADD_MEAL[nextMeal])} kind={targets ? 'primary' : 'secondary'} onPress={() => router.push({ pathname: '/add', params: { meal: nextMeal, date } })} />

@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Platform, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, TextInput, View } from 'react-native';
 
+import { gramsOf, Stepper } from '@/components/Amount';
 import { Icon } from '@/components/FoodIcons';
 import { Paired } from '@/components/Paired';
 import { SearchStatus } from '@/components/SearchStatus';
@@ -13,13 +14,11 @@ import { Body, Button, Card, Field, Row, Screen } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { useApi } from '@/lib/connection';
 import { useCopy } from '@/lib/copy';
-import { MEAL_NAME } from '@/lib/food';
+import { isReference, MEAL_NAME } from '@/lib/food';
 import { msg, num, t, tn } from '@/lib/i18n';
-import { LIMITS } from '@/lib/limits';
 import { amountFor, fetchFood, matchItem, type Match } from '@/lib/match';
 import { useTween } from '@/lib/motion';
 import { foodName } from '@/lib/names';
-import { checkNumber } from '@/lib/number';
 import { asLastLogged, recentFoods, type RecentFood } from '@/lib/recent';
 import { recordSpeech, speechAvailable, type Recording, type SpeechProblem } from '@/lib/speech';
 import { radius, space, usePalette } from '@/lib/theme';
@@ -38,7 +37,7 @@ export default function GuardedVoice() {
 /** One line of the list to confirm. */
 type Line = Match & { id: string; typed: string; /** I typed the amount myself. */ edited?: boolean };
 const toLine = (match: Match): Line => ({ ...match, id: randomUUID(), typed: match.food ? num(match.grams) : '' });
-const gramsOf = (line: Line) => checkNumber(line.typed, LIMITS.grams).value;
+const lineGrams = (line: Line) => gramsOf(line.typed);
 
 type Step = 'mic' | 'listening' | 'type' | 'reading' | 'review';
 
@@ -116,15 +115,17 @@ function Voice() {
 
   const change = (id: string, patch: Partial<Line>) => setLines((all) => all.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   const ready = lines.flatMap((l) => {
-    const grams = gramsOf(l);
+    const grams = lineGrams(l);
     return l.food && grams !== null ? [{ entryId: l.id, meal, grams, food: l.food }] : [];
   });
   const unmatched = lines.filter((l) => !l.food).length;
-  const invalid = lines.some((l) => l.food && gramsOf(l) === null);
+  const invalid = lines.some((l) => l.food && lineGrams(l) === null);
   const total = sumTotals(ready.map(entryTotals));
 
   const add = async () => {
-    if (await copy(ready, { date, meal }, mealName)) router.dismissTo('/');
+    if (!(await copy(ready, { date, meal }, mealName))) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   return (
@@ -190,6 +191,7 @@ function Voice() {
           </View>
           {lines.length === 0 ? <Body>{t('No food understood. Correct the text, or try again.')}</Body> : null}
           {lines.some((l) => l.offline && !l.food) ? <Body>{t('Search needs the server.')}</Body> : null}
+          <View style={{ gap: space.sm }}>
           {lines.map((line) => (
             <ReviewLine
               key={line.id}
@@ -200,11 +202,12 @@ function Voice() {
                 const found = await fetchFood(api, code);
                 if (!found) return false;
                 const amount = amountFor(line.item, found, mine);
-                change(line.id, line.edited ? { food: found.food } : { food: found.food, ...amount, typed: num(amount.grams) });
+                change(line.id, line.edited ? { food: found.food, guessed: found.guessed ?? false } : { food: found.food, guessed: found.guessed ?? false, ...amount, typed: num(amount.grams) });
                 return true;
               }}
             />
           ))}
+          </View>
           {unmatched ? <Body muted>{tn(unmatched, '{n} food not found: it won’t be added.', '{n} foods not found: they won’t be added.')}</Body> : null}
           {ready.length ? (
             <Body style={{ textAlign: 'center', fontWeight: '600' }}>
@@ -246,7 +249,7 @@ function ReviewLine({ line, onType, onRemove, onPick }: LineProps) {
   const p = usePalette();
   const [searching, setSearching] = useState(false);
   const shown = useTween(1, { from: 0, ms: 250 });
-  const grams = gramsOf(line);
+  const grams = lineGrams(line);
   const name = line.food ? foodName(line.food.name) : line.item.name;
   const link = (label: string, spoken: string, onPress: () => void) => (
     <Tap accessibilityLabel={spoken} onPress={onPress} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
@@ -255,33 +258,20 @@ function ReviewLine({ line, onType, onRemove, onPick }: LineProps) {
   );
   return (
     <Animated.View style={{ opacity: shown, transform: [{ translateY: (1 - shown) * 8 }] }}>
-      <Card style={{ gap: space.sm }}>
-        <View>
-          <Body style={{ fontWeight: '600' }}>{name}</Body>
-          <Body muted style={{ fontSize: 13 }}>
-            {line.food ? t('you said “{name}”', { name: line.item.name }) : t('Not found')}
-            {line.food?.brand ? ` · ${line.food.brand}` : ''}
-          </Body>
-        </View>
-        {line.food ? (
-          <Row>
-            <TextInput
-              accessibilityLabel={t('Grams of {name}', { name })}
-              value={line.typed}
-              onChangeText={onType}
-              keyboardType="decimal-pad"
-              selectTextOnFocus
-              style={[{ width: 84, minHeight: 44, borderWidth: 1, borderRadius: radius.sm, borderColor: grams === null ? p.danger : p.border, color: p.text, fontSize: 18, textAlign: 'center' }, Platform.OS === 'web' ? ({ boxSizing: 'border-box' } as object) : null]}
-            />
-            <Body muted>{line.estimated ? t('g, estimate') : 'g'}</Body>
-            <Body style={{ flex: 1, textAlign: 'right' }}>
-              {grams === null ? '' : `${Math.round((line.food.per100g.kcal * grams) / 100)} kcal`}
+      <Card style={{ gap: space.sm, paddingVertical: space.sm }}>
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Body numberOfLines={2} style={{ fontWeight: '600' }}>{name}</Body>
+            <Body muted numberOfLines={1} style={{ fontSize: 13 }}>
+              {!line.food ? t('Not found') : line.estimated ? t('“{name}”, usual amount', { name: line.item.name }) : t('“{text}”', { text: line.item.name })}
             </Body>
-          </Row>
-        ) : null}
-        <Row style={{ justifyContent: 'space-between' }}>
+          </View>
+          {line.food ? <Body style={{ fontWeight: '600' }}>{grams === null ? '–' : `${line.guessed ? '≈ ' : ''}${num(Math.round((line.food.per100g.kcal * grams) / 100))} kcal`}</Body> : null}
+        </Row>
+        <Row style={{ justifyContent: 'space-between', gap: space.sm }}>
+          {line.food ? <Stepper name={name} value={line.typed} onChange={onType} /> : null}
           {link(line.food ? t('Change') : t('Search'), line.food ? t('Change {name}', { name }) : t('Search for {name}', { name }), () => setSearching((v) => !v))}
-          {link(t('Remove'), t('Remove {name}', { name }), onRemove)}
+          {link('✕', t('Remove {name}', { name }), onRemove)}
         </Row>
         {searching ? (
           <Picker
@@ -311,11 +301,11 @@ function Picker({ start, onPick }: { start: string; onPick: (code: string) => Pr
   return (
     <View style={{ gap: space.sm }}>
       <Field label={t('Search foods')} value={q} onChangeText={setQ} />
-      {search.data?.products.slice(0, 8).map(({ product }) => (
+      {search.data?.products.slice(0, 8).map(({ product, kcal }) => (
         <Tap key={product.code} onPress={() => run(() => onPick(product.code))} style={{ minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: p.border }}>
           <Body numberOfLines={1}>{product.name}</Body>
           <Body muted style={{ fontSize: 13 }}>
-            {[product.brand, product.per100g.kcal === null ? null : t('{kcal} kcal/100 g', { kcal: Math.round(product.per100g.kcal) })].filter(Boolean).join(' · ')}
+            {[isReference(product) ? t('basic food') : product.brand, kcal === null ? null : t('{kcal} kcal/100 g', { kcal: Math.round(kcal) })].filter(Boolean).join(' · ')}
           </Body>
         </Tap>
       ))}

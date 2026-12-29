@@ -5,7 +5,7 @@
 import { bestMatch, commonFood, foodWords, spokenGrams, type CommonFood, type LoggedFood, type SpokenItem } from '@mizan/core';
 
 import { ApiError, type Api, type ProductResponse, type SearchHit } from './api';
-import { toLoggedFood } from './food';
+import { foodOfHit, isReference, isSuspect, oneServing, toLoggedFood } from './food';
 import { language } from './i18n';
 import { cachedProduct, cacheProduct } from './localdb';
 import { foodName } from './names';
@@ -18,6 +18,8 @@ const EXTRA_SEARCH = 5;
 export interface Found {
   food: LoggedFood;
   servingG: number | null;
+  /** Calories worked out from similar products, not read on a label. */
+  guessed?: boolean;
 }
 
 /** A product by its code, from the server or else from what the phone kept. */
@@ -31,7 +33,7 @@ export async function fetchFood(api: Api, code: string): Promise<Found | null> {
     body = await cachedProduct(code);
   }
   const food = body ? toLoggedFood(body) : null;
-  return food ? { food, servingG: body?.product.servingG ?? null } : null;
+  return food ? { food, servingG: oneServing(body?.product.servingG ?? null), guessed: Boolean(body?.product.filled) } : null;
 }
 
 export interface Match {
@@ -39,6 +41,7 @@ export interface Match {
   food: LoggedFood | null;
   grams: number;
   estimated: boolean;
+  guessed?: boolean;
   /** The server couldn't be asked, so "not found" means nothing. */
   offline?: boolean;
 }
@@ -53,19 +56,12 @@ export function amountFor(item: SpokenItem, found: Found, mine: RecentFood[]) {
   return spokenGrams(item, commonFood(item.name), { serving: found.servingG, ...(last === undefined ? {} : { last }) });
 }
 
-async function searched(api: Api, item: SpokenItem, common: CommonFood | null): Promise<Found | null> {
-  const french = language() === 'fr';
-  const names = common ? [(french ? common.fr : common.en)[0] as string, item.name] : [item.name];
-  // The generic table of my language first: a search alone puts popular brands far above it.
-  const table = french ? 'ciqual' : 'usda';
-  for (const suffix of [` ${table}`, '']) {
-    for (const name of names) {
-      const { products } = await api.search(`${foodWords(name).join(' ')}${suffix}`, 50);
-      const hit = bestMatch<SearchHit>(name, products, (h) => h.product.name, suffix ? Infinity : EXTRA_SEARCH);
-      if (hit && (!suffix || sameStart(name, hit.product.name))) return fetchFood(api, hit.product.code);
-    }
-  }
-  return null;
+/** One question to the server, which puts the reference foods of my language first. */
+async function searched(api: Api, item: SpokenItem): Promise<Found | null> {
+  const { products } = await api.search(/thé/i.test(item.name) ? item.name : foodWords(item.name).join(' '), 50);
+  const hit = products.find((h) => isReference(h.product)) ?? bestMatch<SearchHit>(item.name, products.filter((h) => h.kcal !== null), (h) => h.product.name, EXTRA_SEARCH);
+  const food = hit ? foodOfHit(hit) : null;
+  return hit && food ? { food, servingG: oneServing(hit.product.servingG), guessed: Boolean(hit.product.filled) } : null;
 }
 
 /** Words that leave an everyday food what it is: "riz basmati cuit" is rice, "riz au lait" isn't. */
@@ -84,15 +80,16 @@ export async function matchItem(api: Api, item: SpokenItem, mine: RecentFood[]):
   const likely = mine.filter((m) => sameStart(item.name, foodName(m.food.name)) && (!common || sameFood(common, item.name, m.food)));
   const own = bestMatch(item.name, likely, (m) => foodName(m.food.name), EXTRA_MINE);
   let found: Found | null = own ? { food: own.food, servingG: null } : null;
+  if (own?.food.code && isSuspect(own.food)) found = (await fetchFood(api, own.food.code).catch(() => null)) ?? found;
   if (!found && common) {
     const code = language() === 'fr' ? (common.ciqual ?? common.usda) : (common.usda ?? common.ciqual);
     if (code) found = await fetchFood(api, code);
   }
   let offline = false;
-  found ??= await searched(api, item, common).catch((error: unknown) => {
+  found ??= await searched(api, item).catch((error: unknown) => {
     offline = error instanceof ApiError && (error.offline || error.locked);
     return null;
   });
   if (!found) return { item, food: null, grams: 0, estimated: false, offline };
-  return { item, food: found.food, ...amountFor(item, found, mine) };
+  return { item, food: found.food, guessed: found.guessed ?? false, ...amountFor(item, found, mine) };
 }

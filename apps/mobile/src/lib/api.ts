@@ -60,10 +60,12 @@ export interface CareResponse {
 
 export interface SearchHit {
   product: Product;
+  /** Usable calories per 100 g, corrected or estimated; null when unknown. */
+  kcal: number | null;
   health: { score: number | null; label: ScoreLabel | null; confidence: Confidence };
 }
 
-export interface Alternative extends SearchHit {
+export interface Alternative extends Omit<SearchHit, 'kcal'> {
   /** Why it was suggested, for display. */
   reasons: string[];
 }

@@ -99,6 +99,11 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   const stopRest = useCallback(() => patch({ rest: null }), [patch]);
   const startRest = (seconds: number) => patch({ rest: restOf(seconds) });
 
+  // Resumed on another phone, the session began with its first set, not now.
+  const startedAt = Math.min(live.startedAt, workout ? Date.parse(workout.startedAt) : Infinity);
+  /** The watch's Shortcut sends the last hours only. */
+  const [openedAt] = useState(() => Date.now());
+  const recent = workout !== null && openedAt - Date.parse(workout.endedAt ?? workout.startedAt) < 3 * 3_600_000;
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [chosen, setChosen] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -218,7 +223,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     // Both before the finish is saved: closing the app then loses neither the question nor the state.
     if (ask) saveAsk({ workoutId: id, exercises });
     patch({ rest: null, drop: null });
-    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId, startedAt: new Date(live.startedAt).toISOString() } });
+    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId, startedAt: new Date(startedAt).toISOString() } });
     // The finished session stays on screen, with what it adds up to.
     if (ask) return setQuestion(exercises);
     notify(t('Saved'));
@@ -382,9 +387,9 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     <Screen tight footer={live.rest && !finished ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
       <Stack.Screen options={{ title: routineName(routine?.name ?? workout?.name ?? 'Workout') }} />
       {prefs.awake && !finished ? <KeepAwake /> : null}
-      <SessionSummary key={String(finished)} workout={workout} runningSince={finished ? null : live.startedAt} health={health} />
+      <SessionSummary key={String(finished)} workout={workout} runningSince={finished ? null : startedAt} health={health} />
       {prefs.watch && !finished && !workout ? <Body muted>{t('Start Strength Training on your watch: its heart rate will join this session.')}</Body> : null}
-      {prefs.watch && finished && !health ? <WatchData /> : null}
+      {prefs.watch && finished && !health && recent ? <WatchData /> : null}
       {plan.length === 0 ? <Body muted>{t('Add your first exercise.')}</Body> : null}
       {planUnits(plan).map((group) => {
         const members = group.flatMap((i) => plan[i] ?? []);

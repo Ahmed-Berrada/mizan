@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { Body, Button, Card } from './ui';
@@ -9,18 +9,21 @@ import { t } from '@/lib/i18n';
 export function WatchData() {
   const { sync } = useConnection();
   const [asked, setAsked] = useState(false);
+  // The sets must be on the server for the watch's data to find them.
+  useEffect(() => {
+    void sync();
+  }, [sync]);
   return (
     <Card>
       <Body muted>{asked ? t('Once the Shortcut has answered, come back here.') : t('No heart rate for this session yet. End the workout on the watch first.')}</Body>
+      {asked ? <Button label={t('Show the watch’s data')} onPress={sync} /> : null}
       <Button
-        label={asked ? t('Show the watch’s data') : t('Fetch the watch’s data')}
+        label={t('Fetch the watch’s data')}
         kind="secondary"
-        onPress={async () => {
-          // The sets must be on the server for the watch's data to find them.
-          await sync();
-          if (asked) return;
+        onPress={() => {
+          // Straight from the tap: iOS refuses to open another app after a wait.
           setAsked(true);
-          await Linking.openURL(`shortcuts://run-shortcut?name=${encodeURIComponent(t('Milon workout'))}`);
+          return Linking.openURL(`shortcuts://run-shortcut?name=${encodeURIComponent(t('Milon workout'))}`);
         }}
       />
       {asked ? <Body muted>{t('Nothing opened? Check the name of the Shortcut in Settings, Apple Watch.')}</Body> : null}

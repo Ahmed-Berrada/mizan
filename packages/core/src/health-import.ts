@@ -377,7 +377,7 @@ export function readHealthExport(body: unknown, { now, zone }: { now: Date; zone
   });
   const energy = samples('energy').flatMap(({ sample, row }) => {
     const n = parseHealthNumber(sample.value);
-    if (n && n.value <= 5000) return [{ from: sample.start.ms, to: sample.end.ms, kcal: /^kj/.test(n.unit) ? n.value / KJ_PER_KCAL : n.value, source: sample.source }];
+    if (n && n.value <= 5000 && sample.end.ms - sample.start.ms <= HOUR) return [{ from: sample.start.ms, to: sample.end.ms, kcal: /^kj/.test(n.unit) ? n.value / KJ_PER_KCAL : n.value, source: sample.source }];
     ignore(row);
     return [];
   });
@@ -443,22 +443,23 @@ export function mergeHealthDay(stored: HealthDay | null, day: ImportedDay, { old
   return same ? null : next;
 }
 
-/** A list may start this long after the workout: the watch reads the heart every few minutes at rest. */
+/** A list may start this long after the workout, or stop this long before its end: the watch reads the heart every few minutes at rest. */
 const LATE = 10 * MINUTE;
 const MIN_PULSE_MINUTES = 3;
 
 /**
- * Heart and energy of one workout. null = this list says nothing sure about it: it starts after
- * the workout did, or holds too little.
+ * Heart and energy of one workout. null = this list says nothing sure about it: it misses the
+ * start or the end, or holds too little.
  */
 export function measureWorkout({ pulse, energy }: Pick<HealthExport, 'pulse' | 'energy'>, from: number, to: number): { averageHr: number | null; maxHr: number | null; activeKcal: number | null } {
   // One value per minute first: during effort the watch reads far more often than at rest.
   // Dates come without milliseconds, hence the second of margin.
   const minutes = new Map<number, number[]>();
   for (const x of pulse) if (x.ms >= from - SECOND && x.ms <= to) minutes.set(Math.floor(x.ms / MINUTE), [...(minutes.get(Math.floor(x.ms / MINUTE)) ?? []), x.bpm]);
+  const covers = (moments: number[]) => Math.min(...moments) <= from + LATE && Math.max(...moments) >= to - LATE;
   const mean = (list: number[]) => list.reduce((n, x) => n + x, 0) / list.length;
   const beats = [...minutes.values()].flat();
-  const heard = minutes.size >= MIN_PULSE_MINUTES && Math.min(...pulse.map((x) => x.ms)) <= from + LATE;
+  const heard = minutes.size >= MIN_PULSE_MINUTES && covers(pulse.map((x) => x.ms));
 
   // The phone and the watch may both count: the one that counted the most is kept.
   const bySource = new Map<string, number>();
@@ -468,7 +469,7 @@ export function measureWorkout({ pulse, energy }: Pick<HealthExport, 'pulse' | '
     if (shared > 0) bySource.set(x.source, (bySource.get(x.source) ?? 0) + x.kcal * shared);
   }
   const burned = Math.round(Math.max(0, ...bySource.values()));
-  const covered = energy.length > 0 && Math.min(...energy.map((x) => x.from)) <= from + LATE;
+  const covered = covers(energy.flatMap((x) => [x.from, x.to]));
   return {
     averageHr: heard ? Math.round(mean([...minutes.values()].map(mean))) : null,
     maxHr: heard ? Math.round(Math.max(...beats)) : null,

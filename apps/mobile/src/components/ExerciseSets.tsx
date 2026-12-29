@@ -14,7 +14,7 @@ import {
   type WorkoutSet,
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { Appear } from './Appear';
@@ -23,12 +23,13 @@ import { SetHeader, SetRow, type Typed } from './SetRow';
 import { Tap } from './Tap';
 import { TextAction } from './TextAction';
 import { Body, Row } from './ui';
+import { describeError } from '@/lib/errors';
 import { num, t } from '@/lib/i18n';
 import { LIMITS } from '@/lib/limits';
 import { nameOfExercise } from '@/lib/names';
+import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { radius, space, usePalette } from '@/lib/theme';
-import { useAction } from '@/lib/useAction';
 
 export type SetInput = Omit<WorkoutSet, 'at' | 'workoutId' | 'routineId'>;
 /** What I typed in a row before ticking it. */
@@ -132,7 +133,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
     await onLog(set);
     // A row ticked before the ones above it takes the next place: what was typed above moves down.
     if (row.index !== null) {
-      const shifted: Record<string, Draft> = {};
+      const shifted: Record<string, Draft> = { [rowKey(hard.length)]: {} };
       for (let i = hard.length; i < row.index; i++) shifted[rowKey(i + 1)] = drafts[rowKey(i)] ?? {};
       onDrafts(shifted);
     } else onDrafts({ [row.key]: {} });
@@ -163,12 +164,20 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
     else if (drop?.headId === s.setId) onReopenDrop(null);
   };
 
+  /** One planned set less: what was typed in the rows after it moves up. */
+  const dropRow = async (index: number) => {
+    const moved: Record<string, Draft> = {};
+    for (let i = index; i < plan.sets; i++) moved[rowKey(i)] = drafts[rowKey(i + 1)] ?? {};
+    onDrafts(moved);
+    await onSets(Math.max(1, plan.sets - 1));
+  };
+
   const removeSet = async (s: WorkoutSet) => {
     setOpen(null);
     // Its lighter steps go with it.
     for (const step of mine.filter((x) => x.dropOf === s.setId)) await onDelete(step.setId);
     await onDelete(s.setId);
-    if (!finished && !s.dropOf && !s.warmup && plan.sets > 1) await onSets(Math.max(1, plan.sets - 1));
+    if (!finished && !s.dropOf && !s.warmup && plan.sets > 1) await dropRow(hard.length - 1);
   };
 
   const actions = (children: ReactNode) => (
@@ -196,7 +205,6 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
     return (
       <View key={s.setId}>
         <DoneRow
-          key={`${s.weightKg} ${s.reps}`}
           set={s}
           read={read}
           onSave={(weightKg, reps) => onEdit({ ...input, weightKg, reps })}
@@ -274,7 +282,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
                         text={t('Remove set')}
                         danger
                         disabled={!finished && plan.sets <= 1}
-                        onPress={() => { setOpen(null); return finished ? setAdding(false) : onSets(plan.sets - 1); }}
+                        onPress={() => { setOpen(null); return finished || row.index === null ? setAdding(false) : dropRow(row.index); }}
                       />
                     </>
                   ),
@@ -321,15 +329,20 @@ type DoneProps = Omit<Parameters<typeof SetRow>[0], 'kg' | 'reps' | 'done' | 'ne
 
 /** A ticked set: its values stay open to correction, saved when I leave the field. */
 function DoneRow({ set, name, read, onSave, ...row }: DoneProps) {
-  const [weight, setWeight] = useState(num(set.weightKg));
-  const [reps, setReps] = useState(String(set.reps));
-  const { run } = useAction();
+  /** What was typed here; null shows the saved value. */
+  const [typedKg, setWeight] = useState<string | null>(null);
+  const [typedReps, setReps] = useState<string | null>(null);
+  /** Kilos then reps, left one after the other: each save waits for the one before. */
+  const saving = useRef(Promise.resolve());
+  const weight = typedKg ?? num(set.weightKg);
+  const reps = typedReps ?? String(set.reps);
   const now = read(weight, reps);
   const end = () => {
-    if (now.kg === null || now.reps === null) {
-      setWeight(num(set.weightKg));
-      setReps(String(set.reps));
-    } else if (now.kg !== set.weightKg || now.reps !== set.reps) void run(() => onSave(now.kg as number, now.reps as number));
+    const { kg, reps: count } = now;
+    if (kg === null) setWeight(null);
+    if (count === null) setReps(null);
+    if (kg === null || count === null || (kg === set.weightKg && count === set.reps)) return;
+    saving.current = saving.current.then(() => onSave(kg, count)).catch((error: unknown) => notify(describeError(error), 'error'));
   };
   return (
     <SetRow

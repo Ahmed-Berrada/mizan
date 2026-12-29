@@ -229,6 +229,16 @@ it('takes back any set, and removes one from the plan', async () => {
   expect(s.all(`Log set 4, ${BENCH}`)).toHaveLength(0);
 });
 
+it('removes the planned set I chose, and keeps what I typed in the others', async () => {
+  open();
+  const s = await mount('workout');
+  await s.type(KG(2), '60');
+  await s.type(KG(3), '70');
+  await s.press(`Options of set 2, ${BENCH}`);
+  await s.press(`Remove set 2, ${BENCH}`);
+  expect(s.value(KG(2))).toBe('70');
+});
+
 it('stores the effort as reps in reserve', async () => {
   open();
   const s = await mount('workout');
@@ -247,6 +257,7 @@ it('starts the clock when the session opens, and shows what it adds up to at the
   await s.press(`Log set 1, ${BENCH}`);
   await s.press('Finish workout');
   const finish = mockEvents.flatMap((e) => (e.type === 'workout_finish' && e.payload.workoutId === id ? [e.payload] : []))[0];
-  expect(finish?.startedAt).toBe(new Date(opened).toISOString());
+  // Never later than the opening: sets here carry the real clock, a few seconds behind the test's.
+  expect(Date.parse(finish?.startedAt ?? '')).toBeLessThanOrEqual(opened);
   expect(s.all('Hide the muscles worked')).not.toHaveLength(0);
 });

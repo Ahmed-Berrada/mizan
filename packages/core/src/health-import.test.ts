@@ -202,6 +202,12 @@ describe('measureWorkout', () => {
     expect(measureWorkout(read({ pulse: [pulse(1, 120)] }), T, min(60))).toEqual(none);
     expect(measureWorkout(read({}), T, min(60))).toEqual(none);
   });
+  it('says nothing when the list stops long before the end, or gives a total for hours', () => {
+    const early = read({ pulse: [pulse(0, 100), pulse(5, 110), pulse(10, 120), pulse(20, 130)] });
+    expect(measureWorkout(early, T, min(90)).averageHr).toBeNull();
+    const day = read({ energy: `${new Date(min(-600)).toISOString()};${new Date(min(100)).toISOString()};2400;Watch` });
+    expect(measureWorkout(day, T, min(60)).activeKcal).toBeNull();
+  });
   it('does not take resting heart rate for a pulse', () => {
     expect(read({ heart: pulse(1, 52) }).pulse).toEqual([]);
     expect(read({ pulse: pulse(1, 52) }).days).toEqual([]);

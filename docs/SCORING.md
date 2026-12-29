@@ -47,7 +47,6 @@ Implemented in `packages/core/src/cosmetics-score.ts` (tests: `cosmetics-score.t
 
 | Worst ingredient | Highest score | Each further one |
 |---|---|---|
-| Banned in the EU, classified as a cause of cancer, genetic damage or harm to fertility | 0 | |
 | Banned in the EU | 10 | −10 |
 | Recognised endocrine disruptor (list I) | 40 | −10 |
 | Under evaluation (lists II and III) | 65 | −5 |
@@ -56,12 +55,18 @@ Implemented in `packages/core/src/cosmetics-score.ts` (tests: `cosmetics-score.t
 2. **Every other ingredient of these kinds takes off 5 or 10 points.**
 3. **A legal limit costs 1 point, 10 at most.** Preservatives, UV filters, colours and perfume allergens of annexes III to VI are normal, legal uses. The length of the list costs nothing.
 
-**No score** when the list is missing, cut short or too damaged for a verdict, holds only water and perfume, or has more than 20% of names not recognised. Below that, unrecognised names are counted on screen and left out of the score. A list of fewer than 5 names gets a score and a request to check it.
+**No score** when the list is missing, cut short or too damaged for a verdict, holds only water and perfume, or has more than 20% of names not recognised. Below that, unrecognised names are counted on screen and left out of the score. No score either:
+- under 5 names, except for an oil, a butter, a soap, talc or alum, which can be that simple;
+- when an unread name is a letter or a few away from a banned, disrupting or evaluated one ("Butyphenyl Methylpropional"), or contains it: a high score would hide it. The score stays when that ingredient is already counted, or when another one is banned.
+
+A name is never flagged from half of it: "Tris(di-t-butyl)phosphite" isn't TNPP, and "Styrene. Acrylates Copolymer" isn't styrene.
+
+**Why a ban isn't ranked by its hazard.** The official file has a column for causes of cancer, genetic damage or harm to fertility, but it is empty for most recent bans, Lilial (reference 1666) and zinc pyrithione (1670) included. A score of 0 for "recognised hazard" would have fallen on five products and spared the best known ones.
 
 **What it isn't.** Labels give no doses: the score is not a risk, nor a percentage of endocrine disruption. 100 means that nothing was found on the lists, not that the product is safe.
 
-**Better options.** Same kind of product, brand known, every name recognised, at least 5 names, at least 10 points more. Sold in France first, then by score (within 5 points it is a tie), then the most scanned. Products for children are only compared with each other. A fluoride toothpaste is only compared with fluoride ones, although sodium fluoride is under evaluation: fluoride protects teeth. A sunscreen is only compared with products that have a UV filter and, when the factor is in the name, at least the same one.
+**Better options.** Same kind of product, brand known, every name recognised, at least 5 names, at least 10 points more. Sold in France first, then by score (within 5 points it is a tie), then the most scanned. Products for children are only compared with each other. A fluoride toothpaste is only compared with fluoride ones (sodium, stannous or amine fluoride, monofluorophosphate), although sodium fluoride is under evaluation: fluoride protects teeth. A sunscreen is only compared with products that have a UV filter and, when the factor is in the name, at least the same one. So is a day cream, a foundation or a lip balm with organic UV filters. An antiperspirant (aluminium salts) is only compared with antiperspirants, a plain deodorant with plain ones. The same formula under two names is shown once.
 
-**Measured on 27,643 lists (2026-12-29).** No score 25%. Of the others: excellent 67%, good 27%, poor 1%, bad 5%, mostly from Lilial (butylphenyl methylpropional, banned since 2022) in old lists. Nothing falls between 66 and 89. Of 1,812 products listed in France with a known kind and a score of 90 or less, 1,771 have at least one better option.
+**Measured on 27,643 lists (2026-12-29).** No score 25% (list cut short or unreadable 5,767, too many unread names 702, under 5 names 313, a name close to a flagged one 258). Of the others: excellent 67%, good 27%, poor 1%, bad 5%, mostly from Lilial (butylphenyl methylpropional, banned since 2022) in old lists. Nothing falls between 66 and 89. Of 1,814 products listed in France with a known kind and a score of 90 or less, 1,773 have at least one better option.
 
 Information, not medical advice.

@@ -60,7 +60,7 @@ export class CareOptions {
     if (label === 'excellent') return nothing('already_good');
     if (!product?.kind) return nothing('no_kind');
     const candidates = await this.candidates(product.kind);
-    const better = betterCare({ code: product.code, name: product.name, kind: product.kind, sheet }, candidates);
+    const better = betterCare({ code: product.code, name: product.name, brand: product.brand, kind: product.kind, sheet }, candidates);
     if (better.length === 0) return nothing('nothing_better', candidates.length);
     return {
       compared: candidates.length,

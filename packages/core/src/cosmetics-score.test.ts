@@ -10,8 +10,7 @@ const lists: ListData = {
   entries: [
     line('annex-II', 'LILIAL'),
     line('annex-II', 'QUATERNIUM-15'),
-    line('annex-II', 'FORMALDEHYDE', { cmr: [{ kind: 'carcinogenic', suspected: false }] }),
-    line('annex-II', 'STYRENE', { cmr: [{ kind: 'reprotoxic', suspected: true }] }),
+    line('annex-II', 'FORMALDEHYDE'),
     line('ed-I', 'BUTYLPARABEN'),
     line('ed-I', 'NONOXYNOL-9'),
     ...['BHT', 'METHYLPARABEN', 'PROPYLPARABEN', 'SODIUM FLUORIDE', 'TRICLOSAN'].map((n) => line('ed-II', n)),
@@ -20,7 +19,7 @@ const lists: ListData = {
     ...['OCTOCRYLENE', 'HOMOSALATE'].map((n) => line('annex-VI', n, { max: '10%' })),
   ],
 };
-const plain = ['AQUA', 'GLYCERIN', 'DIMETHICONE', 'TOCOPHEROL', 'PANTHENOL', 'CETYL ALCOHOL', 'PARFUM', 'SODIUM MONOFLUOROPHOSPHATE'];
+const plain = ['AQUA', 'GLYCERIN', 'DIMETHICONE', 'TOCOPHEROL', 'PANTHENOL', 'CETYL ALCOHOL', 'PETROLATUM', 'ALUMINUM CHLOROHYDRATE', 'CALCIUM FLUORIDE', 'PARFUM', 'SODIUM MONOFLUOROPHOSPHATE'];
 const glossary: Glossary = plain.map((n) => [n, []]);
 const index = buildCareIndex(lists, glossary);
 const BASE = 'AQUA, GLYCERIN, DIMETHICONE, TOCOPHEROL, PANTHENOL';
@@ -31,10 +30,8 @@ afterEach(() => setLanguageSource(() => 'en'));
 
 describe('score of a cosmetic', () => {
   it('is set by the worst ingredient', () => {
-    expect([score(), score('PHENOXYETHANOL'), score('BHT'), score('BUTYLPARABEN'), score('LILIAL'), score('FORMALDEHYDE')]).toEqual([100, 99, 65, 40, 10, 0]);
+    expect([score(), score('PHENOXYETHANOL'), score('BHT'), score('BUTYLPARABEN'), score('LILIAL'), score('FORMALDEHYDE')]).toEqual([100, 99, 65, 40, 10, 10]);
     expect(['', 'BHT', 'BUTYLPARABEN', 'LILIAL'].map((m) => careScore(sheet(m)).label)).toEqual(['excellent', 'good', 'poor', 'bad']);
-    // Only suspected: banned, without the recognised hazard.
-    expect(score('STYRENE')).toBe(10);
   });
 
   it('goes down with each other serious ingredient', () => {
@@ -56,7 +53,7 @@ describe('score of a cosmetic', () => {
       expect(reasons.reduce((sum, r) => sum + r.points, points ?? 0)).toBe(100);
     }
     expect(careScore(sheet('LINALOOL, FORMALDEHYDE, LILIAL')).reasons.map((r) => r.text)).toEqual([
-      'FORMALDEHYDE: banned in the EU, recognised health hazard',
+      'FORMALDEHYDE: banned in the EU',
       'LILIAL: banned in the EU',
     ]);
   });
@@ -71,7 +68,7 @@ describe('score of a cosmetic', () => {
     expect(careScore(careSheet('AQUA, PARFUM', index)).score).toBeNull();
     expect(careScore(sheet('BLURB, ZORGOL')).note).toBe('No score: 2 names out of 7 are not recognised.');
     expect(careScore(sheet('BLURB'))).toMatchObject({ score: 100, note: 'One name was not recognised: it doesn’t count.' });
-    expect(careScore(careSheet('AQUA, GLYCERIN', index)).note).toBe('Only 2 names on this list: check that it is complete.');
+    expect(careScore(careSheet('AQUA, GLYCERIN', index))).toMatchObject({ score: null, note: 'No score: only 2 names on this list, it is probably incomplete.' });
   });
 
   it('speaks French', () => {
@@ -87,12 +84,12 @@ it('reads a sun protection factor, not an age', () => {
 describe('better products', () => {
   const candidate = (code: string, more = '', product: Partial<{ name: string; brand: string | null; popularity: number; local: boolean }> = {}) =>
     careCandidate({ code, name: `Product ${code}`, brand: 'Brand', popularity: 1, local: true, ...product }, sheet(more)) as CareCandidate;
-  const codes = (more: string, candidates: CareCandidate[], target: { name?: string; kind?: string } = {}) =>
-    betterCare({ code: 'me', name: 'Mine', kind: 'body-cream', ...target, sheet: sheet(more) }, candidates).map((a) => a.candidate.code);
+  const codes = (more: string, candidates: CareCandidate[], target: { name?: string; brand?: string; kind?: string } = {}) =>
+    betterCare({ code: 'me', name: 'Mine', brand: 'Own', kind: 'body-cream', ...target, sheet: sheet(more) }, candidates).map((a) => a.candidate.code);
 
   it('gain at least ten points, sold in France first, then the most scanned among ties', () => {
     const list = [
-      candidate('abroad', '', { local: false, popularity: 999 }),
+      candidate('abroad', 'CETYL ALCOHOL', { local: false, popularity: 999 }),
       candidate('rare', ''),
       candidate('popular', 'LINALOOL, CITRAL', { popularity: 50 }),
       candidate('lower', 'LINALOOL, LIMONENE, CITRAL, GERANIOL, EUGENOL, COUMARIN', { popularity: 500 }),
@@ -104,28 +101,50 @@ describe('better products', () => {
   });
 
   it('need a brand and a list read in full', () => {
-    const short = careCandidate({ code: 'short', name: 'x', brand: 'Brand', popularity: 1, local: true }, careSheet('GLYCERIN', index)) as CareCandidate;
+    const short = careCandidate({ code: 'short', name: 'x', brand: 'Brand', popularity: 1, local: true }, careSheet('PETROLATUM', index)) as CareCandidate;
     expect(codes('BHT', [candidate('unread', 'BLURB'), candidate('nobrand', '', { brand: null }), short])).toEqual([]);
     expect(careCandidate({ code: 'x', name: 'x', brand: 'B', popularity: 1, local: true }, careSheet(null, index))).toBeNull();
   });
 
   it('never trade away fluoride or sun protection', () => {
     expect(codes('SODIUM FLUORIDE', [candidate('without'), candidate('with', 'SODIUM MONOFLUOROPHOSPHATE')], { kind: 'toothpaste' })).toEqual(['with']);
-    const sun = [candidate('30', 'OCTOCRYLENE', { name: 'Lait SPF 30' }), candidate('50', 'OCTOCRYLENE', { name: 'Lait SPF 50+' }), candidate('nofilter', '', { name: 'Huile SPF 50' })];
+    const sun = [candidate('30', 'OCTOCRYLENE', { name: 'Lait SPF 30' }), candidate('50', 'OCTOCRYLENE, PARFUM', { name: 'Lait SPF 50+' }), candidate('nofilter', '', { name: 'Huile SPF 50' })];
     expect(codes('BHT', sun, { name: 'Crème solaire SPF50', kind: 'sunscreen' })).toEqual(['50']);
     expect(codes('BHT', sun, { name: 'Crème solaire', kind: 'baby-sunscreen' })).toEqual(['30', '50']);
   });
 
+  it('need a form of fluoride that protects teeth, not a trace of calcium fluoride', () => {
+    const list = [candidate('trace', 'CALCIUM FLUORIDE'), candidate('real', 'SODIUM MONOFLUOROPHOSPHATE')];
+    expect(codes('SODIUM FLUORIDE', list, { kind: 'mouthwash' })).toEqual(['real']);
+  });
+
+  it('keep the UV filters of a day cream, not those that protect a perfume', () => {
+    const list = [candidate('with', 'HOMOSALATE'), candidate('without')];
+    expect(codes('OCTOCRYLENE, BHT', list, { kind: 'face-cream' })).toEqual(['with']);
+    expect(codes('OCTOCRYLENE, BHT', list, { kind: 'perfume' })).toEqual(['with', 'without']);
+  });
+
+  it('compare antiperspirants with antiperspirants, and plain deodorants with plain ones', () => {
+    const list = [candidate('stops', 'ALUMINUM CHLOROHYDRATE'), candidate('plain')];
+    expect(codes('ALUMINUM CHLOROHYDRATE, BHT', list, { kind: 'deodorant' })).toEqual(['stops']);
+    expect(codes('BHT', list, { kind: 'deodorant' })).toEqual(['plain']);
+  });
+
+  it('never repeat a formula, nor bring back the product itself', () => {
+    const list = [candidate('a', 'LINALOOL', { name: 'One' }), candidate('b', 'LINALOOL', { name: 'Two' }), candidate('old', '', { name: 'Mine!', brand: 'OWN' })];
+    expect(codes('BHT', list)).toEqual(['a']);
+  });
+
   it('say that the fluoride stays', () => {
-    const target = { code: 'me', name: 'Mine', kind: 'toothpaste', sheet: sheet('SODIUM FLUORIDE, BHT') };
+    const target = { code: 'me', name: 'Mine', brand: 'Own', kind: 'toothpaste', sheet: sheet('SODIUM FLUORIDE, BHT') };
     expect(betterCare(target, [candidate('a', 'SODIUM MONOFLUOROPHOSPHATE')])[0]?.reason).toBe('Without BHT');
     expect(betterCare({ ...target, sheet: sheet('SODIUM FLUORIDE') }, [candidate('a', 'SODIUM MONOFLUOROPHOSPHATE')])[0]?.reason).toBe('Another form of fluoride');
   });
 
   it('say what they do without, and show one size only', () => {
     const twice = [candidate('a', '', { name: 'Same' }), candidate('b', '', { name: 'same' })];
-    const found = betterCare({ code: 'me', name: 'Mine', kind: 'body-cream', sheet: sheet('BHT, METHYLPARABEN, PROPYLPARABEN') }, twice);
+    const found = betterCare({ code: 'me', name: 'Mine', brand: 'Own', kind: 'body-cream', sheet: sheet('BHT, METHYLPARABEN, PROPYLPARABEN') }, twice);
     expect(found.map((a) => a.reason)).toEqual(['Without BHT, METHYLPARABEN and 1 more']);
-    expect(betterCare({ code: 'me', name: 'Mine', kind: 'body-cream', sheet: careSheet('AQUA', index) }, twice)).toEqual([]);
+    expect(betterCare({ code: 'me', name: 'Mine', brand: 'Own', kind: 'body-cream', sheet: careSheet('AQUA', index) }, twice)).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { buildCareIndex, careSheet, inciKey, LIST_IDS, shelfAlerts, type CareProduct, type ListChange, type ListEntry } from '@mizan/core';
+import { buildCareIndex, careScore, careSheet, inciKey, LIST_IDS, shelfAlerts, type CareProduct, type ListChange, type ListEntry } from '@mizan/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -107,7 +107,10 @@ describe('label names of the official lines', () => {
   });
 
   it('never softens a flat ban', () => {
-    for (const name of ['CYCLOTETRASILOXANE', 'QUATERNIUM-15', 'ERGOCALCIFEROL', 'BENZYLPARABEN', 'COAL TAR', 'BUTADIENE']) expect(seen(name)?.status, name).toBe('banned');
+    for (const name of ['CYCLOTETRASILOXANE', 'QUATERNIUM-15', 'ERGOCALCIFEROL', 'BENZYLPARABEN', 'COAL TAR']) expect(seen(name)?.status, name).toBe('banned');
+    // Alone, more likely half of "STYRENE/BUTADIENE COPOLYMER": not accused, and never given a score.
+    const half = careSheet('AQUA, GLYCERIN, PANTHENOL, TOCOPHEROL, DIMETHICONE, BUTADIENE', index);
+    expect([half.ingredients.at(-1)?.resembles, careScore(half).score]).toEqual(['BUTADIENE', null]);
     // One of its four forms only, and plants that share the number of a banned oil.
     expect(seen('CYCLOMETHICONE')?.findings.find((f) => f.list === 'annex-II')?.status).toBe('limited');
     expect(seen('LAURUS NOBILIS LEAF/STEM EXTRACT')?.status).toBe('unlisted');

@@ -113,7 +113,8 @@ const data: ListData = {
     { id: 'ed-I', url: 'https://example.org/ed', readAt: '2026-12-28T10:00:00.000Z', updated: null },
   ],
   entries: [
-    entry({ list: 'annex-II', ref: '1666', name: '2-(4-tert-butylbenzyl) propionaldehyde', names: ['BUTYLPHENYL METHYLPROPIONAL'], cas: ['80-54-6'], cmr: [{ kind: 'reprotoxic', suspected: false }] }),
+    entry({ list: 'annex-II', ref: '1666', name: '2-(4-tert-butylbenzyl) propionaldehyde', names: ['BUTYLPHENYL METHYLPROPIONAL'], cas: ['80-54-6'] }),
+    entry({ list: 'annex-II', ref: '1577', name: 'Formaldehyde', names: ['FORMALDEHYDE'], cas: ['50-00-0'], cmr: [{ kind: 'carcinogenic', suspected: false }] }),
     entry({ list: 'annex-II', ref: '358', name: 'Furocoumarines except for normal content in natural essences used', names: ['CITRUS LIMON PEEL EXTRACT'], cas: ['298-81-7'], conditional: true }),
     entry({ list: 'annex-II', ref: '1726', name: 'Copper (nano)', cas: ['7440-50-8'], nano: true }),
     entry({ list: 'annex-II', ref: '1388', name: 'Octamethylcyclotetrasiloxane; D4', names: ['CYCLOMETHICONE'], cas: ['556-67-2'] }),
@@ -136,7 +137,8 @@ describe('the sheet', () => {
   it('leads with the worst status, with its reason, link and date', () => {
     const sheet = careSheet('Aqua, Butylphenyl Methylpropional, Butylparaben, Parfum', index);
     expect(sheet).toMatchObject({ state: 'complete', verdict: 'banned', headline: 'Contains an ingredient banned in the EU.' });
-    expect(sheet.ingredients[1]?.findings[0]).toMatchObject({ url: 'https://example.org/II', date: '2026-12-17', reason: expect.stringContaining('unborn child') as string });
+    expect(sheet.ingredients[1]?.findings[0]).toMatchObject({ url: 'https://example.org/II', date: '2026-12-17', reason: 'Banned in cosmetics sold in the EU.' });
+    expect(statusOf('Aqua, Formaldehyde', 'FORMALDEHYDE')?.findings[0]?.reason).toMatch(/cancer/);
     expect(sheet.ingredients[2]).toMatchObject({ status: 'disruptor' });
     expect(sheet.ingredients[2]?.findings.map((f) => f.status)).toEqual(['disruptor', 'limited']);
     expect(sheet.ingredients[2]?.findings[0]?.date).toBe('2026-12-28');
@@ -220,7 +222,7 @@ describe('the sheet', () => {
   it('never reads a polymer as what it is made of, nor half a name as the whole', () => {
     expect(careSheet('Aqua, Glycerin, Parfum, Styrene/Acrylate Copolymer', index).ingredients.at(-1)).toMatchObject({ name: null, status: 'unknown' });
     expect(careSheet('Aqua, Parfum, Linalool, Unreadable/Glycerin', index).ingredients.slice(-2)).toMatchObject([{ label: 'Unreadable', status: 'unknown' }, { name: 'GLYCERIN' }]);
-    expect(careSheet('Aqua, Lilial/Butylphenyl Methylpropional', index).ingredients.map((i) => i.status)).toEqual(['unlisted', 'unknown', 'banned']);
+    expect(careSheet('Aqua, Lilial/Butylphenyl Methylpropional', index).ingredients.map((i) => i.status)).toEqual(['unlisted', 'banned']);
   });
 
   it('says that a verdict without alarm is about the names read', () => {

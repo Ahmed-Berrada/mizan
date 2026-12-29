@@ -21,3 +21,11 @@ Each exercise should show a believable man doing it, with muscle fibres visible 
 - Rendered images must stay under CC BY-SA 4.0 with both credits, in their own folder with their own licence. The code's licence doesn't change.
 - Each new movement costs a few minutes of computing and a check by eye.
 - The model files (about 80 MB) are downloaded by the script, not committed.
+
+## Update, 2026-12-29: a skin and a build
+
+The bare muscles looked like a corpse. The same model now wears one closed skin, computed over its muscles, with real
+eyes; working muscles are still coloured, because each point of the skin knows the muscle below. Standing, he comes in
+11 builds drawn ahead (7 lean, 4 with a belly, body mass index 18 to 32) and 24 angles. `packages/core/src/build.ts` picks
+the closest from height, weight and waist, and widens it slightly in between. Drawing him live in 3D was left out: a new
+dependency, and a much heavier page on a phone. The build is an estimate, and the app says so.

@@ -8,5 +8,6 @@ They are renders of a 3D model adapted from:
 - **Z-Anatomy** (z-anatomy.com), CC BY-SA 4.0
 - **BodyParts3D**, © The Database Center for Life Science, CC BY-SA 2.1 Japan
 
-Changes made: muscles grouped and posed, halves joined, a smooth neutral skin at the hips,
+Changes made: muscles grouped and posed, halves joined, one closed skin made over the
+muscles, neutral at the hips, new eyes and eyelids, the build changed (more or less muscle and belly),
 equipment added, colours replaced by our own. The scripts are in `figures/`. If you reuse an image, keep these credits and the same licence.

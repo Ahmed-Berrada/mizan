@@ -16,8 +16,10 @@ import type { FoodDb } from './foods';
 import { createHealthToken, healthLink, healthTokenRow, importHealth, importMessage, MAX_HEALTH_BYTES, revokeHealthToken } from './health';
 import { cleanJpeg, erasePhotos, MAX_PHOTO_BYTES, readPhoto as readStoredPhoto, savePhoto } from './photos';
 import { requestLanguage } from './language';
+import type { ProductLookup } from './lookup';
 import type { PhotoReader } from './ocr';
 import { RateLimiter } from './ratelimit';
+import { MAX_SPEECH_BYTES, type SpeechReader } from './speech';
 import {
   allCorrections,
   createDevice,
@@ -46,6 +48,9 @@ export interface AppDeps {
   /** Better cosmetics of the same kind. */
   options: CareOptions;
   readPhoto: PhotoReader;
+  /** Barcodes the food pack doesn't have. */
+  lookup: ProductLookup;
+  readSpeech: SpeechReader;
   /** Lower-cased Tailscale logins allowed in. Empty = no identity check (local dev only). */
   allowedLogins: string[];
   /** Folder with release APKs offered on /download. */
@@ -76,7 +81,10 @@ const sinceSchema = z.object({
 const healthTokenSchema = z.object({ zone: z.string().min(1).max(60).refine(isTimeZone) });
 const photoIdSchema = z.uuid();
 
-const error = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 423 | 429 | 500 | 503, code: string) =>
+const SPEECH_PATH = '/api/speech';
+const SPEECH_STATUS = { bad_sound: 400, busy: 503, no_reader: 501 } as const;
+
+const error = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 423 | 429 | 500 | 501 | 503, code: string) =>
   c.json({ error: code }, status);
 
 function unlockFailure(c: Context, result: Exclude<UnlockResult, { ok: true }>) {
@@ -107,21 +115,22 @@ function corrector(vault: Vault): (product: Product) => Product {
   };
 }
 
-export function createApp({ vault, foods, beauty, watch, options, readPhoto, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
+export function createApp({ vault, foods, beauty, watch, options, readPhoto, lookup, readSpeech, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
   const app = new Hono<Env>();
   /** Lets a phone notice a restored database (resend everything) or an updated server (retry rejects). */
   const origin = () => ({ dbId: dbId(vault.database), version: SERVER_VERSION });
   const general = new RateLimiter(300, 60_000);
   const sensitive = new RateLimiter(10, 60_000);
+  const dictations = new RateLimiter(20, 60_000);
 
   app.use('*', secureHeaders());
   app.use('*', requestLanguage);
   const limitBody = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => error(c, 413, 'body_too_large') });
   const [bodyMax, photoMax] = [limitBody(256 * 1024), limitBody(MAX_PHOTO_BYTES)];
   app.use('*', (c, next) => {
-    // Two routes have their own limit: the health import answers what the Shortcut can show, and the
-    // photo of an ingredient list is checked after the device token.
-    if ((c.req.method === 'POST' && c.req.path === '/api/health-import') || c.req.path === PHOTO_PATH) return next();
+    // Three routes have their own limit: the health import answers what the Shortcut can show; the
+    // photo of an ingredient list and a dictated meal are checked after the device token.
+    if ((c.req.method === 'POST' && c.req.path === '/api/health-import') || c.req.path === PHOTO_PATH || c.req.path === SPEECH_PATH) return next();
     return c.req.method === 'PUT' && c.req.path.startsWith('/api/photos/') ? photoMax(c, next) : bodyMax(c, next);
   });
 
@@ -226,21 +235,21 @@ export function createApp({ vault, foods, beauty, watch, options, readPhoto, all
 
   app.get('/api/me', requireDevice, (c) => c.json({ device: c.get('device'), ...origin() }));
 
-  app.get('/api/products/:code', requireDevice, (c) => {
+  app.get('/api/products/:code', requireDevice, async (c) => {
     const code = c.req.param('code');
     if (!/^\d{6,14}$/.test(code)) return error(c, 400, 'invalid_code');
-    const found = foods.product(code);
+    const found = foods.product(code) ?? (await lookup.product(code));
     const product = found ? corrector(vault)(found) : null;
     return product
       ? c.json({ product, health: healthScore(product, foods.categoryStats(product.category)) })
       : error(c, 404, 'not_found');
   });
 
-  app.get('/api/products/:code/alternatives', requireDevice, (c) => {
+  app.get('/api/products/:code/alternatives', requireDevice, async (c) => {
     const code = c.req.param('code');
     const parsed = alternativesSchema.safeParse(c.req.query());
     if (!/^\d{6,14}$/.test(code) || !parsed.success) return error(c, 400, 'invalid_query');
-    const found = foods.product(code);
+    const found = foods.product(code) ?? (await lookup.product(code));
     if (!found) return error(c, 404, 'not_found');
     const correct = corrector(vault);
     const product = correct(found);
@@ -266,6 +275,16 @@ export function createApp({ vault, foods, beauty, watch, options, readPhoto, all
         return { product, health: { score: health.score, label: health.label, confidence: health.confidence } };
       }),
     });
+  });
+
+  app.post(SPEECH_PATH, requireDevice, limitBody(MAX_SPEECH_BYTES), async (c) => {
+    const wait = dictations.hit('speech');
+    if (wait > 0) {
+      c.header('Retry-After', String(wait));
+      return error(c, 429, 'rate_limited');
+    }
+    const result = await readSpeech(new Uint8Array(await c.req.arrayBuffer()));
+    return result.ok ? c.json({ text: result.text }) : error(c, SPEECH_STATUS[result.reason], result.reason);
   });
 
   app.use('/api/care/*', requireDevice);

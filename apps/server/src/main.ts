@@ -8,9 +8,11 @@ import { shippedGlossary, shippedLists } from './caredata';
 import { loadConfig } from './config';
 import { lockDataDir } from './datalock';
 import { FoodDb } from './foods';
+import { ProductLookup } from './lookup';
 import { photoReader } from './ocr';
 import { fetchText } from './outbound';
 import { writeSnapshot } from './snapshots';
+import { speechReader } from './speech';
 import { Vault } from './vault';
 import { CareWatch } from './watch';
 
@@ -29,6 +31,8 @@ const app = createApp({
   readPhoto: photoReader(config.tesseract, {
     score: (text) => careSheet(text, watch.index).ingredients.filter((i) => i.status !== 'unknown').length,
   }),
+  lookup: new ProductLookup(config.lookup ? fetchText : null),
+  readSpeech: speechReader(config.speechUrl),
   allowedLogins: config.allowedLogins,
   releasesDir: config.releasesDir,
   webDir: config.webDir,

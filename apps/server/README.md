@@ -8,7 +8,7 @@ cp apps/server/.env.example apps/server/.env      # set your Tailscale login and
 docker compose -f apps/server/compose.yaml up -d --build
 tailscale serve --bg --https=10000 http://127.0.0.1:8795
 ```
-The food database (`foods.sqlite`) comes from `pipeline/` ([docs/DATA.md](../../docs/DATA.md)).
+The food database (`foods.sqlite`) comes from `pipeline/`, the speech model is downloaded once ([docs/DATA.md](../../docs/DATA.md)). The model's folder is `~/.cache/mizan/speech/model`, or `MIZAN_SPEECH_HOST_DIR`.
 
 ## First use
 `H=https://<machine>.<tailnet>.ts.net:10000`
@@ -38,6 +38,7 @@ If the passphrase is lost, the data can't be recovered.
 | `GET /api/devices`, `GET /api/me` | device token | devices / this device |
 | `GET /api/products/:code` | device token | product by barcode (EAN, UPC-A, UPC-E, GTIN-14) |
 | `GET /api/search?q=&limit=` | device token | full-text product search |
+| `POST /api/speech` | device token | text of a dictated meal (16-bit samples, 16 kHz, one minute, 20 a minute) |
 | `GET /api/care/products/:code` | device token | cosmetic by barcode, with its sheet |
 | `GET /api/care/search?q=&limit=` | device token | cosmetics by name |
 | `POST /api/care/check` | device token | sheet of an ingredient list |

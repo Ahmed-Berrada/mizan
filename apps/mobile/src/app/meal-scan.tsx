@@ -40,7 +40,8 @@ function MealScan() {
   const [code, setCode] = useState<string | null>(null);
   const [added, setAdded] = useState<{ name: string; grams: number; kcal: number } | null>(null);
   const mealName = t(MEAL_NAME[meal]);
-  const search = () => router.replace({ pathname: '/add', params: { meal, date } });
+  // Back to the add screen when I came from it, rather than a second one.
+  const search = () => (router.canDismiss() ? router.dismissTo({ pathname: '/add', params: { meal, date } }) : router.replace({ pathname: '/add', params: { meal, date } }));
   const again = () => {
     setCode(null);
     setAdded(null);
@@ -68,7 +69,7 @@ function MealScan() {
             <Body muted>{t('{g} g · {kcal} kcal', { g: num(added.grams), kcal: added.kcal })}</Body>
           </Card>
           <Button label={t('Scan another')} onPress={again} />
-          <Button label={t('Done')} kind="secondary" onPress={() => router.dismissTo('/')} />
+          <Button label={t('Done')} kind="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         </Screen>
       ) : code ? (
         <Found key={code} code={code} meal={meal} date={date} onAdded={setAdded} onAgain={again} onSearch={search} />

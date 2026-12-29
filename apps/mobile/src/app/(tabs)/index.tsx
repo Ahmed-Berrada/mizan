@@ -38,7 +38,7 @@ export default function Today() {
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
   const setDate = (next: string) => setPicked(next >= today ? null : next);
-  const { data: events = [] } = useEvents([...DAY_TYPES]);
+  const { data: events = [], isPending } = useEvents([...DAY_TYPES]);
   const save = useRecord();
   const copy = useCopy();
   const days = useMemo(() => buildDays(events), [events]);
@@ -88,7 +88,7 @@ export default function Today() {
         <WeekStrip events={events} days={days} date={date} today={today} onPick={setDate} />
       </View>
 
-      <BodyToday events={events} date={date} totals={day.totals} targets={targets} />
+      <BodyToday events={events} date={date} totals={day.totals} targets={targets} loading={isPending} />
       <DaySummary totals={day.totals} targets={targets} />
 
       {targets ? null : <Button label={t('Set my goal')} onPress={() => router.push('/profile')} />}

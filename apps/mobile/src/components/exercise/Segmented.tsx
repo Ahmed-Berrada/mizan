@@ -4,7 +4,8 @@ import { radius, usePalette } from '@/lib/theme';
 
 interface Props<T> {
   options: { value: T; label: string }[];
-  value: T;
+  /** null: none of them. */
+  value: T | null;
   onChange: (value: T) => void;
   /** `tab` when it switches what is shown below. */
   role?: 'tab' | 'button';

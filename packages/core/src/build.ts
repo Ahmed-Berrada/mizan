@@ -36,14 +36,13 @@ export interface Measures {
 }
 
 /**
- * My measures as they were on a day. The waist is taken less often: the closest one counts, before the
- * day if there is one, brought to the weight of the day at equal shape.
+ * My measures as they were on a day, from what was known by then. The waist is taken less often: the last
+ * one counts, brought to the weight of the day at equal shape. Weigh-ins that look like a mistake are skipped.
  */
 export function measuresOn(events: MizanEvent[], date: string): Measures {
-  const weights = weighIns(events);
+  const weights = weighIns(events).filter((w) => !w.outlier);
   const kgOn = (day: string) => weights.findLast((w) => w.date <= day)?.kg ?? null;
-  const waists = waistSeries(events);
-  const waist = waists.findLast((w) => w.date <= date) ?? waists[0];
+  const waist = waistSeries(events).findLast((w) => w.date <= date);
   const weightKg = kgOn(date);
   const then = waist ? kgOn(waist.date) : null;
   return {

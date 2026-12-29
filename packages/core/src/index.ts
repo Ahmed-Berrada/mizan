@@ -19,6 +19,8 @@ export * from './strength';
 export * from './cosmetics';
 export * from './cosmetics-score';
 export * from './i18n';
+export * from './build';
+export * from './muscle-week';
 export * from './summary';
 export * from './streak';
 export * from './common-foods';

@@ -3,6 +3,12 @@
  * typographic apostrophes, non-breaking spaces before : ; ! ? and units.
  */
 export const FR: Readonly<Record<string, string>> = {
+  // Build of the body
+  'average build': 'corpulence moyenne',
+  'slim build': 'corpulence mince',
+  'athletic build': 'corpulence athlétique',
+  'muscular build': 'corpulence musclée',
+  'softer build, with a belly': 'corpulence plus ronde, avec du ventre',
   // Health score
   'unprocessed or minimally processed': 'non transformé ou peu transformé',
   'processed culinary ingredient': 'ingrédient culinaire transformé',

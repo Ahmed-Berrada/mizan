@@ -39,14 +39,22 @@ export const FR: Record<string, string> = {
   'For example: “200 g of chicken, a banana and two eggs”.': 'Par exemple : « 200 g de poulet, une banane et deux œufs ».',
   '200 g of chicken, a banana and two eggs': '200 g de poulet, une banane et deux œufs',
   'Listening…': 'J’écoute…',
-  'Tap again when you’ve finished.': 'Touche à nouveau quand tu as fini.',
+  'The ring follows your voice. Tap again when you’ve finished.': 'Le cercle suit ta voix. Touche à nouveau quand tu as fini.',
+  'Writing down what you said…': 'J’écris ce que tu as dit…',
   'Tap to speak': 'Touche pour parler',
   'Start speaking': 'Commencer à parler',
   'Stop listening': 'Arrêter l’écoute',
-  'Your browser’s speech recognition may send the sound to Apple. You can type instead.':
-    'La reconnaissance vocale du navigateur peut envoyer le son à Apple. Tu peux aussi écrire.',
+  'Your voice goes to your server only, and isn’t kept.': 'Ta voix va seulement sur ton serveur, et n’est pas gardée.',
   'Type instead': 'Écrire à la place',
-  'The microphone didn’t answer, so type your meal here.': 'Le micro n’a pas répondu : écris ton repas ici.',
+  'The microphone is blocked. Allow it for this site in the settings, then open Milon again.':
+    'Le micro est bloqué. Autorise-le pour ce site dans les réglages, puis rouvre Milon.',
+  'The microphone didn’t start. Close the other apps that use it, then try again.':
+    'Le micro n’a pas démarré. Ferme les autres apps qui l’utilisent, puis réessaie.',
+  'The microphone is on but gives no sound. Close Milon completely, open it again, then try again.':
+    'Le micro est allumé mais ne donne aucun son. Ferme complètement Milon, rouvre-le, puis réessaie.',
+  'Dictation needs the server, and it can’t be reached.': 'La dictée a besoin du serveur, et il est injoignable.',
+  'The server couldn’t read what you said.': 'Le serveur n’a pas pu lire ce que tu as dit.',
+  'I didn’t hear any words. Speak closer to the phone.': 'Je n’ai entendu aucun mot. Parle plus près du téléphone.',
   'What did you eat?': 'Qu’as-tu mangé ?',
   'To dictate, tap the microphone on your keyboard.': 'Pour dicter, touche le micro de ton clavier.',
   'Find these foods': 'Trouver les aliments',

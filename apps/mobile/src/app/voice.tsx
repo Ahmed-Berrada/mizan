@@ -1,4 +1,4 @@
-import { currentFavourites, currentRecipes, entryTotals, localDate, mealForTime, parseMeal, recipeAsFood, servingGrams, sumTotals, type Meal } from '@mizan/core';
+import { asHeard, currentFavourites, currentRecipes, entryTotals, localDate, mealForTime, parseMeal, recipeAsFood, servingGrams, sumTotals, type Meal } from '@mizan/core';
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -10,17 +10,18 @@ import { Paired } from '@/components/Paired';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Card, Field, Row, Screen } from '@/components/ui';
+import { ApiError } from '@/lib/api';
 import { useApi } from '@/lib/connection';
 import { useCopy } from '@/lib/copy';
 import { MEAL_NAME } from '@/lib/food';
-import { locale, num, t, tn } from '@/lib/i18n';
+import { msg, num, t, tn } from '@/lib/i18n';
 import { LIMITS } from '@/lib/limits';
 import { amountFor, fetchFood, matchItem, type Match } from '@/lib/match';
 import { useTween } from '@/lib/motion';
 import { foodName } from '@/lib/names';
 import { checkNumber } from '@/lib/number';
 import { asLastLogged, recentFoods, type RecentFood } from '@/lib/recent';
-import { listen, speechAvailable, speechFailed, speechTold, type Listening } from '@/lib/speech';
+import { recordSpeech, speechAvailable, type Recording, type SpeechProblem } from '@/lib/speech';
 import { radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 import { useEvents } from '@/lib/useEvents';
@@ -41,6 +42,18 @@ const gramsOf = (line: Line) => checkNumber(line.typed, LIMITS.grams).value;
 
 type Step = 'mic' | 'listening' | 'type' | 'reading' | 'review';
 
+const MICROPHONE: Record<SpeechProblem, string> = {
+  refused: msg('The microphone is blocked. Allow it for this site in the settings, then open Milon again.'),
+  no_microphone: msg('The microphone didn’t start. Close the other apps that use it, then try again.'),
+  dead: msg('The microphone is on but gives no sound. Close Milon completely, open it again, then try again.'),
+};
+
+function readingProblem(error: unknown): string {
+  if (error instanceof ApiError && error.locked) return msg('The server is locked after a restart.');
+  if (error instanceof ApiError && error.offline) return msg('Dictation needs the server, and it can’t be reached.');
+  return msg('The server couldn’t read what you said.');
+}
+
 function Voice() {
   const params = useLocalSearchParams<{ meal?: Meal; date?: string }>();
   const meal = params.meal ?? mealForTime(new Date());
@@ -56,11 +69,12 @@ function Voice() {
     return [...asLastLogged(currentFavourites(events), logged), ...recipes, ...logged];
   }, [events]);
 
-  const [step, setStep] = useState<Step>(() => (speechAvailable() && !speechFailed.get() ? 'mic' : 'type'));
-  const [gaveUp, setGaveUp] = useState(false);
+  const [step, setStep] = useState<Step>(() => (speechAvailable() ? 'mic' : 'type'));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [level, setLevel] = useState(0);
   const [text, setText] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
-  const session = useRef<Listening | null>(null);
+  const session = useRef<Recording | null>(null);
   useEffect(() => () => session.current?.cancel(), []);
 
   const read = async (said: string) => {
@@ -71,30 +85,32 @@ function Voice() {
     setStep('review');
   };
 
-  const speak = () => {
-    speechTold.set(true);
-    speechFailed.set(false);
-    setGaveUp(false);
-    setText('');
-    setStep('listening');
-    session.current = listen(locale(), {
-      words: setText,
-      done: (said) => void read(said),
-      fail: () => {
-        speechFailed.set(true);
-        setGaveUp(true);
-        setStep('type');
-      },
-    });
+  const giveUp = (why: string) => {
+    setProblem(why);
+    setStep('type');
   };
-  /** A second tap: use what was heard, or give up quietly if nothing was said yet. */
-  const finish = () => {
-    if (text) return session.current?.stop();
-    session.current?.cancel();
+  const transcribe = async (sound: Uint8Array<ArrayBuffer>) => {
+    setStep('reading');
+    let said: string;
+    try {
+      said = asHeard((await api.speech(sound)).text);
+    } catch (error) {
+      return giveUp(readingProblem(error));
+    }
+    if (said) return read(said);
+    setProblem(msg('I didn’t hear any words. Speak closer to the phone.'));
     setStep('mic');
+  };
+  const speak = () => {
+    setProblem(null);
+    setText('');
+    setLevel(0);
+    setStep('listening');
+    session.current = recordSpeech({ level: setLevel, done: (sound) => void transcribe(sound), fail: (why) => giveUp(MICROPHONE[why]) });
   };
   const type = () => {
     session.current?.cancel();
+    setProblem(null);
     setStep('type');
   };
 
@@ -118,17 +134,18 @@ function Voice() {
       {step === 'mic' || step === 'listening' ? (
         <View style={{ alignItems: 'center', gap: space.lg }}>
           <Body style={{ textAlign: 'center' }} muted>{t('For example: “200 g of chicken, a banana and two eggs”.')}</Body>
-          <MicButton on={step === 'listening'} onPress={step === 'listening' ? finish : speak} />
+          <MicButton on={step === 'listening'} level={level} onPress={step === 'listening' ? () => session.current?.stop() : speak} />
           {step === 'listening' ? (
             <>
-              <Body style={{ textAlign: 'center', fontSize: 20, lineHeight: 28, minHeight: 56 }}>{text || t('Listening…')}</Body>
-              <Body muted style={{ textAlign: 'center' }}>{t('Tap again when you’ve finished.')}</Body>
+              <Body style={{ textAlign: 'center', fontSize: 20, lineHeight: 28 }}>{t('Listening…')}</Body>
+              <Body muted style={{ textAlign: 'center' }}>{t('The ring follows your voice. Tap again when you’ve finished.')}</Body>
             </>
           ) : (
-            <Body style={{ fontWeight: '600' }}>{t('Tap to speak')}</Body>
-          )}
-          {speechTold.get() ? null : (
-            <Body muted style={{ textAlign: 'center', fontSize: 13 }}>{t('Your browser’s speech recognition may send the sound to Apple. You can type instead.')}</Body>
+            <>
+              {problem ? <Body style={{ textAlign: 'center' }}>{t(problem)}</Body> : null}
+              <Body style={{ fontWeight: '600' }}>{t('Tap to speak')}</Body>
+              <Body muted style={{ textAlign: 'center', fontSize: 13 }}>{t('Your voice goes to your server only, and isn’t kept.')}</Body>
+            </>
           )}
           <View style={{ alignSelf: 'stretch' }}>
             <Button label={t('Type instead')} kind="secondary" onPress={type} />
@@ -138,7 +155,7 @@ function Voice() {
 
       {step === 'type' ? (
         <View style={{ gap: space.md }}>
-          {gaveUp ? <Body>{t('The microphone didn’t answer, so type your meal here.')}</Body> : null}
+          {problem ? <Body>{t(problem)}</Body> : null}
           <TextInput
             accessibilityLabel={t('What did you eat?')}
             placeholder={t('200 g of chicken, a banana and two eggs')}
@@ -158,7 +175,7 @@ function Voice() {
 
       {step === 'reading' ? (
         <View style={{ gap: space.md }}>
-          <Body muted style={{ textAlign: 'center' }}>{text}</Body>
+          <Body muted style={{ textAlign: 'center' }}>{text || t('Writing down what you said…')}</Body>
           <ActivityIndicator accessibilityLabel={t('Loading')} />
         </View>
       ) : null}
@@ -202,9 +219,9 @@ function Voice() {
   );
 }
 
-function MicButton({ on, onPress }: { on: boolean; onPress: () => void }) {
+function MicButton({ on, level, onPress }: { on: boolean; level: number; onPress: () => void }) {
   const p = usePalette();
-  const grow = useTween(on ? 1 : 0, { ms: 300 });
+  const grow = useTween(on ? 0.25 + 0.75 * level : 0, { ms: 120 });
   return (
     <Tap accessibilityLabel={on ? t('Stop listening') : t('Start speaking')} onPress={onPress}>
       <View style={{ width: 128, height: 128, alignItems: 'center', justifyContent: 'center' }}>

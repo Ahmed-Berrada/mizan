@@ -11,7 +11,12 @@ def ang(ax,a,b):a=n(a-ax*(a@ax));b=n(b-ax*(b@ax));return np.arctan2(np.cross(a,b
 def spin(P,o,ax,th):  # per-vertex rotation about one axis
     d=P-o;ax=n(ax);c=np.cos(th)[:,None];s=np.sin(th)[:,None];return o+d*c+np.cross(ax,d)*s+ax*(d@ax)[:,None]*(1-c)
 J={'S':(.168,.025,1.385),'E':(.223,.035,1.095),'W':(.262,-.018,.862),'H':(.082,.008,.87),'K':(.078,.030,.43),'A':(.075,.04,.085)}
+def clavicle(ul,sd=1,shrug=0):  # the collarbone follows an upper arm pointing along ul (chest frame)
+    up=max(0,np.arcsin(np.clip(ul[2],-1,1))+np.pi/6)+shrug;return rot((0,1,0),-sd*.30*up)@rot((0,0,1),-sd*.16*max(0,-ul[1]))
+BALL=np.array([0,.125,.073])  # from the ball of the foot to the ankle
 HIP=np.array([0,.008,.87]);SP=np.array([0,.03,1.06]);NK=np.array([0,.045,1.46]);CL=np.array([.02,0,1.40]);ARM={'deltoids','triceps','biceps','forearm','arm'};SPAN={'chest','lats','upper-back','trapezius'}
+def toes(v,A0,a):  # toes bend at the ball of the foot, so they stay flat on the floor
+    return spin(v,A0-BALL,np.array([1.,0,0]),-a*ss(-.02,.02,A0[1]-BALL[1]-v[:,1])) if a else v
 class Body:
     def __init__(s,path):
         d=np.load(path);s.V=d['V'].astype(float);s.F=d['F'];s.A=d['A'];s.K=d['K'];s.names=list(d['names']);V=s.V;x=np.abs(V[:,0]);z=V[:,2]
@@ -45,15 +50,15 @@ class Body:
             p=n(palm-g*(palm@g));Wt=B-g*.078-p*.030;d=Wt-S;D=min(np.linalg.norm(d),(l1+l2)*.992);d=n(d);Wt=S+d*D
             ca=(l1*l1+D*D-l2*l2)/(2*l1*D);q=n(pole-d*(pole@d));E=S+d*l1*ca+q*l1*np.sqrt(max(0,1-ca*ca));f=n(Wt-E)
             g=n(.75*f+.25*g) if not a.get('fix') else g
-            ul=Rc.T@n(E-S);up=max(0,np.arcsin(np.clip(ul[2],-1,1))+np.pi/6)+a.get('shrug',0);Rcl=rot((0,1,0),-sd*.30*up)@rot((0,0,1),-sd*.16*max(0,-ul[1]))
+            Rcl=clavicle(Rc.T@n(E-S),sd,a.get('shrug',0))
             S=che((S0-c0)@Rcl.T+c0)
         u=n(E-S);h=n(np.cross(u,f));s.out[sd]=(S,E,Wt,B,np.degrees(np.arccos(np.clip(u@f,-1,1))),n(g),n(p-n(g)*(p@n(g))))
         clav=lambda v:che((v-c0)@Rcl.T+c0)
         arm=me&s.arm;tr=me&~s.arm&(s.K<2)&(V[:,2]>1.1);x=np.abs(V[:,0]);z=V[:,2]
         Rp=Rc@Rcl;Rs=swing(Rp@u0,u)@Rp;H0=n(h0-u0*(h0@u0));th=ang(u,Rs@H0,h);s.out[sd]+=(np.degrees(th),)
         def upper(v):t=ss(.0,.24,(v-S0)@u0);return spin((v-S0)@Rs.T+S,S,u,th*t)
-        w=(ss(.03,.13,x)*ss(1.2,1.34,z))[tr][:,None];O[tr]=O[tr]*(1-w)+clav(V[tr])*w
-        w=(ss(.112,.182,x)*ss(1.19,1.33,z)*np.where(s.span,1,.85))[tr][:,None];O[tr]=O[tr]*(1-w)+upper(V[tr])*w
+        w=(ss(.03,.13,x)*ss(1.2,1.34,z)*ss(1.54,1.46,z))[tr][:,None];O[tr]=O[tr]*(1-w)+clav(V[tr])*w
+        w=(ss(.112,.182,x)*ss(1.19,1.33,z)*ss(1.54,1.46,z)*np.where(s.span,1,.85))[tr][:,None];O[tr]=O[tr]*(1-w)+upper(V[tr])*w
         v=V[arm];Rf=frame(f,h)@frame(f0,h0).T;gh=n(g);ph=n(p-gh*(p@gh));Rh=np.stack([gh,ph,np.cross(gh,ph)],1)@np.stack([g0,p0,np.cross(g0,p0)],1).T
         tw=ang(f,Rf@p0,Rh@p0);t=(v-E0)@f0;fo=spin((v-E0)@Rf.T+E,E,f,tw*ss(.02,l2,t))
         d0=v-W0;q=d0@g0;k=d0@p0;b=np.cross(g0,p0);l=d0@b;rc=.027;c=q>.088;ph1=np.clip((q-.088)/rc,0,3.9);ex=np.maximum(0,(q-.088)-3.9*rc)
@@ -67,7 +72,7 @@ class Body:
         A=np.array(a['ankle'],float)*m;pole=np.array(a['pole'],float)*m;H=pel(H0);d=A-H;D=min(np.linalg.norm(d),(l1+l2)*.995);d=n(d);A=H+d*D;ca=(l1*l1+D*D-l2*l2)/(2*l1*D);q=n(pole-d*(pole@d));K=H+d*l1*ca+q*l1*np.sqrt(max(0,1-ca*ca))
         u=n(K-H);f=n(A-K);h=n(np.cross(u,f));s.out[('L',sd)]=(H,K,A,np.degrees(np.arccos(np.clip(u@f,-1,1))))
         Rs=swing(Rr@u0,u)@Rr;H1=n(h0-u0*(h0@u0));th=ang(u,Rs@H1,h);leg=me&~s.arm&(V[:,2]<1.0)&(s.K!=9);v=V[leg]
-        up=spin((v-H0)@Rs.T+H,H,u,th*ss(0,.35,(v-H0)@u0));Rf=frame(f,h)@frame(f0,h0).T;lo=(v-K0)@Rf.T+K;Rt=(Rf@rot((1,0,0),a['free']) if 'free' in a else rot((0,0,1),sd*a.get('out',.2))@rot((1,0,0),a.get('pitch',0)));ft=(v-A0)@Rt.T+A
+        up=spin((v-H0)@Rs.T+H,H,u,th*ss(0,.35,(v-H0)@u0));Rf=frame(f,h)@frame(f0,h0).T;lo=(v-K0)@Rf.T+K;Rt=(Rf@rot((1,0,0),a['free']) if 'free' in a else rot((0,0,1),sd*a.get('out',.2))@rot((1,0,0),a.get('pitch',0)));ft=(toes(v,j['A'],a.get('toe',0))-A0)@Rt.T+A
         back=np.clip(v[:,1]*3,0,.12);w1=ss(-.05,.09+0,(v-H0)@u0+.0-back*.2)[:,None];w1=w1*np.where(s.K[leg]==2,np.maximum(ss(.0,.06,np.abs(v[:,0])),ss(.835,.79,v[:,2])),1)[:,None];w2=ss(-.05,.05,(v-K0)@n(u0+f0))[:,None];w3=ss(-.05,.03,(v-A0)@f0)[:,None]
         o=O[leg]*(1-w1)+up*w1;o=o*(1-w2)+lo*w2;O[leg]=o*(1-w3)+ft*w3
 R_=lambda deg:rot((1,0,0),np.radians(deg));mix=lambda a,b,t:np.array(a,float)*(1-t)+np.array(b,float)*t

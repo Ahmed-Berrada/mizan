@@ -8,11 +8,30 @@ export interface LiveState {
   drop: { exerciseId: string; headId: string | null } | null;
   /** Exercises whose programmed drop set I turned into a normal set today. */
   noDrop: string[];
+  /** When I opened the session: its clock runs from here. */
+  startedAt: number;
+}
+
+/** What I chose for my sessions, kept on this phone. */
+export interface SessionPrefs {
+  /** The screen never sleeps during a session. */
+  awake: boolean;
+  /** Effort (RPE) is asked for each set. */
+  rpe: boolean;
+}
+
+export function parsePrefs(text: string | null): SessionPrefs {
+  const usual: SessionPrefs = { awake: true, rpe: true };
+  try {
+    return { ...usual, ...(JSON.parse(text ?? 'null') as Partial<SessionPrefs> | null) };
+  } catch {
+    return usual;
+  }
 }
 
 /** The stored state, if it belongs to this workout. */
 export function parseLive(text: string | null, workoutId: string): LiveState {
-  const empty: LiveState = { workoutId, rest: null, drop: null, noDrop: [] };
+  const empty: LiveState = { workoutId, rest: null, drop: null, noDrop: [], startedAt: Date.now() };
   try {
     const saved = JSON.parse(text ?? 'null') as LiveState | null;
     return saved?.workoutId === workoutId ? { ...empty, ...saved } : empty;

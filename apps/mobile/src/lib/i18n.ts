@@ -1,11 +1,13 @@
 import { addFrench, language, setLanguageSource, type Language } from '@mizan/core';
 
 import { FR } from './fr';
+import { FR_SESSION } from './fr.session';
 
 /** The phone's language, read once: French, or English for everyone else. */
 const phone: Language = (globalThis.navigator?.language ?? Intl.DateTimeFormat().resolvedOptions().locale).toLowerCase().startsWith('fr') ? 'fr' : 'en';
 setLanguageSource(() => phone);
 addFrench(FR);
+addFrench(FR_SESSION);
 
 export { language, locale, t, tn } from '@mizan/core';
 

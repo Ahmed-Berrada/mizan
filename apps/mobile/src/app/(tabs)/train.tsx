@@ -8,13 +8,16 @@ import {
   plannedVolume,
   programme,
   weeklyVolume,
+  workoutSummary,
   type Routine,
+  type Workout,
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { hours } from '@/components/SessionSummary';
 import { Tap } from '@/components/Tap';
 import { TextAction } from '@/components/TextAction';
 import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
@@ -26,6 +29,12 @@ import { useToday } from '@/lib/useToday';
 import { locale, num, t, tn } from '@/lib/i18n';
 import { nameOfExercise, routineName } from '@/lib/names';
 
+
+/** "52 min · 4,200 kg · 18 sets" */
+function recap(w: Workout): string {
+  const { minutes, volumeKg, sets } = workoutSummary(w);
+  return [...(minutes === null ? [] : [hours(minutes)]), ...(volumeKg ? [`${volumeKg.toLocaleString(locale())} kg`] : []), tn(sets, '{n} set', '{n} sets')].join(' · ');
+}
 
 export default function Train() {
   const p = usePalette();
@@ -151,7 +160,7 @@ export default function Train() {
               <Tap key={w.workoutId} onPress={() => open(w.workoutId, w.routineId)} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <Body>{w.name ? routineName(w.name) : t('Workout in progress')}</Body>
                 <Body muted>
-                  {new Date(w.startedAt).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · {tn(w.sets.filter((s) => !s.warmup && !s.dropOf).length, '{n} set', '{n} sets')}
+                  {new Date(w.startedAt).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · {recap(w)}
                 </Body>
               </Tap>
             ))}

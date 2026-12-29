@@ -1,7 +1,7 @@
 import * as ts from 'typescript';
 
 import { FR as CORE, WORDS as CORE_WORDS } from '../../../../../packages/core/src/fr';
-import { FR } from '../fr';
+import { FR as MAIN } from '../fr';
 import { WORDS } from '../words';
 
 declare const __dirname: string;
@@ -12,20 +12,29 @@ const fs = jest.requireActual<{
   readFileSync: (path: string, encoding: 'utf8') => string;
 }>('node:fs');
 
+type Texts = Record<string, string>;
+/** Each part of the app has its dictionary beside the main one: `fr.session.ts` for the live session. */
+const parts = (dir: string): Texts[] =>
+  fs
+    .readdirSync(dir, { recursive: true })
+    .filter((f) => /^fr\.\w+\.ts$/.test(f))
+    .flatMap((f) => Object.values(jest.requireActual<Record<string, Texts>>(`${dir}/${f}`)));
+const FR: Texts = Object.assign({}, MAIN, ...parts(`${__dirname}/..`));
+
 /** What the app can show in French: its own texts and those of the shared package. */
-const shared: Readonly<Record<string, string>> = { ...CORE_WORDS, ...CORE };
+const shared: Readonly<Record<string, string>> = Object.assign({}, CORE_WORDS, CORE, ...parts(`${__dirname}/../../../../../packages/core/src`));
 const all = { ...shared, ...FR };
 
 const SRC = `${__dirname}/../..`;
 /** Not sources of texts: the tests, the dictionary and the generated figures. */
-const SKIP = /__tests__|lib\/fr\.ts$|lib\/figures\.data\.ts$/;
+const SKIP = /__tests__|lib\/fr(\.\w+)?\.ts$|lib\/figures\.data\.ts$/;
 const FILES = fs
   .readdirSync(SRC, { recursive: true })
   .filter((f) => /\.tsx?$/.test(f) && !SKIP.test(f))
   .map((f) => ts.createSourceFile(f, fs.readFileSync(`${SRC}/${f}`, 'utf8'), ts.ScriptTarget.Latest, true));
 
 /** Brand, units and notations that read the same in both languages. */
-const SAME = /^(Milon|kg|kcal|g|ml|cm|h|s|bpm|RIR|e|RM|A|B)$/;
+const SAME = /^(Milon|kg|kcal|g|ml|cm|h|s|bpm|RIR|RPE|e|RM|A|B)$/;
 const URL = /^\S+\.\S+[/:]\S*$/;
 const PROPS = new Set(['label', 'title', 'placeholder', 'accessibilityLabel', 'accessibilityHint']);
 

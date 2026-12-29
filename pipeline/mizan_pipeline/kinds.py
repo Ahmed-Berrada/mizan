@@ -17,7 +17,8 @@ _NEVER = re.compile(
     r"|serviettes?|cotons?|gants?|dish(es|wash\w*|mate)?|cotton-buds|mouchoirs?|tools?|accessor(y|ies)|pinceaux?"
     r"|supplements?|dietary-supplements|complements?-alimentaires?|gelules|lessives?|vaisselle"
     r"|assouplissant|menager|sols|detachant|chiens?|chats?|dogs?|cats?|pets?|chevaux|chaussures?"
-    r"|lubri\w+|parfum-d-ambiance|bougies?|candles?|diffuseur)\b"
+    r"|decolorante?s?|decolorations?|decoloril|effaceur-de-coloration|colou?r-remover|bleach"
+    r"|(poudre|spray)-(\w+-)*eclaircissante?s?|nippers?|pinces?|lubri\w+|parfum-d-ambiance|bougies?|candles?|diffuseur)\b"
 )
 
 # Categories that hold several kinds.
@@ -31,8 +32,16 @@ _KINDS: list[tuple[str, str]] = [
     ("wipes", r"lingettes?|wipes|doekjes"),
     ("hand-sanitizer", r"hydro-?alcooli\w*|hydro-?alcoholic\w*|sanitizers?|desinfectant"),
     ("intimate-wash", r"intim\w*"),
-    ("nail-polish-remover", r"dissolvants?|nail-polish-removers?|nagellakremover"),
+    ("nail-polish-remover", r"dissolvants?|nail-polish-remov\w*|nagellakremover"
+                            r"|nagellack-?entferner"),
+    ("nail-care", r"durcisseurs?|(nail-)?hardeners?|nagelhart\w*"
+                  r"|(huiles?|soins?)-(\w+-)*cuticules?|cuticle-(oils?|removers?|erasers?)"
+                  r"|nail-(treatments?|repair|oils?)|(?<!vernis-)soins?-(des-)?ongles"),
     ("nail-polish", r"vernis|nail-polish(es)?|nagellak\w*|nagellacke?"),
+    # Gone at the next wash: not the same product as a dye.
+    ("temporary-hair-colour", r"magic-retouch(?!.*permanent)|uitgroeispray|wash-?out|hair-?chalk\w*"
+                              r"|hair-?make-?up|maquillage-pour-cheveux|colorations?-temporaires?"
+                              r"|temporary-hair-colou?rs?"),
     ("hair-dye", r"hair-(dyes?|colou?rs?|colou?rants?)|haarverf|colorations?|teintures?|henne"
                  r"|shampoo?ing-colorant"),
     ("dry-shampoo", r"dry-shampoos?|shampoo?ings?-secs?(?!-et)|droogshampoo"),
@@ -62,6 +71,9 @@ _KINDS: list[tuple[str, str]] = [
     ("eyeshadow", r"eye-?shadows?|(fards?|ombres?)-a-paupieres?|oogschaduw"),
     ("brow", r"sourcils?|eyebrows?|brows?|wenkbrauw\w*"),
     ("foundation", r"foundations?|fonds?-de-teint|(bb|cc)-?cre\w+"),
+    # "Soin contour des yeux anti-cernes" is a cream, "Correcteur anti-cernes" covers.
+    ("eye-cream", r"contours?-.*yeux|eye-(creams?|contours?)|oogcreme|soins?-(\w+-)?yeux"
+                  r"|(cremes?|gels?|serums?|roll-?on|patchs?)-(?!.*correct).*(anti-?cernes?|poches)"),
     ("concealer", r"concealers?|anti-?cernes?|correcteurs?"),
     ("blush", r"blush(es)?|fard-a-joues"),
     ("face-powder", r"poudres?-(libres?|compactes?|matifiantes?)|face-powders?|gezichtspoeder"),
@@ -84,7 +96,6 @@ _KINDS: list[tuple[str, str]] = [
     ("sunscreen", r"sun-?(screens?|creams?|milk|lotion|spray|block)|(facial-)?sunscreens?"
                   r"|solaires?|in-sun-protections?|zonnebrand\w*|zonbescherming|sonnen\w+"
                   r"|protec\w+-solar|(spf|fps|ip)-?[3-9]\d"),
-    ("eye-cream", r"contours?-.*yeux|eye-(creams?|contours?)|oogcreme"),
     ("face-mask", r"face-masks?|masques?-.*visage|gezichtsmaskers?|sheet-masks?"),
     ("face-serum", r"face-serums?|gezichtsserum|serums?-.*visage"),
     ("face-cleanser", r"(gels?|mousses?|creme|eau)-(\w+-)?(nettoyant\w*|lavant\w*)-.*visage"
@@ -107,7 +118,17 @@ _KINDS: list[tuple[str, str]] = [
 _PATTERNS = [(kind, re.compile(rf"\b({pattern})\b")) for kind, pattern in _KINDS]
 
 # A more precise kind than the one categories give.
-_REFINES = {"hair-body-wash": {"shampoo", "shower-gel"}, "dry-shampoo": {"shampoo"}}
+_REFINES = {
+    "hair-body-wash": {"shampoo", "shower-gel"},
+    "dry-shampoo": {"shampoo"},
+    "temporary-hair-colour": {"hair-dye"},
+    "nail-polish-remover": {"nail-polish"},
+    "nail-care": {"nail-polish"},
+    "eye-cream": {"concealer"},
+}
+
+# A care product that "corrects" spots or redness doesn't cover like a concealer.
+_NO_CONCEALER = re.compile(r"\b(taches?|imperfections?|rougeurs?|eclat|dermatologique|cible)\b")
 
 _CHILD = re.compile(
     r"\b(bebes?|baby\w*|babies|enfants?|kids?|child(ren)?|junior|kinder|infants?|nourrissons?"
@@ -138,7 +159,7 @@ def product_kind(categories: list[str] | None, names: list[str], brand: str | No
     else:
         # Several kinds, or the pack says something else than the categories: doubt.
         kind = found.pop() if len(found) == 1 and not named else None
-    if kind is None:
+    if kind is None or (kind == "concealer" and any(_NO_CONCEALER.search(t) for t in titles)):
         return None
     child = any(_CHILD.search(text) for text in (*tags, *titles, slugify(brand or "")))
     return f"baby-{kind}" if child else kind

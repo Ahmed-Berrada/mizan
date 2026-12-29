@@ -44,6 +44,8 @@ curl -L -o ~/.cache/mizan/raw/beauty.parquet \
 cd pipeline && uv run python -m mizan_pipeline.beauty --parquet ~/.cache/mizan/raw/beauty.parquet
 ```
 
+Each product has one `kind` (`shampoo`, `deodorant`, `baby-toothpaste`…), worked out by `kinds.py` from its categories, else from its name in French or English, with some Dutch and German. It stays empty when the two disagree or several kinds fit. Build of 2026-12-29: 32,086 products with a kind, 16,599 of them with an ingredient list (5,098 listed in France). A database built before that still works, without better options.
+
 ### The lists
 `apps/server/src/data/` holds a dated copy (`lists.json`, `glossary.tsv`), so the app works on day one. `apps/server/src/substances.ts` reads the official files, for this copy and for the weekly refresh alike. To rebuild the copy, save the glossary page of EUR-Lex as HTML from a browser (the site does not answer scripts reliably), then:
 

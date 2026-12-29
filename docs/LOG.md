@@ -44,3 +44,4 @@
 ## 2026-12-29
 - Slice 11: the app follows the phone, French or English, the server too. All 878 exercises named in French, search by everyday words (abdos, pecs, cuisses), with or without accents.
 - Checks: 474 unit tests, 25 pipeline tests, 69 figure tests, 12 end-to-end suites on the merged app. Not tested yet: a real iPhone, in particular the Shortcut and the camera.
+- First feedback, slice 8: a score out of 100 for cosmetics from official statuses only (ADR 0007), with its reasons, and better products of the same kind.

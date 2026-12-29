@@ -1,11 +1,10 @@
-import type { CareSheet as Sheet, CareStatus, SheetIngredient } from '@mizan/core';
+import { careScore, type CareSheet as Sheet, type CareStatus, type SheetIngredient } from '@mizan/core';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { Tap } from './Tap';
-import { Body, Row } from './ui';
-import { useTween } from '@/lib/motion';
+import { Body, Card, Row, ScoreBadge } from './ui';
 import { openSource } from '@/lib/source';
 import { space, usePalette } from '@/lib/theme';
 import { locale, msg, t } from '@/lib/i18n';
@@ -73,10 +72,8 @@ function Ingredient({ item }: { item: SheetIngredient }) {
   );
 }
 
-/** What the official lists say: one sentence, then what matters, then the rest folded. */
+/** What the official lists say of each ingredient: what matters, then the rest folded. */
 export function CareSheet({ sheet }: { sheet: Sheet }) {
-  const p = usePalette();
-  const opacity = useTween(1, { from: 0, ms: 300 });
   const serious = sheet.ingredients.filter((i) => isAlarm(i.status) || i.status === 'evaluation');
   const allergens = sheet.ingredients.filter((i) => i.status === 'limited' && i.allergen);
   const limited = sheet.ingredients.filter((i) => i.status === 'limited' && !i.allergen);
@@ -84,15 +81,12 @@ export function CareSheet({ sheet }: { sheet: Sheet }) {
   const allergy = allergens[0]?.findings.find((f) => f.list === 'annex-III');
   return (
     <View style={{ gap: space.xl }}>
-      <Text accessibilityRole="header" style={{ color: isAlarm(sheet.verdict) ? p.danger : p.text, fontSize: 24, lineHeight: 31, fontWeight: '500', letterSpacing: -0.4, opacity }}>
-        {sheet.headline}
-      </Text>
       {serious.length > 0 ? (
-        <View style={{ gap: space.md }}>
+        <Card>
           {serious.map((i) => (
             <Ingredient key={i.label} item={i} />
           ))}
-        </View>
+        </Card>
       ) : null}
       {sheet.ingredients.length > 0 ? (
         <View>
@@ -127,21 +121,25 @@ export function CareSheet({ sheet }: { sheet: Sheet }) {
   );
 }
 
-/** One cosmetic in a list. */
-export function CareRow({ id, name, brand, detail, sheet }: { id: string; name: string; brand: string | null; detail?: string; sheet?: Sheet | null }) {
+/** One cosmetic in a list, with its score when the sheet is known. */
+export function CareRow({ id, name, brand, detail, sheet, last }: { id: string; name: string; brand: string | null; detail?: string; sheet?: Sheet | null; last?: boolean }) {
   const p = usePalette();
-  const status = sheet ? t(sheet.verdict ? STATUS_TEXT[sheet.verdict] : 'No verdict') : null;
+  const status = sheet?.verdict ? t(STATUS_TEXT[sheet.verdict]) : null;
+  const health = sheet === undefined ? null : sheet ? careScore(sheet) : { score: null, label: null };
   return (
     <Tap
       onPress={() => router.push({ pathname: '/care/[id]', params: { id } })}
-      style={{ minHeight: 56, justifyContent: 'center', paddingVertical: space.sm, borderBottomWidth: 0.5, borderBottomColor: p.border }}
+      style={{ minHeight: 56, justifyContent: 'center', paddingVertical: space.sm, borderBottomWidth: last ? 0 : 0.5, borderBottomColor: p.border }}
     >
-      <Body numberOfLines={1}>{name}</Body>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Body muted numberOfLines={1} style={{ flexShrink: 1 }}>
-          {[brand, detail].filter(Boolean).join(' · ') || t('Cosmetic')}
-        </Body>
-        {status ? <Body style={{ color: isAlarm(sheet?.verdict ?? null) ? p.danger : p.muted }}>{status}</Body> : null}
+      <Row>
+        {health ? <ScoreBadge score={health.score} label={health.label} size={40} /> : null}
+        <View style={{ flex: 1 }}>
+          <Body numberOfLines={1}>{name}</Body>
+          <Body muted numberOfLines={1}>
+            {[brand, detail].filter(Boolean).join(' · ') || t('Cosmetic')}
+          </Body>
+          {status ? <Body style={{ fontSize: 14, lineHeight: 20, color: isAlarm(sheet?.verdict ?? null) ? p.danger : p.muted }}>{status}</Body> : null}
+        </View>
       </Row>
     </Tap>
   );

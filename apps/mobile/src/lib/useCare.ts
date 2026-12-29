@@ -52,6 +52,16 @@ export const sheetQuery = (api: Api, text: string) => ({
   staleTime: 12 * 3600_000,
 });
 
+/** Better products of the same kind. Asked of my server only, like everything about my products. */
+export function useBetterCare(code: string | null, ingredients: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['care', 'better', code, ingredients],
+    queryFn: () => kept(`better:${code}:${ingredients ?? ''}`, () => api.careBetter(code ?? '', ingredients)),
+    enabled: code !== null,
+  });
+}
+
 /** Is this barcode a cosmetic? Asked only when it isn't a food. */
 export function useCareByCode(code: string, enabled: boolean): { known: boolean; isLoading: boolean } {
   const api = useApi();

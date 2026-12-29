@@ -16,7 +16,11 @@ G = lambda u, c, w: np.exp(-((u - c) / w) ** 2)
 class Milon(Body):
     def __init__(s, path, look='natural'):
         d = np.load(path); s.P = d['P']; super().__init__(path); s.look = LOOKS[look]; s.span = s.span | (s.P == 0) & ~s.arm; s.aw = d['W'].astype(float); s.soft = d['VS'] - d['V']
-        s.lid, s.gaze = 0., np.eye(3); s._face(); s.V0 = s.V.copy(); s._fold()
+        s.lid, s.gaze = 0., np.eye(3); s._face(); s.V0 = s.V.copy(); s._fold(); s._back()
+    def _back(s):
+        """Two muscles of the back lie under flat ones. As for the abs, the place where they work is theirs."""
+        x, y, z = np.abs(s.V[:, 0]), s.V[:, 1], s.V[:, 2]; i = s.names.index; trap, lat = [(s.A == i(k)) & (y > .02) for k in ('trapezius', 'lats')]
+        s.A = np.where((trap | lat & (z > 1.215 + .55 * np.maximum(0, x - .03))) & (z < 1.375), i('upper-back'), np.where(lat & (z < 1.10) & (x < np.interp(z, [.92, 1.0, 1.10], [.03, .055, .040])), i('lower-back'), s.A))
     def _clean(s): pass  # already joined in the middle
     def _face(s):
         """A slight smile."""

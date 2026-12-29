@@ -34,8 +34,9 @@ jaw = lambda p: p[:, 2] - .45 * (p[:, 1] + .045)  # height along a slope that ru
 hand = isarm & (np.abs(v[:, 0]) > .19); f = f[big[f].all(1)]
 # muscle beneath each point, borders tidied by a vote among neighbours
 mu = np.unique(F[K[F[:, 0]] == 0]); mu = mu[A[mu] >= 0]; dm, jm = cKDTree(V[mu]).query(v); a = np.where(dm < .013, A[mu][jm], -1)
-Q = G + sp.identity(len(v), format='csr', dtype='f'); vote = lambda a: np.argmax(Q @ np.eye(len(names) + 1, dtype='f')[a + 1], 1) - 1
-for _ in range(12): a = vote(a)
+Q = G + sp.identity(len(v), format='csr', dtype='f'); M = sp.diags(1 / np.maximum(np.asarray(Q.sum(1)).ravel(), 1)) @ Q; near = np.eye(len(names) + 1, dtype='f')[a + 1]
+for _ in range(30): near = M @ near  # blurred, then the strongest: straight borders, no comb
+a = np.argmax(near, 1) - 1
 e = G.tocoo(); q = a[e.row] == a[e.col]; _, isle = sp.csgraph.connected_components(sp.coo_matrix((e.data[q], (e.row[q], e.col[q])), G.shape)); small = np.bincount(isle)[isle] < 500
 for _ in range(60):  # islands take the name of what surrounds them
     if not small.any(): break

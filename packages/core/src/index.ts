@@ -17,3 +17,4 @@ export * from './health-import';
 export * from './strength';
 export * from './cosmetics';
 export * from './i18n';
+export * from './summary';

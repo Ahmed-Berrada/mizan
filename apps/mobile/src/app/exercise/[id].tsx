@@ -1,95 +1,85 @@
-import { buildWorkouts, exerciseById, exerciseHistory, personalRecords } from '@mizan/core';
+import { buildWorkouts, exerciseHistory, sessionNotes } from '@mizan/core';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { BodyMap } from '@/components/BodyMap';
+import { ExerciseMemo } from '@/components/exercise/ExerciseMemo';
+import { Instructions } from '@/components/exercise/Instructions';
+import { Progress } from '@/components/exercise/Progress';
+import { Segmented } from '@/components/exercise/Segmented';
+import { Sessions } from '@/components/exercise/Sessions';
 import { Figure } from '@/components/Figure';
-import { Body, Card, Row, Screen, Section } from '@/components/ui';
-import { FIGURE_CREDIT, figureOf, FIGURES, isExactFigure, mapOf, type Level } from '@/lib/figures';
-import { usePalette } from '@/lib/theme';
+import { Body, Screen } from '@/components/ui';
+import { FIGURE_CREDIT, figureOf, isExactFigure } from '@/lib/figures';
+import { t } from '@/lib/i18n';
+import { useTween } from '@/lib/motion';
+import { nameOfExercise } from '@/lib/names';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents } from '@/lib/useEvents';
-import { shortDate } from '@/components/WeightChart';
-import { language, locale, msg, num, t } from '@/lib/i18n';
-import { nameOfExercise } from '@/lib/names';
 
-const LEVEL_TEXT: Record<Level, string> = { 3: msg('works most'), 2: msg('works'), 1: msg('helps') };
+type Tab = 'progress' | 'how' | 'history';
+
+/** Comes in softly when the tab changes (it is mounted again for each one). */
+function Appear({ children }: { children: ReactNode }) {
+  const shown = useTween(1, { from: 0, ms: 220 });
+  return <View style={{ opacity: shown, transform: [{ translateY: (1 - shown) * 8 }] }}>{children}</View>;
+}
 
 export default function ExerciseScreen() {
-  const p = usePalette();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const exercise = exerciseById(id);
+  // Another exercise starts afresh: its own tab, note and picked point.
+  return <Exercise key={id} id={id} />;
+}
+
+function Exercise({ id }: { id: string }) {
   const figure = figureOf(id);
-  const { data: events = [] } = useEvents(TRAINING_TYPES);
-  const history = useMemo(() => exerciseHistory(buildWorkouts(events), id), [events, id]);
-  const pr = useMemo(() => personalRecords(history), [history]);
+  const { data: events, isError } = useEvents(TRAINING_TYPES);
+  const workouts = useMemo(() => buildWorkouts(events ?? []), [events]);
+  const history = useMemo(() => exerciseHistory(workouts, id), [workouts, id]);
+  const notes = useMemo(() => sessionNotes(events ?? [], id), [events, id]);
+  const names = useMemo(() => new Map(workouts.map((w) => [w.workoutId, w.name])), [workouts]);
+  const [chosen, setChosen] = useState<Tab | null>(null);
+  const loaded = events !== undefined || isError;
+  // Nothing done yet: how to do it comes first.
+  const tab = chosen ?? (history.length > 0 ? 'progress' : 'how');
 
   return (
     <Screen>
       <Stack.Screen options={{ title: nameOfExercise(id) }} />
       {figure ? (
-        <>
+        <View style={{ gap: 4 }}>
           <Figure name={figure} label={t('{name}, animated', { name: nameOfExercise(id) })} style={{ width: '100%' }} />
           {isExactFigure(id) ? null : <Body muted>{t('Closest movement: the grip, the angle or the machine differs.')}</Body>}
-          <View style={{ gap: 6 }}>
-            {FIGURES[figure].muscles.map(([name, level]) => (
-              <Row key={name}>
-                <View style={{ width: 28 * level, height: 10, backgroundColor: p.muscle[level] }} />
-                <Body>{t(name)}</Body>
-                <Body muted>{t(LEVEL_TEXT[level])}</Body>
-              </Row>
-            ))}
-          </View>
+        </View>
+      ) : null}
+      <ExerciseMemo exerciseId={id} />
+      {loaded ? (
+        <>
+          <Segmented
+            role="tab"
+            options={[
+              { value: 'progress', label: t('Progress') },
+              { value: 'how', label: t('How to') },
+              { value: 'history', label: t('History') },
+            ]}
+            value={tab}
+            onChange={setChosen}
+          />
+          <Appear key={tab}>
+            {tab === 'how' ? (
+              <Instructions exerciseId={id} />
+            ) : tab === 'history' ? (
+              <Sessions history={history} names={names} notes={notes} />
+            ) : history.length > 0 ? (
+              <Progress history={history} />
+            ) : (
+              <Body muted>{t('No working sets yet. Your records and curve start with your first one.')}</Body>
+            )}
+          </Appear>
         </>
       ) : null}
-      {exercise ? <BodyMap {...(figure ? mapOf(figure) : exercise)} /> : null}
-      {exercise && !figure ? (
-        <Body muted>
-          {t(exercise.equipment)} · {exercise.primary.map((m) => t(m)).join(', ')}
-          {exercise.secondary.length ? ` (+ ${exercise.secondary.map((m) => t(m)).join(', ')})` : ''}
-        </Body>
-      ) : null}
-
-      <Section title={t('Records')}>
-        <Card>
-          {pr.mostReps ? (
-            <>
-              {pr.bestE1rm ? (
-                <Body>
-                  {t('Best estimated 1RM: {best} kg ({kg} kg × {reps})', { best: num(pr.bestE1rm.value), kg: num(pr.bestE1rm.set.weightKg), reps: pr.bestE1rm.set.reps })}
-                </Body>
-              ) : null}
-              {pr.heaviest ? <Body>{t('Heaviest: {kg} kg × {reps}', { kg: num(pr.heaviest.weightKg), reps: pr.heaviest.reps })}</Body> : null}
-              <Body>
-                {pr.mostReps.weightKg > 0 ? t('Most reps: {reps} at {kg} kg', { reps: pr.mostReps.reps, kg: num(pr.mostReps.weightKg) }) : t('Most reps: {reps}', { reps: pr.mostReps.reps })}
-              </Body>
-              {pr.mostVolumeSession ? <Body>{t('Most volume: {volume} kg on {date}', { volume: pr.mostVolumeSession.volume.toLocaleString(locale()), date: shortDate(pr.mostVolumeSession.date) })}</Body> : null}
-            </>
-          ) : (
-            <Body muted>{t('No working sets yet.')}</Body>
-          )}
-        </Card>
-      </Section>
-
-      {history.length > 0 ? (
-        <Section title={t('History')}>
-          <Card>
-            {history.slice(0, 20).map((s) => (
-              <Row key={s.workoutId} style={{ justifyContent: 'space-between' }}>
-                <Body style={{ flex: 1 }}>{s.sets.map((x) => `${num(x.weightKg)}×${x.reps}`).join(language() === 'fr' ? ' · ' : ', ')}</Body>
-                <Body muted>
-                  {shortDate(s.date)}
-                  {s.bestE1rm > 0 ? ` · e1RM ${num(s.bestE1rm)}` : ''}
-                </Body>
-              </Row>
-            ))}
-          </Card>
-        </Section>
-      ) : null}
-      <Body muted>{t('Exercise library: free-exercise-db (public domain).')}</Body>
-      <Body muted>
-        {t('How hard each muscle works is an estimate.')} {t(FIGURE_CREDIT)}
+      <Body muted style={{ fontSize: 13, lineHeight: 18 }}>
+        {t('Exercise library: free-exercise-db (public domain).')} {figure ? t(FIGURE_CREDIT) : ''}
       </Body>
     </Screen>
   );

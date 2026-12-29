@@ -50,3 +50,4 @@
 - Slices 4 and 5: week strip, streak with one forgiven day, scan and dictation inside each meal. Everything dictated is confirmed before it is added.
 - Slice 9: a second Shortcut sends the watch's heart rate and energy at the end of a workout; the server gives them to the session of that time. Not tried on a real watch.
 - An independent review of these slices found ten defects (corrections and notes that could be lost, "a 125 g steak" read as 100 g, partial watch data taken as whole): all fixed.
+- An independent review of slice 8 found ten defects (missing commas that hid a banned name, misspelt names, half names accused, scores on lists of two names, options without the same protection): all checked and fixed, 27,643 lists rescored.

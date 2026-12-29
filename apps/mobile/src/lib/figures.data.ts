@@ -2,12 +2,6 @@
 import type { Figure } from './figures';
 
 export const FIGURES = {
-  body: {
-    moving: { dark: require('../../assets/figures/body-dark.webp'), light: require('../../assets/figures/body-light.webp') },
-    still: { dark: require('../../assets/figures/body-dark-still.webp'), light: require('../../assets/figures/body-light-still.webp') },
-    ratio: 436 / 1095,
-    muscles: [],
-  },
   bench: {
     moving: { dark: require('../../assets/figures/bench-dark.webp'), light: require('../../assets/figures/bench-light.webp') },
     still: { dark: require('../../assets/figures/bench-dark-still.webp'), light: require('../../assets/figures/bench-light-still.webp') },

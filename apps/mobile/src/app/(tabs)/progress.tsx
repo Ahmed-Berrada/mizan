@@ -28,6 +28,7 @@ import { Platform, View } from 'react-native';
 
 import { Digits } from '@/components/Digits';
 import { Fold } from '@/components/Fold';
+import { MilonThenNow } from '@/components/MilonThenNow';
 import { NumberField } from '@/components/NumberField';
 import { duration, SleepChart } from '@/components/SleepChart';
 import { StrengthRows } from '@/components/StrengthRows';
@@ -118,6 +119,8 @@ export default function Progress() {
       {toDecide ? review : null}
 
       <Waist points={m.waist} heightCm={m.profile?.heightCm ?? null} gaining={(m.goal?.ratePercent ?? m.goal?.ratePerWeekKg ?? 0) > 0} today={today} onSave={(cm) => save({ type: 'waist', payload: { cm } })} />
+
+      <MilonThenNow events={events} today={today} />
 
       {photosSupported ? (
         <Section title={t('Photos')}>

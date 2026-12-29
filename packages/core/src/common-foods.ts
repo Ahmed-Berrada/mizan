@@ -1,0 +1,102 @@
+/**
+ * Everyday foods as said out loud: names in French and English, the weight of one piece or
+ * portion (an estimate, shown as such), and the generic entry of the food database (CIQUAL for
+ * French, USDA for English). The nutrients are always read from the database.
+ */
+
+export type SpokenUnit = 'g' | 'ml' | 'tbsp' | 'tsp' | 'slice' | 'pot' | 'glass' | 'bowl' | 'handful' | 'portion' | 'cup' | 'square' | 'can' | 'piece';
+
+export interface CommonFood {
+  fr: string[];
+  en: string[];
+  ciqual?: string;
+  usda?: string;
+  /** Grams of one, for "two eggs". */
+  piece?: number;
+  /** Grams served when no amount is said. */
+  portion?: number;
+  units?: Partial<Record<SpokenUnit, number>>;
+}
+
+/** Names are separated by "/"; codes are the last digits after 990100 (CIQUAL) or 990000 (USDA). */
+const food = (fr: string, en: string, ciqual: number | 0, usda: number | 0, rest: Omit<CommonFood, 'fr' | 'en' | 'ciqual' | 'usda'> = {}): CommonFood => ({
+  fr: fr.split('/'),
+  en: en.split('/'),
+  ...(ciqual ? { ciqual: `990100${String(ciqual).padStart(6, '0')}` } : {}),
+  ...(usda ? { usda: `990000${usda}` } : {}),
+  ...rest,
+});
+
+export const COMMON_FOODS: CommonFood[] = [
+  food('oeuf', 'egg', 22000, 171287, { piece: 60 }),
+  food('oeuf dur', 'boiled egg/hard boiled egg', 22010, 173424, { piece: 60 }),
+  food('banane', 'banana', 13005, 173944, { piece: 120 }),
+  food('pomme', 'apple', 13039, 171688, { piece: 150 }),
+  food('orange', 'orange', 13034, 169097, { piece: 150 }),
+  food('poire', 'pear', 13037, 169118, { piece: 160 }),
+  food('kiwi', 'kiwi/kiwi fruit', 13021, 168153, { piece: 75 }),
+  food('fraise', 'strawberry/strawberries', 13014, 167762, { piece: 12, portion: 150, units: { handful: 80, bowl: 200 } }),
+  food('clémentine/mandarine', 'clementine/tangerine/mandarin', 13024, 168195, { piece: 70 }),
+  food('pêche', 'peach', 13043, 169928, { piece: 140 }),
+  food('mangue', 'mango/mangoes', 13025, 169910, { piece: 200, portion: 150 }),
+  food('ananas', 'pineapple', 13002, 169124, { portion: 150, units: { slice: 80 } }),
+  food('raisin', 'grape', 13395, 174683, { piece: 5, portion: 120, units: { handful: 80 } }),
+  food('avocat', 'avocado', 13004, 171705, { piece: 150 }),
+  food('tomate', 'tomato/tomatoes', 20276, 170457, { piece: 120 }),
+  food('carotte', 'carrot', 20009, 170393, { piece: 80 }),
+  food('concombre', 'cucumber', 20019, 168409, { piece: 300, portion: 100 }),
+  food('brocoli', 'broccoli', 20351, 169967, { portion: 150 }),
+  food('haricots verts', 'green beans', 20030, 169141, { portion: 150 }),
+  food('salade/laitue', 'salad/lettuce', 20031, 169249, { portion: 50, units: { bowl: 60, handful: 30 } }),
+  food('courgette', 'zucchini/courgette', 20021, 169292, { piece: 200, portion: 150 }),
+  food('poulet/blanc de poulet/filet de poulet', 'chicken/chicken breast', 0, 171477, { piece: 130, portion: 130, units: { slice: 40 } }),
+  food('dinde/escalope de dinde/blanc de dinde', 'turkey/turkey breast', 36306, 171496, { piece: 120, units: { slice: 40 } }),
+  food('steak haché/steak/boeuf haché', 'ground beef/beef patty/steak/minced beef', 6251, 171791, { piece: 100 }),
+  food('jambon/jambon blanc', 'ham', 28900, 173864, { piece: 45, portion: 90, units: { slice: 45 } }),
+  food('saumon', 'salmon', 25996, 175168, { portion: 120, units: { slice: 40 } }),
+  food('thon', 'tuna', 26039, 171986, { portion: 100, units: { can: 110 } }),
+  food('cabillaud', 'cod', 25997, 171956, { portion: 130 }),
+  food('riz/riz blanc/riz cuit', 'rice/white rice', 9104, 168878, { portion: 150, units: { bowl: 200, tbsp: 25 } }),
+  food('pâtes/spaghetti', 'pasta/spaghetti', 9811, 169737, { portion: 200, units: { bowl: 220 } }),
+  food('semoule/couscous', 'couscous', 9683, 169700, { portion: 150, units: { bowl: 200 } }),
+  food('quinoa', 'quinoa', 9341, 168917, { portion: 150, units: { bowl: 200 } }),
+  food('pomme de terre/patate', 'potato/potatoes', 4048, 170438, { piece: 150 }),
+  food('patate douce', 'sweet potato/sweet potatoes', 4102, 168484, { piece: 200 }),
+  food('lentilles', 'lentils', 20360, 172421, { portion: 150, units: { bowl: 200 } }),
+  food('pois chiches', 'chickpeas', 20507, 173757, { portion: 150 }),
+  food('pain/baguette', 'bread/baguette', 7001, 172675, { piece: 50, portion: 60, units: { slice: 35, portion: 60 } }),
+  food('pain complet', 'whole wheat bread/brown bread/wholemeal bread', 7110, 172688, { piece: 40, units: { slice: 40 } }),
+  food('pain de mie', 'sandwich bread/white bread/toast', 7200, 174924, { piece: 30, units: { slice: 30 } }),
+  food('flocons d’avoine/avoine', 'oats/oatmeal/rolled oats/porridge oats', 32140, 173904, { portion: 50, units: { bowl: 60, tbsp: 10, handful: 30 } }),
+  food('muesli/granola', 'muesli/granola', 32004, 171646, { portion: 50, units: { bowl: 60, tbsp: 10, handful: 30 } }),
+  food('céréales', 'cereal/cereals', 32003, 0, { portion: 40, units: { bowl: 40, handful: 25 } }),
+  food('lait', 'milk/semi skimmed milk', 19041, 171267, { portion: 200, units: { bowl: 250, glass: 200, cup: 240 } }),
+  food('lait entier', 'whole milk', 19023, 171265, { portion: 200 }),
+  food('yaourt/yaourt nature/yogourt', 'yogurt/yoghurt/plain yogurt', 19593, 171284, { piece: 125, units: { pot: 125, bowl: 250, tbsp: 20 } }),
+  food('yaourt grec/yaourt à la grecque', 'greek yogurt/greek yoghurt', 19860, 171304, { piece: 150, units: { pot: 150, tbsp: 20 } }),
+  food('fromage blanc', 'cottage cheese/quark', 19644, 172182, { portion: 150, units: { pot: 100, bowl: 250, tbsp: 30 } }),
+  food('skyr', 'skyr', 0, 0, { portion: 150, units: { pot: 150 } }),
+  food('emmental/gruyère/fromage', 'cheese/swiss cheese', 12115, 171251, { portion: 30, units: { slice: 25, handful: 30 } }),
+  food('mozzarella', 'mozzarella', 19590, 170845, { piece: 125, portion: 60 }),
+  food('camembert', 'camembert', 12001, 172178, { portion: 30 }),
+  food('parmesan', 'parmesan', 12120, 170848, { portion: 15, units: { tbsp: 10 } }),
+  food('beurre', 'butter', 16400, 173410, { portion: 10, units: { tbsp: 15, tsp: 5 } }),
+  food('huile d’olive/huile', 'olive oil/oil', 17270, 171413, { portion: 10, units: { tbsp: 13, tsp: 5 } }),
+  food('miel', 'honey', 31008, 169640, { portion: 20, units: { tbsp: 20, tsp: 7 } }),
+  food('confiture', 'jam', 30993, 169641, { portion: 20, units: { tbsp: 20, tsp: 7 } }),
+  food('sucre', 'sugar', 31016, 169655, { piece: 5, portion: 5, units: { tbsp: 12, tsp: 4 } }),
+  food('chocolat noir/chocolat', 'dark chocolate/chocolate', 31005, 170273, { piece: 10, portion: 20, units: { square: 10 } }),
+  food('amandes', 'almonds', 15000, 170567, { piece: 1, portion: 30, units: { handful: 30 } }),
+  food('noix', 'walnuts', 15005, 170187, { piece: 5, portion: 30, units: { handful: 30 } }),
+  food('cacahuètes', 'peanuts', 15001, 173806, { piece: 1, portion: 30, units: { handful: 30 } }),
+  food('beurre de cacahuète', 'peanut butter', 15202, 172470, { portion: 20, units: { tbsp: 16, tsp: 6 } }),
+  food('pâte à tartiner', 'hazelnut spread', 31032, 168000, { portion: 20, units: { tbsp: 20, tsp: 7 } }),
+  food('jus d’orange', 'orange juice', 2070, 169098, { portion: 200, units: { glass: 200 } }),
+  food('café', 'coffee', 0, 171890, { piece: 100, portion: 100, units: { cup: 150 } }),
+  food('whey/protéine/proteine en poudre', 'whey/protein powder/whey protein', 0, 173180, { portion: 30, units: { piece: 30, tbsp: 10 } }),
+  food('croissant', 'croissant', 7620, 174987, { piece: 60 }),
+  food('biscotte', 'rusk', 7300, 0, { piece: 10 }),
+  food('frites', 'fries/french fries/chips', 4030, 0, { portion: 150 }),
+  food('compote/compote de pomme', 'applesauce/apple sauce', 13038, 171695, { piece: 100, units: { pot: 100 } }),
+  food('pizza', 'pizza', 25516, 0, { piece: 350, units: { slice: 110 } }),
+];

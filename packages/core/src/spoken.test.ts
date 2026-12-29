@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+
+import { COMMON_FOODS } from './common-foods';
+import { bestMatch, commonFood, parseMeal, spokenGrams } from './spoken';
+
+/** "count unit name" for each item, "?" for no amount. */
+const read = (text: string) => parseMeal(text).map((i) => [i.count ?? '?', i.unit, i.name].filter((x) => x !== null).join(' '));
+
+describe('parseMeal in French', () => {
+  it('reads the usual sentence', () => {
+    expect(read('200 grammes de poulet, une banane et deux oeufs')).toEqual(['200 g poulet', '1 banane', '2 oeufs']);
+  });
+
+  it('copes without any comma', () => {
+    expect(read('deux cents grammes de riz une pomme trois œufs')).toEqual(['200 g riz', '1 pomme', '3 oeufs']);
+  });
+
+  it('reads numbers in words', () => {
+    expect(read('cent cinquante grammes de riz')).toEqual(['150 g riz']);
+    expect(read('deux cent cinquante ml de lait')).toEqual(['250 ml lait']);
+    expect(read('quatre-vingt-dix grammes de pain')).toEqual(['90 g pain']);
+    expect(read('quatre vingts grammes de pain')).toEqual(['80 g pain']);
+    expect(read('soixante-dix grammes de pâtes')).toEqual(['70 g pâtes']);
+    expect(read('vingt et un grammes d’amandes')).toEqual(['21 g amandes']);
+    expect(read('dix-huit amandes')).toEqual(['18 amandes']);
+    expect(read('mille deux cents ml de lait')).toEqual(['1200 ml lait']);
+  });
+
+  it('reads halves, quarters and dozens', () => {
+    expect(read('un demi avocat')).toEqual(['0.5 avocat']);
+    expect(read('une demi-baguette')).toEqual(['1 demi-baguette']);
+    expect(read('une banane et demie')).toEqual(['1.5 banane']);
+    expect(read('un litre et demi de lait')).toEqual(['1500 ml lait']);
+    expect(read('un kilo et demi de poulet')).toEqual(['1500 g poulet']);
+    expect(read('un quart de camembert')).toEqual(['0.25 camembert']);
+    expect(read('une demi douzaine d’oeufs')).toEqual(['6 oeufs']);
+  });
+
+  it('reads units', () => {
+    expect(read('1,5 kg de pommes de terre')).toEqual(['1500 g pommes de terre']);
+    expect(read('33 cl de jus d’orange')).toEqual(['330 ml jus d’orange']);
+    expect(read('1l de lait')).toEqual(['1000 ml lait']);
+    expect(read('150g de skyr')).toEqual(['150 g skyr']);
+    expect(read('une cuillère à soupe d’huile d’olive')).toEqual(['1 tbsp huile d’olive']);
+    expect(read('2 cuillères à café de miel')).toEqual(['2 tsp miel']);
+    expect(read('deux tranches de pain, un pot de yaourt, un verre de lait')).toEqual(['2 slice pain', '1 pot yaourt', '1 glass lait']);
+    expect(read('un grand bol de céréales et une poignée d’amandes')).toEqual(['1 bowl céréales', '1 handful amandes']);
+    expect(read('une portion de frites, 3 unités de biscotte')).toEqual(['1 portion frites', '3 piece biscotte']);
+  });
+
+  it('drops filler words', () => {
+    expect(read('J’ai mangé au petit-déjeuner deux tartines et un café')).toEqual(['2 tartines', '1 café']);
+    expect(read('Alors, euh, ce midi j’ai pris du riz avec du poulet, puis une compote')).toEqual(['? riz', '? poulet', '1 compote']);
+  });
+
+  it('keeps compound dishes whole and splits two foods', () => {
+    expect(read('un yaourt aux fruits et céréales')).toEqual(['1 yaourt aux fruits et céréales']);
+    expect(read('un yaourt aux fruits et des céréales')).toEqual(['1 yaourt aux fruits', '? céréales']);
+    expect(read('poulet et riz')).toEqual(['? poulet', '? riz']);
+    expect(read('pain au chocolat et banane')).toEqual(['? pain au chocolat', '? banane']);
+    expect(read('pâtes avec sauce tomate')).toEqual(['? pâtes avec sauce tomate']);
+    expect(read('un yaourt avec 10 g de miel')).toEqual(['1 yaourt', '10 g miel']);
+    expect(read('riz plus poulet')).toEqual(['? riz', '? poulet']);
+  });
+
+  it('keeps percentages and half-skimmed milk in the name', () => {
+    expect(read('200 g de fromage blanc 0%')).toEqual(['200 g fromage blanc 0%']);
+    expect(read('un verre de lait demi-écrémé')).toEqual(['1 glass lait demi-écrémé']);
+    expect(read('un verre de lait demi écrémé')).toEqual(['1 glass lait demi écrémé']);
+    expect(read('30 g de chocolat noir 70 pour cent')).toEqual(['30 g chocolat noir 70%']);
+  });
+
+  it('takes an amount said after the food', () => {
+    expect(read('poulet 200 grammes, riz 150 g')).toEqual(['200 g poulet', '150 g riz']);
+    expect(read('oeufs 2')).toEqual(['2 oeufs']);
+  });
+
+  it('gives nothing for nothing', () => {
+    expect(read('')).toEqual([]);
+    expect(read('euh, ce matin')).toEqual([]);
+    expect(read('200 grammes')).toEqual([]);
+  });
+});
+
+describe('parseMeal in English', () => {
+  it('reads the usual sentence', () => {
+    expect(read('I had 200 grams of chicken, a banana and two eggs for breakfast')).toEqual(['200 g chicken', '1 banana', '2 eggs']);
+  });
+
+  it('reads numbers and halves in words', () => {
+    expect(read('a hundred and fifty grams of rice')).toEqual(['150 g rice']);
+    expect(read('two hundred ml of milk')).toEqual(['200 ml milk']);
+    expect(read('half an avocado')).toEqual(['0.5 avocado']);
+    expect(read('half a banana and one and a half apples')).toEqual(['0.5 banana', '1.5 apples']);
+    expect(read('a couple of eggs, a dozen almonds')).toEqual(['2 eggs', '12 almonds']);
+    expect(read('a few strawberries')).toEqual(['? strawberries']);
+  });
+
+  it('reads units', () => {
+    expect(read('two slices of bread with 10g of butter')).toEqual(['2 slice bread', '10 g butter']);
+    expect(read('a tablespoon of olive oil, a cup of coffee, a handful of walnuts')).toEqual(['1 tbsp olive oil', '1 cup coffee', '1 handful walnuts']);
+  });
+
+  it('keeps compound dishes whole and splits two foods', () => {
+    expect(read('yogurt with fruit and cereal')).toEqual(['? yogurt with fruit and cereal']);
+    expect(read('chicken and rice')).toEqual(['? chicken', '? rice']);
+    expect(read('peanut butter and jam')).toEqual(['? peanut butter', '? jam']);
+    expect(read('some chicken and some rice')).toEqual(['? chicken', '? rice']);
+  });
+});
+
+describe('spokenGrams', () => {
+  const amount = (text: string, known = {}) => {
+    const [item] = parseMeal(text);
+    return item ? spokenGrams(item, commonFood(item.name), known) : null;
+  };
+
+  it('takes a said weight as it is', () => {
+    expect(amount('200 g de poulet', { last: 90 })).toEqual({ grams: 200, estimated: false });
+    expect(amount('200 poulet')).toEqual({ grams: 200, estimated: false });
+  });
+
+  it('counts pieces and units from usual weights', () => {
+    expect(amount('deux oeufs')).toEqual({ grams: 120, estimated: true });
+    expect(amount('une banane')).toEqual({ grams: 120, estimated: true });
+    expect(amount('a large banana')).toEqual({ grams: 120, estimated: true });
+    expect(amount('deux tranches de pain')).toEqual({ grams: 70, estimated: true });
+    expect(amount('un bol de céréales')).toEqual({ grams: 40, estimated: true });
+    expect(amount('une cuillère de beurre')).toEqual({ grams: 15, estimated: true });
+  });
+
+  it('falls back on my last amount, then the serving, then 100 g', () => {
+    expect(amount('du poulet', { last: 180 })).toEqual({ grams: 180, estimated: true });
+    expect(amount('mystère', { serving: 40 })).toEqual({ grams: 40, estimated: true });
+    expect(amount('mystère')).toEqual({ grams: 100, estimated: true });
+    expect(amount('deux mystères', { last: 30 })).toEqual({ grams: 60, estimated: true });
+  });
+
+  it('stays within what an entry may hold', () => {
+    expect(amount('10 kg de riz')).toEqual({ grams: 5000, estimated: false });
+    expect(amount('0 g de riz')).toEqual({ grams: 1, estimated: false });
+  });
+});
+
+describe('matching', () => {
+  it('knows about sixty everyday foods, each name once', () => {
+    expect(COMMON_FOODS.length).toBeGreaterThanOrEqual(60);
+    for (const food of COMMON_FOODS) for (const name of [...food.fr, ...food.en]) expect(commonFood(name)).toBe(food);
+    for (const food of COMMON_FOODS) for (const code of [food.ciqual, food.usda]) if (code) expect(code).toMatch(/^990[01]\d{8}$/);
+  });
+
+  it('ignores accents and plurals', () => {
+    expect(commonFood('Œufs')).toBe(commonFood('oeuf'));
+    expect(commonFood('pates')).toBe(commonFood('pâtes'));
+    expect(commonFood('licorne')).toBeNull();
+  });
+
+  it('prefers the name that starts the same way and says the least else', () => {
+    const names = ['Nems au poulet', 'Poulet rôti, viande et peau', 'Poulet rôti', 'Riz'];
+    expect(bestMatch('poulet', names, (n) => n)).toBe('Poulet rôti');
+    expect(bestMatch('poulet', ['Nems au poulet'], (n) => n)).toBe('Nems au poulet');
+    expect(bestMatch('poulet', ['Salade composée au poulet fumé et crudités'], (n) => n, 3)).toBeNull();
+    expect(bestMatch('saumon', names, (n) => n)).toBeNull();
+  });
+});

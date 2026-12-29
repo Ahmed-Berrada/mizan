@@ -17,6 +17,7 @@ import { randomUUID } from 'expo-crypto';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { Appear } from './Appear';
 import { Chip } from './Chips';
 import { SetHeader, SetRow, type Typed } from './SetRow';
 import { Tap } from './Tap';
@@ -171,17 +172,19 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
   };
 
   const actions = (children: ReactNode) => (
-    <Row style={{ flexWrap: 'wrap', columnGap: space.lg, rowGap: 0, borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md, marginVertical: space.xs }}>{children}</Row>
+    <Appear style={{ borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md, marginVertical: space.xs }}>
+      <Row style={{ flexWrap: 'wrap', columnGap: space.lg, rowGap: 0 }}>{children}</Row>
+    </Appear>
   );
   const effort = (rir: number | null, onPick: (rir: number | null) => unknown) => (
-    <View style={{ gap: space.sm, borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md, marginVertical: space.sm }}>
+    <Appear style={{ gap: space.sm, borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md, marginVertical: space.sm }}>
       <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('RPE: how hard the set was. 10 = nothing left, 8 = two more reps possible.')}</Body>
       <Row style={{ flexWrap: 'wrap', gap: 6 }}>
         {RPE_CHOICES.map((x) => (
           <Chip key={x} label={num(x)} selected={rir !== null && rpeOf(rir) === x} onPress={() => void onPick(rir !== null && rpeOf(rir) === x ? null : 10 - x)} />
         ))}
       </Row>
-    </View>
+    </Appear>
   );
 
   let hardCount = 0;
@@ -197,6 +200,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
           set={s}
           read={read}
           onSave={(weightKg, reps) => onEdit({ ...input, weightKg, reps })}
+          at={s.at}
           number={number}
           name={name}
           onNumber={() => toggle(s.setId, 'set')}

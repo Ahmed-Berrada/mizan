@@ -2,10 +2,12 @@ import { muscleSplit, splitOnMap, workoutSummary, type Workout, type WorkoutHeal
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { Appear } from './Appear';
 import { BodyMap } from './BodyMap';
 import { Tap } from './Tap';
 import { Body, Card, Row } from './ui';
 import { locale, num, t, tn } from '@/lib/i18n';
+import { useTween } from '@/lib/motion';
 import { space, usePalette } from '@/lib/theme';
 
 export const hours = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`);
@@ -28,6 +30,7 @@ export function SessionSummary({ workout, runningSince, health }: { workout: Wor
   const running = useMinutesSince(runningSince);
   const { summary, split } = useMemo(() => ({ summary: workout ? workoutSummary(workout) : null, split: workout ? muscleSplit(workout) : [] }), [workout]);
   const minutes = runningSince === null ? (summary?.minutes ?? null) : running;
+  const volume = useTween(summary?.volumeKg ?? 0);
   const map = splitOnMap(split);
   const top = split[0]?.sets ?? 1;
 
@@ -44,7 +47,7 @@ export function SessionSummary({ workout, runningSince, health }: { workout: Wor
         <Row style={{ gap: space.lg }}>
           <View style={{ flex: 1, gap: space.sm }}>
             {figure(minutes === null ? '–' : hours(minutes), t('Duration'))}
-            {figure(`${(summary?.volumeKg ?? 0).toLocaleString(locale())} kg`, t('Volume'))}
+            {figure(`${Math.round(volume).toLocaleString(locale())} kg`, t('Volume'))}
             {figure(String(summary?.sets ?? 0), tn(summary?.sets ?? 0, 'set', 'sets'))}
           </View>
           <View style={{ width: '56%' }}>
@@ -60,7 +63,7 @@ export function SessionSummary({ workout, runningSince, health }: { workout: Wor
         </Row>
       ) : null}
       {open ? (
-        <View style={{ gap: space.sm }}>
+        <Appear style={{ gap: space.sm }}>
           <Text accessibilityRole="header" style={{ color: p.text, fontSize: 16, fontWeight: '600' }}>{t('Muscles worked')}</Text>
           {split.length === 0 ? <Body muted>{t('Tick a first set: the muscles light up here.')}</Body> : null}
           {split.map((x) => (
@@ -74,7 +77,7 @@ export function SessionSummary({ workout, runningSince, health }: { workout: Wor
               </View>
             </View>
           ))}
-        </View>
+        </Appear>
       ) : null}
     </Card>
   );

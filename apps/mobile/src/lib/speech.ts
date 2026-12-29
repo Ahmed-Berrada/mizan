@@ -1,102 +1,98 @@
+import { DEAD_SOUND, loudness, speechEnd, toSpeechSound } from '@mizan/core';
+
 /**
- * The browser's own speech recognition, where there is one. It may send the sound to the maker of
- * the browser; nothing is recorded or kept here. On some iPhones it fails without a word, so
- * silence counts as a failure and the phone remembers it.
+ * Records a dictated meal; my server turns it into text. The browser's own speech recognition is
+ * not used: in an app on the iPhone's home screen it opens the microphone and never gives a word
+ * (https://bugs.webkit.org/show_bug.cgi?id=321436), and it may send the sound to Apple.
  */
 
-interface Recognition {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-
-const NO_RESULT_MS = 6000;
 /** A pause this long after words means the meal has been said. */
-const PAUSE_MS = 3000;
-/** How long `stop` may take to answer before the words heard are used anyway. */
-const STOP_MS = 1500;
+const PAUSE_S = 2;
+/** The server takes one minute at most. */
+const MAX_MS = 55_000;
+/** Allowed, but no sound at all arrives. */
+const NO_SOUND_MS = 4000;
+const CHUNK = 4096;
 
-const recognition = (): (new () => Recognition) | undefined => {
-  const scope = globalThis as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-  return scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
-};
+export type SpeechProblem = 'refused' | 'no_microphone' | 'dead';
 
-export const speechAvailable = (): boolean => recognition() !== undefined;
+export const speechAvailable = (): boolean => typeof globalThis.AudioContext === 'function' && Boolean(globalThis.navigator?.mediaDevices?.getUserMedia);
 
-/** Two things this phone remembers: that I was told where the sound goes, and that it failed. */
-const flag = (name: string) => ({
-  get: (): boolean => globalThis.localStorage?.getItem(name) === '1',
-  set: (on: boolean): void => (on ? globalThis.localStorage?.setItem(name, '1') : globalThis.localStorage?.removeItem(name)),
-});
-export const speechTold = flag('mizan.speech.told');
-export const speechFailed = flag('mizan.speech.failed');
-
-export interface Listening {
-  /** Enough: use what was heard. */
+export interface Recording {
+  /** Enough: use what was recorded. */
   stop: () => void;
   /** Forget it, without any answer. */
   cancel: () => void;
 }
 
-export function listen(lang: string, on: { words: (text: string) => void; done: (text: string) => void; fail: () => void }): Listening {
-  let text = '';
+interface Handlers {
+  /** How loud it is, 0 to 1, for the ring around the button. */
+  level: (level: number) => void;
+  done: (sound: Uint8Array<ArrayBuffer>) => void;
+  fail: (problem: SpeechProblem) => void;
+}
+
+const problemOf = (error: unknown): SpeechProblem => (error instanceof Error && ['NotAllowedError', 'SecurityError'].includes(error.name) ? 'refused' : 'no_microphone');
+
+/** Call it from a tap: an iPhone only starts sound from one. */
+export function recordSpeech(on: Handlers): Recording {
+  const chunks: Float32Array[] = [];
+  let loudest = 0;
   let over = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let session: Recognition | null = null;
+  let stream: MediaStream | null = null;
+  // Held here for the whole recording: Safari drops a node nobody refers to.
+  let node: ScriptProcessorNode | null = null;
+  const context = new AudioContext();
 
-  const end = (answer: boolean) => {
-    if (over) return;
+  /** Closes the microphone; false when it was already done. */
+  const close = (): boolean => {
+    if (over) return false;
     over = true;
     clearTimeout(timer);
-    try {
-      session?.abort();
-    } catch {
-      // Already stopped.
-    }
-    if (!answer) return;
-    if (text.trim()) on.done(text.trim());
-    else on.fail();
+    if (node) node.onaudioprocess = null;
+    node?.disconnect();
+    stream?.getTracks().forEach((track) => track.stop());
+    void context.close().catch(() => undefined);
+    return true;
   };
-  const within = (ms: number, then: () => void) => {
-    clearTimeout(timer);
-    timer = setTimeout(then, ms);
+  const fail = (problem: SpeechProblem) => {
+    if (close()) on.fail(problem);
   };
   const stop = () => {
-    if (over) return;
-    within(STOP_MS, () => end(true));
-    try {
-      session?.stop();
-    } catch {
-      end(true);
-    }
+    if (!close()) return;
+    if (loudest < DEAD_SOUND) on.fail('dead');
+    else on.done(toSpeechSound(chunks, context.sampleRate));
   };
 
-  try {
-    const Speech = recognition();
-    if (!Speech) throw new Error('no speech recognition');
-    session = new Speech();
-    session.lang = lang;
-    session.continuous = true;
-    session.interimResults = true;
-    session.onresult = (event) => {
-      text = Array.from(event.results, (r) => r[0]?.transcript.trim() ?? '').join(' ');
-      if (!text.trim() || over) return;
-      on.words(text.trim());
-      within(PAUSE_MS, stop);
+  const start = async () => {
+    const resumed = context.resume();
+    const microphone = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    if (over) return microphone.getTracks().forEach((track) => track.stop());
+    stream = microphone;
+    await resumed.catch(() => undefined);
+    // The question about the microphone can put the sound on hold again. Not awaited: it may never answer.
+    if (context.state !== 'running') void context.resume().catch(() => undefined);
+    const ended = speechEnd(PAUSE_S);
+    node = context.createScriptProcessor(CHUNK, 1, 1);
+    node.onaudioprocess = ({ inputBuffer }) => {
+      const chunk = inputBuffer.getChannelData(0).slice();
+      const level = loudness(chunk);
+      if (level >= DEAD_SOUND && loudest < DEAD_SOUND) {
+        clearTimeout(timer);
+        timer = setTimeout(stop, MAX_MS);
+      }
+      loudest = Math.max(loudest, level);
+      chunks.push(chunk);
+      on.level(Math.min(1, level * 8));
+      if (ended(level, chunk.length / context.sampleRate)) stop();
     };
-    session.onerror = () => end(true);
-    session.onend = () => end(true);
-    within(NO_RESULT_MS, () => end(true));
-    session.start();
-  } catch {
-    // Said after the caller has the handle.
-    setTimeout(() => end(true), 0);
-  }
-  return { stop, cancel: () => end(false) };
+    context.createMediaStreamSource(microphone).connect(node);
+    // Without an output Safari never calls the node. It writes nothing there, so nothing is heard.
+    node.connect(context.destination);
+    timer = setTimeout(() => fail('dead'), NO_SOUND_MS);
+  };
+  start().catch((error: unknown) => fail(problemOf(error)));
+
+  return { stop, cancel: () => void close() };
 }

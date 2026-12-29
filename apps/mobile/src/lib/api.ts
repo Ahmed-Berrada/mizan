@@ -153,6 +153,9 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
     /** The text of a photographed ingredient list, read on my server. */
     carePhoto: (jpeg: Blob) =>
       request<{ text: string }>('/api/care/photo', { method: 'POST', body: jpeg, headers: { 'content-type': 'image/jpeg' } }, 60_000),
+    /** A dictated meal as text, read on my server. */
+    speech: (sound: Uint8Array<ArrayBuffer>) =>
+      request<{ text: string }>('/api/speech', { method: 'POST', body: sound, headers: { 'content-type': 'application/octet-stream' } }, 60_000),
     careWatch: () => request<WatchReport>('/api/care/watch'),
     pushEvents: (events: MizanEvent[]) =>
       post<{ received: number; added: number; rejected?: string[] } & Partial<ServerOrigin>>('/api/events', { events }),

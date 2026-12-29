@@ -49,8 +49,9 @@ async function mount(screen: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   await act(async () => root.render(<QueryClientProvider client={client}>{screen}</QueryClientProvider>));
   await settle();
-  const find = (label: string) => root.container.queryAll((node) => node.props.accessibilityLabel === label && typeof node.props.onClick === 'function');
-  const press = async (label: string, times = 1) => {
+  const named = (node: unknown, label: string | RegExp) => (typeof label === 'string' ? node === label : label.test(String(node)));
+  const find = (label: string | RegExp) => root.container.queryAll((node) => named(node.props.accessibilityLabel, label) && typeof node.props.onClick === 'function');
+  const press = async (label: string | RegExp, times = 1) => {
     const [node] = find(label);
     if (!node) throw new Error(`no button "${label}"`);
     const click = node.props.onClick as (e: unknown) => void;
@@ -94,7 +95,8 @@ it('copies a past day onto today, keeping what was already there, and undoes onl
   log('2026-03-28', 'lunch', 200);
   log('2026-03-29', 'lunch', 30);
   const screen = await mount(<Today />);
-  await screen.press('Previous day');
+  // The day before, in the week strip.
+  await screen.press(/^Saturday/);
   await screen.press('Copy this day to today');
   expect(entries('2026-03-29').sort()).toEqual(['breakfast 60', 'lunch 200', 'lunch 30']);
   // Back on today, where the past-day actions are gone.
@@ -108,7 +110,8 @@ it('copies one past meal to today', async () => {
   log('2026-03-28', 'breakfast', 60);
   log('2026-03-28', 'lunch', 200);
   const screen = await mount(<Today />);
-  await screen.press('Previous day');
+  // The day before, in the week strip.
+  await screen.press(/^Saturday/);
   await screen.press('Copy Lunch to today');
   expect(entries('2026-03-29')).toEqual(['lunch 200']);
   await screen.unmount();

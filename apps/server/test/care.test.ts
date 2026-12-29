@@ -89,13 +89,13 @@ describe('better products', () => {
     const [, body] = await ask(setup(), { code: '3600551119922', ingredients: 'AQUA, GLYCERIN, CETEARYL ALCOHOL, DIMETHICONE, PANTHENOL' });
     expect([body.none, body.alternatives]).toEqual(['already_good', []]);
     // No list in the database, but I typed it.
-    const [, typed] = await ask(setup(), { code: '3600000000017', ingredients: 'AQUA, GLYCERIN, PARFUM, BUTYLPARABEN' });
+    const [, typed] = await ask(setup(), { code: '3600000000017', ingredients: 'AQUA, GLYCERIN, PARFUM, DIMETHICONE, BUTYLPARABEN' });
     expect(typed.alternatives.map((a) => a.code)).toEqual(['3600000000048']);
   });
 
   it('say why there is none', async () => {
     expect((await ask(setup(), { code: '3600000000017' }))[1]).toEqual({ alternatives: [], compared: 0, none: 'no_score' });
-    expect((await ask(setup(), { code: '20000000', ingredients: 'AQUA, GLYCERIN, BUTYLPARABEN' }))[1].none).toBe('no_kind');
+    expect((await ask(setup(), { code: '20000000', ingredients: 'AQUA, GLYCERIN, PARFUM, DIMETHICONE, BUTYLPARABEN' }))[1].none).toBe('no_kind');
     expect((await ask(setup(), { code: 'abc' }))[0]).toBe(400);
   });
 

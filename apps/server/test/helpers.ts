@@ -62,14 +62,14 @@ export function makeBeautyDb(dir: string, { kinds = true } = {}): string {
     CREATE VIRTUAL TABLE products_fts USING fts5(name, brand, content='products', content_rowid='rowid',
       tokenize='unicode61 remove_diacritics 2', prefix='2 3');`);
   const insert = db.prepare('INSERT INTO products VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-  insert.run('3600551119922', 'Lait de toilette', 'Mixa', '250 ml', 'AQUA/WATER, GLYCERIN, BUTYLPHENYL METHYLPROPIONAL, PARFUM/FRAGRANCE', 'france', 'front_fr', 4, 'ingredients_fr', 7, 300);
+  insert.run('3600551119922', 'Lait de toilette', 'Mixa', '250 ml', 'AQUA/WATER, GLYCERIN, BUTYLPHENYL METHYLPROPIONAL, PARFUM/FRAGRANCE, DIMETHICONE', 'france', 'front_fr', 4, 'ingredients_fr', 7, 300);
   insert.run('3600000000017', 'Shampooing karité', 'Dop', null, null, 'france', '../../evil', 1, null, null, 5);
   if (kinds) {
     db.exec("ALTER TABLE products ADD COLUMN kind TEXT; UPDATE products SET kind = 'shampoo' WHERE code = '3600000000017'; UPDATE products SET kind = 'body-cream' WHERE code = '3600551119922'");
     const more = db.prepare('INSERT INTO products (code, name, brand, ingredients, countries, img_key, img_rev, popularity, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
     const clean = 'AQUA, GLYCERIN, CETEARYL ALCOHOL, DIMETHICONE, TOCOPHEROL';
     more.run('3600000000024', 'Lait corps doux', 'Marque A', clean, 'france belgium', 'front_fr', 3, 10, 'body-cream');
-    more.run('3600000000031', 'Body lotion', 'Brand B', clean, 'germany', null, null, 900, 'body-cream');
+    more.run('3600000000031', 'Body lotion', 'Brand B', `${clean}, PANTHENOL`, 'germany', null, null, 900, 'body-cream');
     more.run('3600000000048', 'Shampooing doux', 'Marque A', clean, 'france', null, null, 900, 'shampoo');
   }
   db.exec('INSERT INTO products_fts (rowid, name, brand) SELECT rowid, name, brand FROM products');

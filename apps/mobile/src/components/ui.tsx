@@ -62,10 +62,10 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** A group set apart by a thin rule: white space does the rest. */
+/** A group set apart by a thin frame. Never put one inside another. */
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const p = usePalette();
-  return <View style={[styles.card, { borderTopColor: p.border }, style]}>{children}</View>;
+  return <View style={[styles.card, { borderColor: p.border, backgroundColor: p.card }, style]}>{children}</View>;
 }
 
 interface ButtonProps {
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '500', letterSpacing: -0.6 },
   body: { fontSize: 16, lineHeight: 22 },
   sectionTitle: { fontSize: 18, fontWeight: '600' },
-  card: { borderTopWidth: 1, paddingTop: space.md, gap: space.md },
+  card: { borderWidth: 1, borderRadius: radius.md, padding: space.md, gap: space.md },
   button: { borderRadius: radius.sm, borderWidth: 1, minHeight: 52, justifyContent: 'center', alignItems: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600' },
   fieldLabel: { fontSize: 13, fontWeight: '600' },

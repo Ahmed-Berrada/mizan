@@ -11,6 +11,10 @@ const schema = z.object({
   MIZAN_BEAUTY_DB: z.string().default(''),
   /** Weekly refresh of the official lists. Off unless asked (the container turns it on). */
   MIZAN_WATCH: z.enum(['on', 'off']).default('off'),
+  /** Ask Open Food Facts for a barcode the food pack doesn't have. Off unless asked, as above. */
+  MIZAN_LOOKUP: z.enum(['on', 'off']).default('off'),
+  /** Address of the speech container. Empty = no dictation. */
+  MIZAN_SPEECH_URL: z.string().default(''),
   /** Program that reads the text of a photo. */
   MIZAN_TESSERACT: z.string().min(1).default('tesseract'),
   /** Folder with release APKs to offer on /download (read-only mount). */
@@ -30,6 +34,8 @@ export interface Config {
   foodsDb: string;
   beautyDb: string;
   watch: boolean;
+  lookup: boolean;
+  speechUrl: string;
   tesseract: string;
   releasesDir: string;
   webDir: string | undefined;
@@ -47,6 +53,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // Next to the food database unless told otherwise.
     beautyDb: parsed.MIZAN_BEAUTY_DB || join(dirname(parsed.MIZAN_FOODS_DB), 'beauty.sqlite'),
     watch: parsed.MIZAN_WATCH === 'on',
+    lookup: parsed.MIZAN_LOOKUP === 'on',
+    speechUrl: parsed.MIZAN_SPEECH_URL.replace(/\/+$/, ''),
     tesseract: parsed.MIZAN_TESSERACT,
     releasesDir: parsed.MIZAN_RELEASES_DIR,
     webDir: parsed.MIZAN_WEB_DIR || undefined,

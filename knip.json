@@ -3,5 +3,10 @@
   "ignoreDependencies": [
     "expo-updates"
   ],
+  "workspaces": {
+    "apps/server": {
+      "entry": ["src/speech-main.ts", "scripts/*.ts"]
+    }
+  },
   "ignoreExportsUsedInFile": true
 }

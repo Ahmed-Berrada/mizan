@@ -7,25 +7,37 @@ const HOSTS: ReadonlySet<string> = new Set([
   'edlists.org',
   'health.ec.europa.eu',
   'eutils.ncbi.nlm.nih.gov',
+  // A scanned barcode the food pack doesn't have (lookup.ts).
+  'world.openfoodfacts.org',
   // Only for scripts/care-data.ts, run by hand.
   'static.openbeautyfacts.org',
 ]);
 
-export type FetchText = (url: string, maxBytes?: number) => Promise<string>;
+export type FetchText = (url: string, maxBytes?: number, timeoutMs?: number) => Promise<string>;
+
+/** The other side answered, but not with what was asked. */
+export class OutboundError extends Error {
+  constructor(
+    host: string,
+    readonly status: number,
+  ) {
+    super(`${host} answered ${status}`);
+  }
+}
 
 const TIMEOUT_MS = 60_000;
 
-export const fetchText: FetchText = async (url, maxBytes = 8 * 1024 * 1024) => {
+export const fetchText: FetchText = async (url, maxBytes = 8 * 1024 * 1024, timeoutMs = TIMEOUT_MS) => {
   const target = new URL(url);
   if (target.protocol !== 'https:' || !HOSTS.has(target.hostname)) throw new Error(`address not allowed: ${target.hostname}`);
   const res = await fetch(target, {
     redirect: 'error',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     headers: { 'user-agent': 'Mozilla/5.0 (compatible; list-reader/1.0)', 'accept-language': 'en' },
   });
   if (!res.ok || !res.body) {
     await res.body?.cancel();
-    throw new Error(`${target.hostname} answered ${res.status}`);
+    throw new OutboundError(target.hostname, res.status);
   }
   const chunks: Uint8Array[] = [];
   let size = 0;

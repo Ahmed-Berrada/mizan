@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./instructions": "./src/instructions.ts",
     "./data/additives.json": "./src/data/additives.json"
   },
   "scripts": {

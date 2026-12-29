@@ -11,6 +11,7 @@ import { Readable } from 'node:stream';
 import { downloadPage, listReleases, releasePath } from './downloads';
 import { careRoutes, PHOTO_PATH } from './care';
 import type { BeautyDb } from './beauty';
+import type { CareOptions } from './careoptions';
 import type { FoodDb } from './foods';
 import { createHealthToken, healthLink, healthTokenRow, importHealth, importMessage, MAX_HEALTH_BYTES, revokeHealthToken } from './health';
 import { cleanJpeg, erasePhotos, MAX_PHOTO_BYTES, readPhoto as readStoredPhoto, savePhoto } from './photos';
@@ -42,6 +43,8 @@ export interface AppDeps {
   beauty: BeautyDb;
   /** Official lists for cosmetics, and their weekly refresh. */
   watch: CareWatch;
+  /** Better cosmetics of the same kind. */
+  options: CareOptions;
   readPhoto: PhotoReader;
   /** Lower-cased Tailscale logins allowed in. Empty = no identity check (local dev only). */
   allowedLogins: string[];
@@ -104,7 +107,7 @@ function corrector(vault: Vault): (product: Product) => Product {
   };
 }
 
-export function createApp({ vault, foods, beauty, watch, readPhoto, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
+export function createApp({ vault, foods, beauty, watch, options, readPhoto, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
   const app = new Hono<Env>();
   /** Lets a phone notice a restored database (resend everything) or an updated server (retry rejects). */
   const origin = () => ({ dbId: dbId(vault.database), version: SERVER_VERSION });
@@ -266,7 +269,7 @@ export function createApp({ vault, foods, beauty, watch, readPhoto, allowedLogin
   });
 
   app.use('/api/care/*', requireDevice);
-  app.route('/api/care', careRoutes({ vault, beauty, watch, readPhoto }));
+  app.route('/api/care', careRoutes({ vault, beauty, watch, options, readPhoto }));
 
   app.post('/api/events', requireDevice, async (c) => {
     const body = await readJson(c, looseEventBatchSchema);

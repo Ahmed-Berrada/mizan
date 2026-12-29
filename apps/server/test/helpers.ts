@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { createApp } from '../src/app';
 import { BeautyDb } from '../src/beauty';
+import { CareOptions } from '../src/careoptions';
 import { shippedGlossary, shippedLists } from '../src/caredata';
 import { FoodDb } from '../src/foods';
 import type { PhotoReader } from '../src/ocr';
@@ -51,7 +52,7 @@ export function makeFoodsDb(dir: string, name = 'foods.sqlite'): string {
 }
 
 /** A tiny cosmetics database with the same schema as pipeline/mizan_pipeline/beauty.py. */
-export function makeBeautyDb(dir: string): string {
+export function makeBeautyDb(dir: string, { kinds = true } = {}): string {
   const path = join(dir, 'beauty.sqlite');
   const db = new Database(path);
   db.exec(`
@@ -63,6 +64,14 @@ export function makeBeautyDb(dir: string): string {
   const insert = db.prepare('INSERT INTO products VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   insert.run('3600551119922', 'Lait de toilette', 'Mixa', '250 ml', 'AQUA/WATER, GLYCERIN, BUTYLPHENYL METHYLPROPIONAL, PARFUM/FRAGRANCE', 'france', 'front_fr', 4, 'ingredients_fr', 7, 300);
   insert.run('3600000000017', 'Shampooing karité', 'Dop', null, null, 'france', '../../evil', 1, null, null, 5);
+  if (kinds) {
+    db.exec("ALTER TABLE products ADD COLUMN kind TEXT; UPDATE products SET kind = 'shampoo' WHERE code = '3600000000017'; UPDATE products SET kind = 'body-cream' WHERE code = '3600551119922'");
+    const more = db.prepare('INSERT INTO products (code, name, brand, ingredients, countries, img_key, img_rev, popularity, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const clean = 'AQUA, GLYCERIN, CETEARYL ALCOHOL, DIMETHICONE, TOCOPHEROL';
+    more.run('3600000000024', 'Lait corps doux', 'Marque A', clean, 'france belgium', 'front_fr', 3, 10, 'body-cream');
+    more.run('3600000000031', 'Body lotion', 'Brand B', clean, 'germany', null, null, 900, 'body-cream');
+    more.run('3600000000048', 'Shampooing doux', 'Marque A', clean, 'france', null, null, 900, 'shampoo');
+  }
   db.exec('INSERT INTO products_fts (rowid, name, brand) SELECT rowid, name, brand FROM products');
   db.close();
   return path;
@@ -71,17 +80,17 @@ export function makeBeautyDb(dir: string): string {
 const lists = shippedLists();
 const glossary = shippedGlossary();
 
-export function setup(allowedLogins: string[] = [LOGIN], options: { readPhoto?: PhotoReader; watch?: CareWatch } = {}) {
+export function setup(allowedLogins: string[] = [LOGIN], options: { readPhoto?: PhotoReader; watch?: CareWatch; kinds?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'mizan-test-'));
   const foods = new FoodDb(makeFoodsDb(dir));
   let clock = 1_000_000;
   const vault = new Vault({ dataDir: join(dir, 'data'), memoryKib: 1024, now: () => clock });
   const releasesDir = join(dir, 'releases');
-  const beauty = new BeautyDb(makeBeautyDb(dir));
+  const beauty = new BeautyDb(makeBeautyDb(dir, { kinds: options.kinds }));
   const offline = () => Promise.reject(new Error('no network in tests'));
   const watch = options.watch ?? new CareWatch({ dataDir: join(dir, 'data'), lists, glossary, fetchText: offline, on: false });
   const readPhoto = options.readPhoto ?? (() => Promise.resolve({ ok: false as const, reason: 'no_reader' as const }));
-  const app = createApp({ vault, foods, beauty, watch, readPhoto, allowedLogins, releasesDir });
+  const app = createApp({ vault, foods, beauty, watch, options: new CareOptions(beauty, watch), readPhoto, allowedLogins, releasesDir });
 
   const request = (path: string, init: RequestInit & { token?: string; login?: string | null } = {}) => {
     const headers = new Headers(init.headers);

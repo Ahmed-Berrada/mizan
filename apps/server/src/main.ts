@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server';
 
 import { createApp } from './app';
 import { BeautyDb } from './beauty';
+import { CareOptions } from './careoptions';
 import { shippedGlossary, shippedLists } from './caredata';
 import { loadConfig } from './config';
 import { lockDataDir } from './datalock';
@@ -18,11 +19,13 @@ const foods = new FoodDb(config.foodsDb);
 const vault = new Vault({ dataDir: config.dataDir, memoryKib: config.argon2MemoryKib });
 const beauty = new BeautyDb(config.beautyDb);
 const watch = new CareWatch({ dataDir: config.dataDir, lists: shippedLists(), glossary: shippedGlossary(), fetchText, on: config.watch });
+const options = new CareOptions(beauty, watch);
 const app = createApp({
   vault,
   foods,
   beauty,
   watch,
+  options,
   readPhoto: photoReader(config.tesseract, {
     score: (text) => careSheet(text, watch.index).ingredients.filter((i) => i.status !== 'unknown').length,
   }),
@@ -67,6 +70,20 @@ setInterval(snapshot, SNAPSHOT_EVERY_MS).unref();
 const WATCH_EVERY_MS = 60 * 60 * 1000;
 void watch.refresh();
 setInterval(() => void watch.refresh(), WATCH_EVERY_MS).unref();
+
+// Scores of the cosmetics, ready before I ask. Quick when neither the file nor the lists changed.
+const warm = () => {
+  const started = performance.now();
+  options.warm().then(
+    (count) => {
+      const seconds = (performance.now() - started) / 1000;
+      if (seconds > 1) console.info(`cosmetics scored: ${count} in ${seconds.toFixed(1)} s`);
+    },
+    (err: unknown) => console.error('cosmetics: could not score', err),
+  );
+};
+warm();
+setInterval(warm, WATCH_EVERY_MS).unref();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {

@@ -6,6 +6,9 @@ export const FR_MILON: Record<string, string> = {
   'turned by {n} degrees': 'tourné de {n} degrés',
   'facing you': 'de face',
   'Next muscle': 'Muscle suivant',
+  'Previous muscle': 'Muscle précédent',
+  'Turn him left': 'Tourner à gauche',
+  'Turn him right': 'Tourner à droite',
   'Drag to turn him, touch a muscle to see its week. His build is an estimate.': 'Fais-le glisser pour le tourner, touche un muscle pour voir sa semaine. Sa corpulence est une estimation.',
   'Drag to turn him, touch a muscle to see its week. With your height and weight, he takes your build.':
     'Fais-le glisser pour le tourner, touche un muscle pour voir sa semaine. Avec ta taille et ton poids, il prend ta corpulence.',
@@ -18,5 +21,10 @@ export const FR_MILON: Record<string, string> = {
   Start: 'Début',
   '{kg} kg': '{kg}\u00a0kg',
   'An estimate from your height and weight. Add your waist to tell muscle from fat better.': 'Une estimation d’après ta taille et ton poids. Ajoute ton tour de taille pour mieux distinguer muscle et gras.',
+  'Earlier weigh-in, left': 'Pesée d’avant, à gauche',
+  'Later weigh-in, left': 'Pesée d’après, à gauche',
+  'Earlier weigh-in, right': 'Pesée d’avant, à droite',
+  'Later weigh-in, right': 'Pesée d’après, à droite',
+  'No waist was measured by {date}: that day is drawn from the weight alone.': 'Aucun tour de taille mesuré avant le {date} : ce jour-là est dessiné d’après le poids seul.',
   'An estimate from your height, weight and waist. Not a measure of fat.': 'Une estimation d’après ta taille, ton poids et ton tour de taille. Ce n’est pas une mesure du gras.',
 };

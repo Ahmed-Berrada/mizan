@@ -3,6 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, View } from 'react-native';
 
+import { Arrow } from '@/components/Arrow';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Row, Screen } from '@/components/ui';
 import { ApiError } from '@/lib/api';
@@ -137,15 +138,6 @@ export default function Photos() {
         <Body muted>{t('Photos are kept only in your encrypted vault, without the place or time written by the camera. The original stays in your photo library if you took it from there.')}</Body>
       </View>
     </Screen>
-  );
-}
-
-function Arrow({ label, text, disabled, onPress }: { label: string; text: string; disabled: boolean; onPress: () => void }) {
-  const p = usePalette();
-  return (
-    <Tap accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Body style={{ color: disabled ? p.border : p.accent, fontSize: 26, lineHeight: 30 }}>{text}</Body>
-    </Tap>
   );
 }
 

@@ -37,10 +37,12 @@ interface Props {
   date: string;
   totals: Totals;
   targets: Targets | null;
+  /** The events are still being read. */
+  loading: boolean;
 }
 
 /** The day on a body: each number is tied to the part it changes. */
-export function BodyToday({ events, date, totals, targets }: Props) {
+export function BodyToday({ events, date, totals, targets, loading }: Props) {
   const p = usePalette();
   const width = Math.min(useWindowDimensions().width, 480) - 2 * space.lg;
   const column = Math.round(width * 0.45);
@@ -51,7 +53,7 @@ export function BodyToday({ events, date, totals, targets }: Props) {
   const figureY = height - figureHeight;
   const figureX = width - figureWidth - 10;
 
-  const { data: waists = [] } = useEvents(WAIST);
+  const { data: waists = [], isPending } = useEvents(WAIST);
   const [muscle, setMuscle] = useState<string | null>(null);
   const from = addDays(date, -6);
   const { sleep, sets, kg, workouts, highlight } = useMemo(() => {
@@ -107,7 +109,8 @@ export function BodyToday({ events, date, totals, targets }: Props) {
     <View style={{ gap: space.sm }}>
       <View style={{ height }}>
         <View style={{ position: 'absolute', left: figureX, top: figureY }}>
-          <Milon {...measures} width={figureWidth} highlight={highlight} onMuscle={setMuscle} />
+          {/* Not before my measures are read: an average man would be loaded for nothing. */}
+          {loading || isPending ? null : <Milon {...measures} width={figureWidth} highlight={highlight} onMuscle={setMuscle} />}
         </View>
         <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: p.border }}>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${eaten * 100}%`, backgroundColor: p.accent }} />

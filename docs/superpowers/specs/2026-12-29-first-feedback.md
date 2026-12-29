@@ -22,7 +22,7 @@ The first version works but feels static, the live session takes too much though
 |---|---|---|---|---|
 | [x] | 1. Session screen | header with duration, volume, sets and Milon front and back coloured by the work done, tap opens the muscle split; one bordered card per exercise; set number, kg, reps and square tick framed; full-width "Add a set"; remove a set; "…" menu with drop set and superset, also to undo them; rest under the title, any value, starts on tick; optional note per exercise; RPE per set; tick a whole exercise; keep-screen-on setting | – | opus |
 | [x] | 2. Exercise page | Milon doing the movement; heaviest, best 1RM, best set volume, best session; curve with a choice of measure and of period (1 week, 1 month, 3 months, 1 year, all); instructions in both languages | 1 | sonnet |
-| [ ] | 3. Movement check | independent review of the 65 movements against written technique; each fault fixed and rendered again | – | opus |
+| [x] | 3. Movement check | independent review of the 65 movements against written technique; each fault fixed and rendered again | – | opus |
 | [x] | 4. Food day | week strip with filled days, streak, eaten and left, three macros, bordered meals; scan then amount without leaving the meal | – | sonnet |
 | [x] | 5. Voice | "200 g of chicken and a banana" becomes entries to confirm | 4 | sonnet |
 | [x] | 6. Milon alive | eyes, face without the centre seam, natural colours, breathing and blinking; two looks shown before choosing; turn him, tap a muscle to see its work | – | opus |

@@ -35,7 +35,7 @@ export default function GuardedVoice() {
 }
 
 /** One line of the list to confirm. */
-type Line = Match & { id: string; typed: string };
+type Line = Match & { id: string; typed: string; /** I typed the amount myself. */ edited?: boolean };
 const toLine = (match: Match): Line => ({ ...match, id: randomUUID(), typed: match.food ? num(match.grams) : '' });
 const gramsOf = (line: Line) => checkNumber(line.typed, LIMITS.grams).value;
 
@@ -177,13 +177,13 @@ function Voice() {
             <ReviewLine
               key={line.id}
               line={line}
-              onType={(typed) => change(line.id, { typed, estimated: false })}
+              onType={(typed) => change(line.id, { typed, estimated: false, edited: true })}
               onRemove={() => setLines((all) => all.filter((l) => l.id !== line.id))}
               onPick={async (code) => {
                 const found = await fetchFood(api, code);
                 if (!found) return false;
                 const amount = amountFor(line.item, found, mine);
-                change(line.id, { food: found.food, ...amount, typed: num(amount.grams) });
+                change(line.id, line.edited ? { food: found.food } : { food: found.food, ...amount, typed: num(amount.grams) });
                 return true;
               }}
             />

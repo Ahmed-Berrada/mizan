@@ -109,7 +109,12 @@ function workoutEvents(db: Database.Database, data: HealthExport, now: Date): { 
     if (measured.averageHr === null && measured.activeKcal === null) return [];
     workouts++;
     const stored = workoutHealthOf(known, w.workoutId);
-    const next = { averageHr: measured.averageHr ?? stored?.averageHr ?? null, maxHr: measured.maxHr ?? stored?.maxHr ?? null, activeKcal: measured.activeKcal ?? stored?.activeKcal ?? null };
+    const next = {
+      averageHr: measured.averageHr ?? stored?.averageHr ?? null,
+      maxHr: measured.maxHr ?? stored?.maxHr ?? null,
+      // A list cut a little short must not take energy away.
+      activeKcal: measured.activeKcal === null ? (stored?.activeKcal ?? null) : Math.max(measured.activeKcal, stored?.activeKcal ?? 0),
+    };
     if (stored && next.averageHr === stored.averageHr && next.maxHr === stored.maxHr && next.activeKcal === stored.activeKcal) return [];
     return [{ id: randomUUID(), type: 'workout_health', occurredAt: now.toISOString(), payload: { workoutId: w.workoutId, ...next } } as MizanEvent];
   });

@@ -5,6 +5,7 @@ import { TextAction } from './TextAction';
 import { t } from '@/lib/i18n';
 import { radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
+import { useSaveOnLeave } from '@/lib/useSaveOnLeave';
 
 /** An optional note on how an exercise went. Saved by itself, shortly after the last letter. */
 export function NoteField({ name, saved, onSave }: { name: string; saved: string; onSave: (text: string) => Promise<void> }) {
@@ -16,6 +17,7 @@ export function NoteField({ name, saved, onSave }: { name: string; saved: string
     save.current = onSave;
   });
   const waiting = text !== null && text.trim() !== saved;
+  useSaveOnLeave(waiting ? text : null, onSave);
   useEffect(() => {
     if (!waiting) return;
     const timer = setTimeout(() => void run(() => save.current(text ?? '')), 900);

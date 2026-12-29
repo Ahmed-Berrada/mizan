@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { COMMON_FOODS } from './common-foods';
-import { bestMatch, commonFood, parseMeal, spokenGrams } from './spoken';
+import { bestMatch, commonFood, parseMeal, spokenGrams, type SpokenItem } from './spoken';
 
 /** "count unit name" for each item, "?" for no amount. */
 const read = (text: string) => parseMeal(text).map((i) => [i.count ?? '?', i.unit, i.name].filter((x) => x !== null).join(' '));
@@ -106,6 +106,27 @@ describe('parseMeal in English', () => {
     expect(read('chicken and rice')).toEqual(['? chicken', '? rice']);
     expect(read('peanut butter and jam')).toEqual(['? peanut butter', '? jam']);
     expect(read('some chicken and some rice')).toEqual(['? chicken', '? rice']);
+  });
+});
+
+describe('amounts said twice or in parts', () => {
+  const one = (text: string) => {
+    const item = parseMeal(text)[0] as SpokenItem;
+    return [parseMeal(text).length, item.name, spokenGrams(item, commonFood(item.name))];
+  };
+  it('uses the weight of each piece', () => {
+    expect(one('un steak haché de 125 g')).toEqual([1, 'steak haché', { grams: 125, estimated: false }]);
+    expect(one('deux steaks hachés de 125 g')).toEqual([1, 'steaks hachés', { grams: 250, estimated: false }]);
+    expect(one('une boîte de thon de 140 g')).toEqual([1, 'thon', { grams: 140, estimated: false }]);
+    expect(parseMeal('une banane 200 g de poulet').map((x) => x.count)).toEqual([1, 200]);
+  });
+  it('reads a quarter of a litre and spaced thousands', () => {
+    expect(one('un quart de litre de lait')).toEqual([1, 'lait', { grams: 250, estimated: false }]);
+    expect(one('1 000 g de riz')).toEqual([1, 'riz', { grams: 1000, estimated: false }]);
+  });
+  it('counts small pieces, not grams', () => {
+    expect(one('20 fraises')[2]).toEqual({ grams: 240, estimated: true });
+    expect(one('200 poulet')[2]).toEqual({ grams: 200, estimated: false });
   });
 });
 

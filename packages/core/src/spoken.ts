@@ -200,6 +200,8 @@ function words(text: string): string[] {
       .replace(/œ/g, 'oe')
       .replace(FILLER, ' | ')
       .replace(/(\d),(\d)/g, '$1.$2')
+      // "1 000 g" is one number, when a weight follows.
+      .replace(/(?<![\d.])(\d{1,3})\s(\d{3})(?=\s*(?:g|gr|gramm?es?|grams?|ml|millilit(?:re|er)s?)(?![\p{L}\d]))/gu, '$1$2')
       .replace(/½/g, ' 0.5 ')
       .replace(/(?<!\d)1\/2(?!\d)/g, ' 0.5 ')
       .replace(/(?<!\d)1\/4(?!\d)/g, ' 0.25 ')
@@ -272,12 +274,21 @@ export function parseMeal(text: string): SpokenItem[] {
     }
     const number = isHalfWord(w, i) ? null : readNumber(w, i);
     if (number) {
-      const measure = readUnit(w, number.next);
+      // "un quart de litre"
+      const part = number.value !== null && number.value < 1 && w[number.next] === 'de' ? readUnit(w, number.next + 1) : null;
+      const measure = part ?? readUnit(w, number.next);
       let next = measure ? measure.next : number.next;
       let value = number.value === null ? null : number.value * (measure?.factor ?? 1);
       // "un litre et demi"
       const more = measure && value !== null ? andAHalf(w, next) : 0;
       if (more) [value, next] = [(value as number) + 0.5 * (measure as { factor: number }).factor, more];
+      // "un steak de 125 g", "deux yaourts 125 g": the weight of each.
+      const weighed = measure !== null && (measure.unit === 'g' || measure.unit === 'ml') && value !== null;
+      if (weighed && hasName() && count !== null && unit !== 'g' && unit !== 'ml' && (ends(next) || ['de', 'd', 'of'].includes(name.at(-1) as string))) {
+        [count, unit] = [count * (value as number), measure.unit];
+        i = next;
+        continue;
+      }
       // "poulet 200 g": the amount said after the food it belongs to.
       const after = hasName() && count === null && ends(next);
       if (!after && (hasName() || count !== null)) flush();
@@ -302,6 +313,9 @@ export function parseMeal(text: string): SpokenItem[] {
 const UNIT_GRAMS: Partial<Record<SpokenUnit, number>> = { tbsp: 15, tsp: 5, slice: 30, pot: 125, glass: 200, bowl: 250, handful: 30, cup: 240, square: 10, can: 330 };
 /** Above this, a number without a unit was surely a weight: "200 poulet". */
 const SURELY_GRAMS = 20;
+/** Except for small things eaten by the dozen: "25 raisins". */
+const SMALL_PIECE = 20;
+const MANY = 100;
 
 export interface Amount {
   grams: number;
@@ -316,7 +330,7 @@ export interface Amount {
 export function spokenGrams(item: SpokenItem, food: CommonFood | null, known: { last?: number; serving?: number | null } = {}): Amount {
   const { count, unit } = item;
   const clamp = (grams: number) => Math.min(5000, Math.max(1, Math.round(grams)));
-  if (count !== null && (unit === 'g' || unit === 'ml' || (unit === null && count >= SURELY_GRAMS))) return { grams: clamp(count), estimated: false };
+  if (count !== null && (unit === 'g' || unit === 'ml' || (unit === null && count >= SURELY_GRAMS && !(food?.piece && food.piece <= SMALL_PIECE && count < MANY)))) return { grams: clamp(count), estimated: false };
   const serving = known.serving || undefined;
   const one = food?.piece ?? serving ?? known.last ?? food?.portion ?? 100;
   const usual = known.last ?? food?.portion ?? food?.piece ?? serving ?? 100;

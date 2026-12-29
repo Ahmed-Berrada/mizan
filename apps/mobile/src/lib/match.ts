@@ -68,10 +68,21 @@ async function searched(api: Api, item: SpokenItem, common: CommonFood | null): 
   return null;
 }
 
+/** Words that leave an everyday food what it is: "riz basmati cuit" is rice, "riz au lait" isn't. */
+const NEUTRAL = new Set(['nature', 'plain', 'cuit', 'cuite', 'cooked', 'cru', 'crue', 'raw', 'frai', 'fraiche', 'fresh', 'bio', 'organic', 'basmati', 'thai', 'blanc', 'white', 'complet', 'entier', 'whole']);
+const sameFood = (common: CommonFood, said: string, food: LoggedFood) => {
+  if (food.code && (food.code === common.ciqual || food.code === common.usda)) return true;
+  const name = foodName(food.name);
+  if (commonFood(name) === common) return true;
+  const wanted = foodWords(said);
+  return foodWords(name).every((w) => wanted.includes(w) || NEUTRAL.has(w));
+};
+
 /** `mine`: favourites, recipes and recent foods, the ones to prefer first. */
 export async function matchItem(api: Api, item: SpokenItem, mine: RecentFood[]): Promise<Match> {
   const common = commonFood(item.name);
-  const own = bestMatch(item.name, mine.filter((m) => sameStart(item.name, foodName(m.food.name))), (m) => foodName(m.food.name), EXTRA_MINE);
+  const likely = mine.filter((m) => sameStart(item.name, foodName(m.food.name)) && (!common || sameFood(common, item.name, m.food)));
+  const own = bestMatch(item.name, likely, (m) => foodName(m.food.name), EXTRA_MINE);
   let found: Found | null = own ? { food: own.food, servingG: null } : null;
   if (!found && common) {
     const code = language() === 'fr' ? (common.ciqual ?? common.usda) : (common.usda ?? common.ciqual);

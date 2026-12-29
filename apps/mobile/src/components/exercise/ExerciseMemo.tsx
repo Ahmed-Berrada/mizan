@@ -6,6 +6,7 @@ import { t } from '@/lib/i18n';
 import { radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 import { useExerciseMemo } from '@/lib/useExerciseMemo';
+import { useSaveOnLeave } from '@/lib/useSaveOnLeave';
 
 /** The standing note of an exercise, edited in place and saved when the field is left. */
 export function ExerciseMemo({ exerciseId }: { exerciseId: string }) {
@@ -13,6 +14,7 @@ export function ExerciseMemo({ exerciseId }: { exerciseId: string }) {
   const { memo, save, ready } = useExerciseMemo(exerciseId);
   const [draft, setDraft] = useState<string | null>(null);
   const { run } = useAction();
+  useSaveOnLeave(draft !== null && draft.trim() !== memo ? draft : null, save);
   const leave = () => {
     if (draft === null) return;
     if (draft.trim() === memo) return setDraft(null);

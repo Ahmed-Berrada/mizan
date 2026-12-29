@@ -18,7 +18,6 @@ import { Pressable, Text, View } from 'react-native';
 import { CurveChart } from './CurveChart';
 import { amount, dayText, MEASURE_NAME, measured, PERIOD_NAME } from './measures';
 import { Segmented } from './Segmented';
-import { Chip } from '@/components/Chips';
 import { TextAction } from '@/components/TextAction';
 import { Body, Card, Row } from '@/components/ui';
 import { loadCurve, saveCurve, type CurveChoice } from '@/lib/curve';
@@ -127,7 +126,9 @@ export function Progress({ history }: { history: ExerciseSession[] }) {
               // Show the record itself: widen the period when it is older than what is drawn.
               const start = periodStart(today, period);
               choose({ measure: tile.measure, ...(start !== null && tile.date <= start ? { period: 'all' } : {}) });
-              setPicked(curvePoints(history, tile.measure).find((x) => x.date === tile.date)?.workoutId ?? null);
+              // Two sessions on one day: the better one holds the record.
+              const day = curvePoints(history, tile.measure).filter((x) => x.date === tile.date);
+              setPicked(day.sort((a, b) => b.value - a.value)[0]?.workoutId ?? null);
             }}
           />
         ))}
@@ -135,13 +136,20 @@ export function Progress({ history }: { history: ExerciseSession[] }) {
       {pr.bestE1rm ? <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('1RM is the most you could lift once: an estimate from sets of 12 reps or fewer, not a test.')}</Body> : null}
 
       <Card>
-        <Row style={{ flexWrap: 'wrap', gap: space.sm }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {measures.map((m) => (
-            <View key={m} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <Chip label={t(MEASURE_NAME[m])} selected={m === measure} onPress={() => choose({ measure: m })} />
-            </View>
+            <Pressable
+              key={m}
+              accessibilityRole="button"
+              accessibilityState={{ selected: m === measure }}
+              aria-selected={m === measure}
+              onPress={() => choose({ measure: m })}
+              style={{ flexGrow: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1, borderColor: m === measure ? p.accent : p.border }}
+            >
+              <Text style={{ color: m === measure ? p.accent : p.text, fontSize: 14, fontWeight: '600' }}>{t(MEASURE_NAME[m])}</Text>
+            </Pressable>
           ))}
-        </Row>
+        </View>
         {point ? (
           <View accessibilityLiveRegion="polite">
             <Text style={{ color: p.text, fontSize: 28, fontWeight: '600', letterSpacing: -0.6 }}>{measured(measure, point.value)}</Text>

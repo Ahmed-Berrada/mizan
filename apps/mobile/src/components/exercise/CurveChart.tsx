@@ -11,8 +11,8 @@ import { chartFont, usePalette } from '@/lib/theme';
 const DAY_MS = 86_400_000;
 const dayOf = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
 const HEIGHT = 200;
-// A sideways drag reads the points; up and down still scrolls the page.
-const PAN_Y = (Platform.OS === 'web' ? { touchAction: 'pan-y', cursor: 'pointer' } : {}) as ViewStyle;
+// A sideways drag reads the points, without selecting text; up and down still scrolls the page.
+const PAN_Y = (Platform.OS === 'web' ? { touchAction: 'pan-y', userSelect: 'none', cursor: 'pointer' } : {}) as ViewStyle;
 
 interface Props {
   /** At least one, oldest first. */
@@ -33,7 +33,7 @@ export function CurveChart({ points, from, today, selected, onSelect, label }: P
   const marks = axisMarks(points.map((x) => x.value));
   const min = marks[0]!;
   const max = marks.at(-1)!;
-  const pad = { l: 8 + Math.max(...marks.map((m) => amount(m).length)) * 7, r: 10, t: 12, b: 24 };
+  const pad = { l: 16 + Math.max(...marks.map((m) => amount(m).length)) * 7, r: 10, t: 12, b: 24 };
   const start = dayOf(from);
   const end = Math.max(dayOf(today), start + 1);
   const x = (date: string) => pad.l + ((dayOf(date) - start) / (end - start)) * (width - pad.l - pad.r);

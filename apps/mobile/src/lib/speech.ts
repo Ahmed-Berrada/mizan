@@ -7,7 +7,7 @@ import { DEAD_SOUND, loudness, speechEnd, toSpeechSound } from '@mizan/core';
  */
 
 /** A pause this long after words means the meal has been said. */
-const PAUSE_S = 2;
+const PAUSE_S = 2.5;
 /** The server takes one minute at most. */
 const MAX_MS = 55_000;
 /** Allowed, but no sound at all arrives. */
@@ -66,12 +66,11 @@ export function recordSpeech(on: Handlers): Recording {
   };
 
   const start = async () => {
-    const resumed = context.resume();
+    // Neither resume is awaited: when the question about the microphone interrupts one, it may never answer.
+    void context.resume().catch(() => undefined);
     const microphone = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     if (over) return microphone.getTracks().forEach((track) => track.stop());
     stream = microphone;
-    await resumed.catch(() => undefined);
-    // The question about the microphone can put the sound on hold again. Not awaited: it may never answer.
     if (context.state !== 'running') void context.resume().catch(() => undefined);
     const ended = speechEnd(PAUSE_S);
     node = context.createScriptProcessor(CHUNK, 1, 1);

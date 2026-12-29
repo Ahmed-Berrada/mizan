@@ -19,3 +19,6 @@ export * from './strength';
 export * from './cosmetics';
 export * from './i18n';
 export * from './summary';
+export * from './streak';
+export * from './common-foods';
+export * from './spoken';

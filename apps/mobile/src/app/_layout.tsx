@@ -61,6 +61,8 @@ export default function RootLayout() {
           <Stack.Screen name="search" options={{ title: t('Search') }} />
           <Stack.Screen name="history" options={{ title: t('Scan history'), headerBackTitle: t('Back') }} />
           <Stack.Screen name="add" options={{ title: t('Add food'), presentation: 'modal' }} />
+          <Stack.Screen name="meal-scan" options={{ title: t('Scan'), presentation: 'modal' }} />
+          <Stack.Screen name="voice" options={{ title: t('Dictate'), presentation: 'modal' }} />
           <Stack.Screen name="log/[code]" options={{ title: t('Log'), presentation: 'modal' }} />
           <Stack.Screen name="entry/[id]" options={{ title: t('Entry'), presentation: 'modal' }} />
           <Stack.Screen name="targets" options={{ title: t('Targets'), presentation: 'modal' }} />

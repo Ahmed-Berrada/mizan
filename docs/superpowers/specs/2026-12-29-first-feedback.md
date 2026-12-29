@@ -1,7 +1,7 @@
 # First feedback on Milon
 
 - Date: 2026-12-29
-- Status: **proposed**, waiting for the answers to the open questions
+- Status: **accepted** 2026-12-29 with the recommended answers, built the same day
 - Follows [bulk mode, training and body care](2026-12-28-bulk-body-care.md), whose rules still hold unless changed here.
 
 ## Need

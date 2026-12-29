@@ -18,10 +18,12 @@ export interface SessionPrefs {
   awake: boolean;
   /** Effort (RPE) is asked for each set. */
   rpe: boolean;
+  /** The watch records my sessions, and its Shortcut is set up. */
+  watch: boolean;
 }
 
 export function parsePrefs(text: string | null): SessionPrefs {
-  const usual: SessionPrefs = { awake: true, rpe: true };
+  const usual: SessionPrefs = { awake: true, rpe: true, watch: false };
   try {
     return { ...usual, ...(JSON.parse(text ?? 'null') as Partial<SessionPrefs> | null) };
   } catch {

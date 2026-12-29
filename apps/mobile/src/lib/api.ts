@@ -79,7 +79,7 @@ export interface StoredEvent {
 /** The iPhone Shortcut's token, as far as the app may know it. */
 export interface HealthLink {
   createdAt: string;
-  last: { at: string; days: number; nights: number; ignored: string[] } | null;
+  last: { at: string; days: number; nights: number; workouts?: number; ignored: string[] } | null;
 }
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;

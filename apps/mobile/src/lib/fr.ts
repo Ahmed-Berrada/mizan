@@ -64,8 +64,6 @@ export const FR: Record<string, string> = {
   'Did you really eat nothing?': 'Tu n’as vraiment rien mangé ?',
   'The day will count as 0 kcal in your expenditure estimate.': 'La journée comptera pour 0 kcal dans l’estimation de ta dépense.',
   'Yes, nothing': 'Oui, rien',
-  'Previous day': 'Jour précédent',
-  'Next day': 'Jour suivant',
   'Set my goal': 'Définir mon objectif',
   'Copy this day to today': 'Copier à aujourd’hui',
   'Same as {day}': 'Comme {day}',

@@ -7,6 +7,7 @@ import { View } from 'react-native';
 
 import { ProductRow } from '@/components/ProductRow';
 import { Paired } from '@/components/Paired';
+import { MealActions } from '@/components/MealActions';
 import { NumberField } from '@/components/NumberField';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Tap } from '@/components/Tap';
@@ -115,6 +116,9 @@ function AddFood() {
 
   return (
     <Screen>
+      <Card style={{ paddingVertical: 0, paddingHorizontal: 0 }}>
+        <MealActions meal={meal} date={date} only={['scan', 'mic']} />
+      </Card>
       <Field label={t('Search foods')} value={q} onChangeText={setQ} placeholder={t('skyr, banana, chicken breast…')} />
       {search.data?.products.map((hit) => (
         <ProductRow

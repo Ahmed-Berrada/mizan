@@ -24,6 +24,16 @@ const plain = (text: string) =>
 /** Words that say nothing about which food it is. */
 const SMALL = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'a', 'au', 'aux', 'of', 'the', 'and', 'et', 'en']);
 
+/** Foods the speech reader writes as a word that sounds the same. */
+const MISHEARD: [RegExp, string][] = [
+  [/(?<!\p{L})(?:scare|scale|scayer|skayer|scaïer|skaïr|skir|skire|skyre|skier|scir|squir|skeer)(?!\p{L})/giu, 'skyr'],
+  [/(?<!\p{L})tuyère(?=s?(?!\p{L}))/giu, 'cuillère'],
+  [/(?<!\p{L})(?:wii|wei|weh|wey)(?!\p{L})/giu, 'whey'],
+];
+
+/** The words heard, with those foods put right. I still see and confirm the text. */
+export const asHeard = (text: string): string => MISHEARD.reduce((said, [wrong, right]) => said.replace(wrong, right), text);
+
 /** A name as compared: no accents, no small words, no plurals. */
 export function foodWords(name: string): string[] {
   return plain(name)

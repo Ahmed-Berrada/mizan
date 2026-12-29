@@ -1,4 +1,5 @@
 export * from './barcode';
+export * from './recording';
 export * from './events';
 export * from './product';
 export * from './quality';

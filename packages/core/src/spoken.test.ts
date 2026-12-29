@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { COMMON_FOODS } from './common-foods';
-import { bestMatch, commonFood, parseMeal, spokenGrams, type SpokenItem } from './spoken';
+import { asHeard, bestMatch, commonFood, parseMeal, spokenGrams, type SpokenItem } from './spoken';
 
 /** "count unit name" for each item, "?" for no amount. */
 const read = (text: string) => parseMeal(text).map((i) => [i.count ?? '?', i.unit, i.name].filter((x) => x !== null).join(' '));
@@ -186,5 +186,13 @@ describe('matching', () => {
     expect(bestMatch('poulet', ['Nems au poulet'], (n) => n)).toBe('Nems au poulet');
     expect(bestMatch('poulet', ['Salade composée au poulet fumé et crudités'], (n) => n, 3)).toBeNull();
     expect(bestMatch('saumon', names, (n) => n)).toBeNull();
+  });
+});
+
+describe('asHeard', () => {
+  it('puts back the foods the speech reader mistakes for another word', () => {
+    expect(read(asHeard('Un pot de scare et 30 g de Wii.'))).toEqual(['1 pot skyr', '30 g whey']);
+    expect(read(asHeard('Un pot de Scayer, une tuyère à soupe de miel'))).toEqual(['1 pot skyr', '1 tbsp miel']);
+    expect(asHeard('200 g de poulet, une escalope et du scarole')).toBe('200 g de poulet, une escalope et du scarole');
   });
 });

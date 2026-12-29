@@ -363,9 +363,9 @@ export function createApp({ vault, foods, beauty, watch, readPhoto, allowedLogin
       }
       const result = importHealth(vault.database, token, body, new Date());
       const message = importMessage(result);
-      if (result.days === 0 && result.weights === 0) return c.json({ error: 'nothing_read', message, ignored: result.ignored }, 400);
-      const { days, nights, weights, changed, ignored } = result;
-      return c.json({ ok: true, message, days, nights, weights, changed, ignored });
+      if (result.days === 0 && result.weights === 0 && !result.samples) return c.json({ error: 'nothing_read', message, ignored: result.ignored }, 400);
+      const { days, nights, weights, workouts, changed, ignored } = result;
+      return c.json({ ok: true, message, days, nights, weights, workouts, changed, ignored });
     },
   );
 

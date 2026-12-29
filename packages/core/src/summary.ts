@@ -35,10 +35,15 @@ export interface WorkoutSummary {
 /** A finish pressed long after the last set (forgotten open) doesn't count: at most this much after it. */
 const TAIL_MINUTES = 30;
 
-export function workoutSummary(workout: Workout): WorkoutSummary {
+/** First and last moment of a workout, in ms. */
+export function workoutSpan(workout: Workout): { from: number; to: number } {
   const last = Date.parse(workout.sets.at(-1)?.at ?? workout.startedAt);
-  const end = workout.endedAt ? Math.min(Date.parse(workout.endedAt), last + TAIL_MINUTES * 60_000) : last;
-  const minutes = Math.round((end - Date.parse(workout.startedAt)) / 60_000);
+  return { from: Date.parse(workout.startedAt), to: workout.endedAt ? Math.min(Date.parse(workout.endedAt), last + TAIL_MINUTES * 60_000) : last };
+}
+
+export function workoutSummary(workout: Workout): WorkoutSummary {
+  const { from, to } = workoutSpan(workout);
+  const minutes = Math.round((to - from) / 60_000);
   return { sets: workout.sets.filter((s) => !s.warmup && !s.dropOf).length, volumeKg: Math.round(totalVolume(workout)), minutes: minutes > 0 ? minutes : null };
 }
 

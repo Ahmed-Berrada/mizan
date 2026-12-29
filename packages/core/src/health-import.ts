@@ -9,7 +9,8 @@ import { sleepMinutes, type HealthDay } from './health';
 
 /** Days of a payload that count: today and the 6 before. The 7th day back is only partly inside "the last 7 days". */
 const DAYS = 7;
-const MINUTE = 60_000;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 /** Longer awake than this and it's another sleep, not a break in the night. */
 const NIGHT_GAP = 3 * HOUR;
@@ -33,10 +34,25 @@ export interface ImportedWeight {
   dayStart: number;
 }
 
+export interface PulseSample {
+  ms: number;
+  bpm: number;
+}
+
+export interface EnergySample {
+  from: number;
+  to: number;
+  kcal: number;
+  source: string;
+}
+
 export interface HealthExport {
   days: ImportedDay[];
   /** First weigh-in of each day. */
   weights: ImportedWeight[];
+  /** Heart rate moment by moment, and energy burned: what a workout is measured with. */
+  pulse: PulseSample[];
+  energy: EnergySample[];
   /** The oldest day of these lists: a Shortcut set to fewer days cuts it, so it never lowers a stored total. */
   oldest: { steps: string | null; sleep: string | null };
   today: string;
@@ -177,11 +193,13 @@ function sleepKind(label: string): SleepKind | null {
   return null;
 }
 
-type Kind = 'sleep' | 'steps' | 'heart' | 'weight';
+type Kind = 'sleep' | 'steps' | 'heart' | 'weight' | 'pulse' | 'energy';
 function kindOf(key: string): Kind | null {
   const k = plain(key).replace(/[^a-z]/g, '');
   if (/^(sleep|sommeil)/.test(k)) return 'sleep';
   if (/^(step|pas$)/.test(k)) return 'steps';
+  if (/^(pulse|pouls)/.test(k)) return 'pulse';
+  if (/^(energy|activeenergy|energie)/.test(k)) return 'energy';
   if (/^(resting|heart|hr$|frequencecardiaque)/.test(k)) return 'heart';
   if (/^(weight|bodymass|poids)/.test(k)) return 'weight';
   return null;
@@ -214,7 +232,7 @@ function rowsOf(value: unknown): string[][] {
 }
 
 function rowsByKind(body: unknown): Record<Kind, string[][]> {
-  const out: Record<Kind, string[][]> = { sleep: [], steps: [], heart: [], weight: [] };
+  const out: Record<Kind, string[][]> = { sleep: [], steps: [], heart: [], weight: [], pulse: [], energy: [] };
   if (typeof body === 'string') {
     for (const [name = '', ...row] of rowsOf(body)) {
       const kind = kindOf(name);
@@ -301,6 +319,7 @@ function stepsPerDay(samples: (Sample & { count: number })[]): Map<string, numbe
 }
 
 const KG_PER_LB = 0.45359237;
+const KJ_PER_KCAL = 4.184;
 
 /** `zone` is used for dates without a time zone. Never throws: what can't be read is listed in `ignored`. */
 export function readHealthExport(body: unknown, { now, zone }: { now: Date; zone: string }): HealthExport {
@@ -350,6 +369,19 @@ export function readHealthExport(body: unknown, { now, zone }: { now: Date; zone
     return [];
   });
 
+  const pulse = samples('pulse').flatMap(({ sample, row }) => {
+    const n = parseHealthNumber(sample.value);
+    if (n && n.value >= 20 && n.value <= 250) return [{ ms: sample.start.ms, bpm: n.value }];
+    ignore(row);
+    return [];
+  });
+  const energy = samples('energy').flatMap(({ sample, row }) => {
+    const n = parseHealthNumber(sample.value);
+    if (n && n.value <= 5000) return [{ from: sample.start.ms, to: sample.end.ms, kcal: /^kj/.test(n.unit) ? n.value / KJ_PER_KCAL : n.value, source: sample.source }];
+    ignore(row);
+    return [];
+  });
+
   const today = wallDate(now.getTime(), latest.offset);
   const first = new Date(Date.parse(`${today}T00:00:00Z`) - (DAYS - 1) * 24 * HOUR).toISOString().slice(0, 10);
   const counts = (date: string) => date >= first && date <= today;
@@ -381,6 +413,8 @@ export function readHealthExport(body: unknown, { now, zone }: { now: Date; zone
   return {
     days,
     weights: [...weighed.values()],
+    pulse,
+    energy,
     oldest: { steps: oldest(walked.keys()), sleep: oldest(night.keys()) },
     today,
     ignored: [...ignored],
@@ -407,4 +441,37 @@ export function mergeHealthDay(stored: HealthDay | null, day: ImportedDay, { old
   };
   const same = stored && (Object.keys(next) as (keyof HealthDay)[]).every((k) => next[k] === stored[k]);
   return same ? null : next;
+}
+
+/** A list may start this long after the workout: the watch reads the heart every few minutes at rest. */
+const LATE = 10 * MINUTE;
+const MIN_PULSE_MINUTES = 3;
+
+/**
+ * Heart and energy of one workout. null = this list says nothing sure about it: it starts after
+ * the workout did, or holds too little.
+ */
+export function measureWorkout({ pulse, energy }: Pick<HealthExport, 'pulse' | 'energy'>, from: number, to: number): { averageHr: number | null; maxHr: number | null; activeKcal: number | null } {
+  // One value per minute first: during effort the watch reads far more often than at rest.
+  // Dates come without milliseconds, hence the second of margin.
+  const minutes = new Map<number, number[]>();
+  for (const x of pulse) if (x.ms >= from - SECOND && x.ms <= to) minutes.set(Math.floor(x.ms / MINUTE), [...(minutes.get(Math.floor(x.ms / MINUTE)) ?? []), x.bpm]);
+  const mean = (list: number[]) => list.reduce((n, x) => n + x, 0) / list.length;
+  const beats = [...minutes.values()].flat();
+  const heard = minutes.size >= MIN_PULSE_MINUTES && Math.min(...pulse.map((x) => x.ms)) <= from + LATE;
+
+  // The phone and the watch may both count: the one that counted the most is kept.
+  const bySource = new Map<string, number>();
+  for (const x of energy) {
+    const length = x.to - x.from;
+    const shared = length > 0 ? Math.max(0, Math.min(x.to, to) - Math.max(x.from, from)) / length : x.from >= from && x.from <= to ? 1 : 0;
+    if (shared > 0) bySource.set(x.source, (bySource.get(x.source) ?? 0) + x.kcal * shared);
+  }
+  const burned = Math.round(Math.max(0, ...bySource.values()));
+  const covered = energy.length > 0 && Math.min(...energy.map((x) => x.from)) <= from + LATE;
+  return {
+    averageHr: heard ? Math.round(mean([...minutes.values()].map(mean))) : null,
+    maxHr: heard ? Math.round(Math.max(...beats)) : null,
+    activeKcal: covered && burned > 0 ? burned : null,
+  };
 }

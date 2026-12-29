@@ -16,7 +16,7 @@
 - **Trustworthy data:** bad product data is detected and flagged (about 5 % of Open Food Facts entries have impossible values), and every score shows its confidence. See [docs/DATA-QUALITY.md](docs/DATA-QUALITY.md).
 
 <p>
-  <img src="docs/screenshots/today.png" width="260" alt="Today: calories and protein left, tied by thin lines to an anatomical body">
+  <img src="docs/screenshots/today.png" width="260" alt="Today: calories and macros left, tied by thin lines to Milon, whose worked muscles are lit">
   <img src="docs/screenshots/exercise.png" width="260" alt="Bench press: the man lowers the bar, chest in the brightest blue">
   <img src="docs/screenshots/product.png" width="260" alt="Product page: a health score with every deduction explained">
 </p>

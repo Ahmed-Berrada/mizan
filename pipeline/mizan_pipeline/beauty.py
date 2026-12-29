@@ -19,6 +19,7 @@ from pathlib import Path
 import duckdb
 
 from mizan_pipeline.build import BadPackError, publish
+from mizan_pipeline.kinds import product_kind
 from mizan_pipeline.normalize import front_image, pick_text, slugify
 
 SCHEMA = """
@@ -33,7 +34,9 @@ CREATE TABLE products (
   img_rev INTEGER,
   list_img_key TEXT,
   list_img_rev INTEGER,
-  popularity INTEGER NOT NULL DEFAULT 0
+  popularity INTEGER NOT NULL DEFAULT 0,
+  -- What it is (kinds.py): 'shampoo', 'baby-shampoo'... NULL when unknown or doubtful.
+  kind TEXT
 );
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
@@ -49,7 +52,7 @@ INSERT INTO products_fts (products_fts) VALUES ('optimize');
 
 SELECT = """
 SELECT
-  code, product_name, brands, quantity, ingredients_text, countries_tags,
+  code, product_name, brands, quantity, ingredients_text, countries_tags, categories_tags,
   list_transform(images, lambda x: {'key': x.key, 'rev': x.rev}) AS images,
   coalesce(unique_scans_n, 0) AS popularity
 FROM read_parquet(?)
@@ -89,6 +92,13 @@ def list_image(images: list[dict] | None) -> tuple[str, int] | None:
     return (keys[0], int(found[keys[0]])) if keys else None
 
 
+def _titles(names: list[dict] | None) -> list[str]:
+    """Every name of the product, the ones pick_text prefers first."""
+    order = {"fr": 0, "main": 1, "en": 2}
+    known = [e for e in names or [] if e.get("text")]
+    return [e["text"] for e in sorted(known, key=lambda e: order.get(e.get("lang"), 3))]
+
+
 def _row(r: dict) -> tuple | None:
     code = r["code"]
     if not re.fullmatch(r"\d{6,14}", code):
@@ -113,6 +123,7 @@ def _row(r: dict) -> tuple | None:
         *front,
         *(photo or (None, None)),
         r["popularity"],
+        product_kind(r["categories_tags"], _titles(r["product_name"]), brand),
     )
 
 
@@ -130,12 +141,12 @@ def build(parquet: Path, out: Path) -> int:
                 if row and row[0] not in seen:  # Most scanned first: the first one wins.
                     seen.add(row[0])
                     rows.append(row)
-            db.executemany(f"INSERT INTO products VALUES ({','.join('?' * 11)})", rows)
+            db.executemany(f"INSERT INTO products VALUES ({','.join('?' * 12)})", rows)
         db.executescript(POST)
         db.executemany(
             "INSERT INTO meta VALUES (?, ?)",
             [
-                ("schema_version", "1"),
+                ("schema_version", "2"),
                 ("built_at", datetime.now(UTC).isoformat(timespec="seconds")),
                 ("source", "Open Beauty Facts (https://world.openbeautyfacts.org)"),
                 ("license", "ODbL 1.0 (database), DbCL 1.0 (contents)"),

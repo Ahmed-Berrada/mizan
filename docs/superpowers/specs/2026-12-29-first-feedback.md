@@ -27,7 +27,7 @@ The first version works but feels static, the live session takes too much though
 | [ ] | 5. Voice | "200 g of chicken and a banana" becomes entries to confirm | 4 | sonnet |
 | [ ] | 6. Milon alive | eyes, face without the centre seam, natural colours, breathing and blinking; two looks shown before choosing; turn him, tap a muscle to see its work | – | opus |
 | [ ] | 7. Milon follows my weight | body at my height (from the vault) and the last weigh-in, waist used when known; compare two dates | 6 | opus |
-| [ ] | 8. Cosmetics score | score out of 100 with its reasons, better products of the same kind | – | opus |
+| [x] | 8. Cosmetics score | score out of 100 with its reasons, better products of the same kind | – | opus |
 | [ ] | 9. Apple Watch workouts | depends on the open question | 1 | opus |
 | [ ] | 10. Motion | transitions between screens, opening cards, values and ticks; none with reduced motion | 1, 4 | sonnet |
 

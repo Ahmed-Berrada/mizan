@@ -17,6 +17,7 @@ export * from './recipes';
 export * from './health-import';
 export * from './strength';
 export * from './cosmetics';
+export * from './cosmetics-score';
 export * from './i18n';
 export * from './summary';
 export * from './streak';

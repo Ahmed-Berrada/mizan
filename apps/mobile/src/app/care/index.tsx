@@ -62,11 +62,21 @@ function MyProducts() {
         </View>
       ) : null}
       {shelf.length > 0 ? (
-        <View>
-          {shelf.map((p, i) => (
-            <CareRow key={p.productId} id={p.productId} name={p.name} brand={p.brand} detail={p.ingredients === null ? t('list missing') : undefined} sheet={sheets[i]?.data} />
-          ))}
-        </View>
+        <Card style={{ paddingVertical: 0 }}>
+          <View>
+            {shelf.map((p, i) => (
+              <CareRow
+                key={p.productId}
+                id={p.productId}
+                name={p.name}
+                brand={p.brand}
+                detail={p.ingredients === null ? t('list missing') : undefined}
+                sheet={p.ingredients === null ? null : sheets[i]?.data}
+                last={i === shelf.length - 1}
+              />
+            ))}
+          </View>
+        </Card>
       ) : null}
       <Button label={t('Add by hand')} kind="secondary" onPress={() => router.push('/care/edit')} />
 

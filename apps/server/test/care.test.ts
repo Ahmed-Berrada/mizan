@@ -1,3 +1,4 @@
+import type { CareAlternatives } from '@mizan/core';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,6 +23,7 @@ describe('cosmetics routes', () => {
     await t.pair();
     for (const path of ['products/3600551119922', 'search?q=mixa', 'watch']) expect((await t.request(`/api/care/${path}`)).status).toBe(401);
     expect((await t.json('/api/care/check', 'POST', { ingredients: 'AQUA' })).status).toBe(401);
+    expect((await t.json('/api/care/better', 'POST', { code: '3600551119922' })).status).toBe(401);
     expect((await post(t, undefined, jpeg(100, 100))).status).toBe(401);
     t.vault.lock();
     expect((await t.request('/api/care/watch')).status).toBe(423);
@@ -58,6 +60,48 @@ describe('cosmetics routes', () => {
     expect(await (await check({ ingredients: 'AQUA, GLYCERIN, <b>PARFUM</b>' })).json()).toMatchObject({ sheet: { state: 'complete' } });
     expect((await check({ ingredients: 'A'.repeat(10_001) })).status).toBe(400);
     expect((await check({})).status).toBe(400);
+  });
+});
+
+describe('better products', () => {
+  const ask = async (t: World, body: unknown, headers: Record<string, string> = {}) => {
+    const token = await t.pair();
+    const res = await t.request('/api/care/better', { method: 'POST', body: JSON.stringify(body), token, headers: { 'content-type': 'application/json', ...headers } });
+    return [res.status, await res.json()] as [number, CareAlternatives];
+  };
+
+  it('are of the same kind, sold in France first', async () => {
+    const [status, body] = await ask(setup(), { code: '3600551119922' });
+    expect([status, body.none, body.compared]).toEqual([200, null, 3]);
+    expect(body.alternatives.map((a) => a.code)).toEqual(['3600000000024', '3600000000031']);
+    expect(body.alternatives[0]).toEqual({
+      code: '3600000000024', name: 'Lait corps doux', brand: 'Marque A', score: 100, label: 'excellent', local: true,
+      image: { key: 'front_fr', rev: 3 }, reason: 'Without BUTYLPHENYL METHYLPROPIONAL',
+    });
+  });
+
+  it('answer in the language of the phone, also from kept scores', async () => {
+    const [, body] = await ask(setup(), { code: '3600551119922' }, { 'accept-language': 'fr' });
+    expect(body.alternatives[0]?.reason).toBe('Sans BUTYLPHENYL METHYLPROPIONAL');
+  });
+
+  it('start from my own list when I send it', async () => {
+    const [, body] = await ask(setup(), { code: '3600551119922', ingredients: 'AQUA, GLYCERIN, CETEARYL ALCOHOL, DIMETHICONE, PANTHENOL' });
+    expect([body.none, body.alternatives]).toEqual(['already_good', []]);
+    // No list in the database, but I typed it.
+    const [, typed] = await ask(setup(), { code: '3600000000017', ingredients: 'AQUA, GLYCERIN, PARFUM, BUTYLPARABEN' });
+    expect(typed.alternatives.map((a) => a.code)).toEqual(['3600000000048']);
+  });
+
+  it('say why there is none', async () => {
+    expect((await ask(setup(), { code: '3600000000017' }))[1]).toEqual({ alternatives: [], compared: 0, none: 'no_score' });
+    expect((await ask(setup(), { code: '20000000', ingredients: 'AQUA, GLYCERIN, BUTYLPARABEN' }))[1].none).toBe('no_kind');
+    expect((await ask(setup(), { code: 'abc' }))[0]).toBe(400);
+  });
+
+  it('do without a database built before kinds existed', async () => {
+    const t = setup(undefined, { kinds: false });
+    expect((await ask(t, { code: '3600551119922' }))[1]).toEqual({ alternatives: [], compared: 0, none: 'no_kind' });
   });
 });
 

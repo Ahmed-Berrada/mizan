@@ -1,7 +1,7 @@
 # 0004. Rate cosmetics from official lists, in their own database
 
 - Date: 2026-12-28
-- Status: accepted
+- Status: accepted, except "no score out of 100", superseded by [0007](0007-score-for-cosmetics.md)
 
 ## Context
 I want to scan cosmetics and see worrying ingredients. The EU registry of products (CPNP) is closed to the public. Labels list ingredients, not doses. Studies disagree and single studies are often overturned.

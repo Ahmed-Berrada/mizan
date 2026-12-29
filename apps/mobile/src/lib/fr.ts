@@ -337,7 +337,6 @@ export const FR: Record<string, string> = {
   'Not recognised ({n})': 'Non reconnus ({n})',
   'Often a typing mistake in the list. We can’t say anything about them.': 'Souvent une faute de frappe dans la liste. On ne peut rien en dire.',
   'All ingredients ({n})': 'Tous les ingrédients ({n})',
-  'No verdict': 'Pas de verdict',
   'Couldn’t open the source.': 'Impossible d’ouvrir la source.',
   'This source isn’t a valid link.': 'Cette source n’est pas un lien valide.',
   // Train and live workout

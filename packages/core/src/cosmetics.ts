@@ -6,8 +6,9 @@ addFrench(FR_COSMETICS);
 
 /**
  * Cosmetics: read an ingredient list as printed on a pack and look each name up in the official
- * lists (CosIng annexes, edlists.org). Labels give no doses, so there is no score and no percentage:
- * only a status that can be traced to a list, and "not recognised" when a name can't be read.
+ * lists (CosIng annexes, edlists.org). Labels give no doses, so there is no percentage: only a
+ * status that can be traced to a list, and "not recognised" when a name can't be read. The score
+ * made from these statuses is in cosmetics-score.ts.
  * Pure: the lists themselves are read by apps/server.
  */
 
@@ -319,6 +320,9 @@ const ALIASES: Record<string, string> = {
   FLAVOUR: 'AROMA',
   ETHANOL: 'ALCOHOL',
   MINERALOIL: 'PARAFFINUMLIQUIDUM',
+  // On a lip balm or a jelly it means the refined one, not crude oil.
+  PETROLEUM: 'PETROLATUM',
+  PETROLEUMJELLY: 'PETROLATUM',
   EAUPURIFIEE: 'AQUA',
   SODIUMHYDROXYDE: 'SODIUMHYDROXIDE',
   GLYCERINE: 'GLYCERIN',
@@ -414,6 +418,8 @@ const SHARES_CAS = /\b(?:OIL|EXTRACT|WATER|CERA|WAX|POWDER|JUICE|PEEL|LEAF|FLOWE
 const COLOUR_WORDS =
   /^(?:RED|YELLOW|BLUE|GREEN|BLACK|WHITE|ORANGE|BROWN|VIOLET|PINK|ROUGE|JAUNE|BLEU|NOIR|BLANC|VERT|LAKE|ALUMINUM|BARIUM|CALCIUM|IRON|OXIDES?|OXYDES?|DE|FER|TITANIUM|DIOXIDE|DIOXYDE|TITANE|MICA|FDC|DC|EXT|NO|\d)*$/;
 
+const MAX_ASKED = 30_000;
+
 export function buildCareIndex(data: ListData, glossary: Glossary): CareIndex {
   const known = new Map<string, Substance>();
   const casUses = new Map<string, number>();
@@ -457,13 +463,26 @@ export function buildCareIndex(data: ListData, glossary: Glossary): CareIndex {
     blurred.set(blur, blurred.has(blur) ? null : substance);
   }
 
-  const find = (name: string): Substance | null => {
+  const look = (name: string): Substance | null => {
     const key = inciKey(name);
     const direct = known.get(ALIASES[key] ?? key) ?? (key.length >= 6 ? blurred.get(lookAlike(key)) : null);
     if (direct) return direct;
     // Colours: "Cl 77891", "77891", "CI 77891 TITANIUM DIOXIDE", "CI 15850:1".
     const colour = /^(?:C[IL1])?([1-7]\d{4})(?!\d{2})/.exec(key);
     return colour && COLOUR_WORDS.test(key.slice(colour[0].length)) ? (known.get(`CI${colour[1]}`) ?? null) : null;
+  };
+
+  // The same few thousand names come back on every label: remembering them makes reading the whole
+  // database several times quicker.
+  const asked = new Map<string, Substance | null>();
+  const find = (name: string): Substance | null => {
+    let found = asked.get(name);
+    if (found === undefined) {
+      found = look(name);
+      if (asked.size >= MAX_ASKED) asked.clear();
+      if (name.length <= 100) asked.set(name, found);
+    }
+    return found;
   };
 
   return {
@@ -500,6 +519,8 @@ export interface Finding {
   url: string;
   /** Date of the list, or the day it was read. */
   date: string;
+  /** Banned, and classified as a cause (not a suspected one) of cancer, genetic damage or harm to fertility. */
+  hazard?: true;
 }
 
 export interface SheetIngredient {
@@ -641,6 +662,7 @@ function findingOf(entry: ListEntry, substance: Substance, entries: readonly Lis
     rule: status === 'limited' && !entry.allergen ? ruleText(entry) : null,
     url: entry.page ?? source?.url ?? '',
     date: source?.updated ?? source?.readAt.slice(0, 10) ?? '',
+    ...(status === 'banned' && entry.cmr?.some((c) => !c.suspected) ? { hazard: true as const } : {}),
   };
 }
 
@@ -726,7 +748,7 @@ function resolve(item: LabelItem, index: CareIndex): NameRead[] {
 }
 
 /** Also words of ordinary sentences: alone, they don't prove that a text is a list. */
-const PLAIN_WORDS = new Set(['AQUA', 'PARFUM', 'AROMA', 'ALCOHOL']);
+export const PLAIN_WORDS = new Set(['AQUA', 'PARFUM', 'AROMA', 'ALCOHOL']);
 
 /** Every name of a label, with what goes on after a footnote or a code when it is still the list. */
 function readLabel(text: string, index: CareIndex): { reads: NameRead[]; cut: boolean } {
@@ -853,6 +875,8 @@ export interface BeautyProduct {
   image: { key: string; rev: number } | null;
   /** Photo of the printed list, to type or check it. */
   listImage: { key: string; rev: number } | null;
+  /** 'shampoo', 'baby-shampoo'… (pipeline/mizan_pipeline/kinds.py), null when unknown. */
+  kind: string | null;
 }
 
 /* ---------- the watch ---------- */

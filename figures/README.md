@@ -18,7 +18,7 @@ Blender's Cycles. The images are under CC BY-SA 4.0, see
 Add a movement: write it in `moves.py`, map exercises to it in `exercises.py`, then
 
 ```sh
-uv run --with numpy --with pytest pytest figures     # joints, floor, jumps between images
+uv run --with numpy --with pytest pytest figures     # joints, grip, feet, floor, equipment through the body, range
 python render.py <data dir> <out dir> <name> 3 320 240 12   # quick look, with Blender's Python
 python render.py <data dir> <out dir> <name> 16 720 540 36
 uv run --with pillow --with numpy --with opencv-python-headless python figures/export.py <out dir>

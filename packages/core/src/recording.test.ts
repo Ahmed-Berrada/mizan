@@ -45,6 +45,10 @@ describe('speechEnd', () => {
     expect(run([[0.001, 20]])).toBeNull();
   });
 
+  it('still ends when the microphone starts with pure silence', () => {
+    expect(run([[0, 0.2], [0.012, 1], [0.1, 2], [0.012, 5]])).toBeCloseTo(5.2, 0);
+  });
+
   it('hears a voice over a noisy gym', () => {
     expect(run([[0.02, 1], [0.15, 2], [0.02, 5]])).toBeCloseTo(5, 0);
   });

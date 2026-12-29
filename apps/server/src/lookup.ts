@@ -18,11 +18,13 @@ const MAX_KEPT = 500;
 
 type Raw = Record<string, unknown>;
 const text = (value: unknown, max = 200): string | null => (typeof value === 'string' ? value.replace(/\p{C}/gu, ' ').trim().slice(0, max) || null : null);
+/** Impossible values count as unknown: the journal refuses them (events.ts in packages/core). */
 const amount = (value: unknown): number | null => {
   const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN;
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+  return n >= 0 && n <= 1000 ? Math.round(n * 100) / 100 : null;
 };
-const integer = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) ? value : null);
+const integer = (value: unknown, min: number, max: number): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
 /** 'en:Plant-based foods' -> 'plant-based-foods', as pipeline/mizan_pipeline/normalize.py. */
 const slug = (tag: string): string =>
   tag
@@ -48,7 +50,7 @@ export function toProduct(code: string, answer: unknown): Product | null {
   return {
     code,
     name,
-    brand: text(text(raw.brands)?.split(',')[0]),
+    brand: text(text(raw.brands)?.split(',')[0], 100),
     quantity: text(raw.quantity),
     servingSize: text(raw.serving_size),
     servingG: amount(raw.serving_quantity),
@@ -65,8 +67,8 @@ export function toProduct(code: string, answer: unknown): Product | null {
       alcohol: per('alcohol'),
       polyols: per('polyols'),
     },
-    nutriscore: grade ? { grade, points: integer(raw.nutriscore_score) } : null,
-    nova: integer(raw.nova_group),
+    nutriscore: grade ? { grade, points: integer(raw.nutriscore_score, -20, 60) } : null,
+    nova: integer(raw.nova_group, 1, 4),
     additives: [...new Set(tags(raw.additives_tags))].sort(),
     category: typeof raw.compared_to_category === 'string' ? slug(raw.compared_to_category) || null : null,
     categories: tags(raw.categories_tags).slice(-5),

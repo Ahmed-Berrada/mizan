@@ -41,6 +41,8 @@ describe('toProduct', () => {
       expect(toProduct(CODE, bad)).toBeNull();
     }
     const odd = toProduct(CODE, { product: { product_name: 'X', nutriments: 'no', additives_tags: [1], image_front_url: 'https://evil.example/front_fr.4.400.png' } });
+    const wild = toProduct(CODE, { product: { product_name: 'X', brands: 'b'.repeat(150), nova_group: 9, nutriments: { proteins_100g: 5000, 'energy-kcal_100g': 90 } } });
+    expect(wild).toMatchObject({ brand: 'b'.repeat(100), nova: null, per100g: { protein: null, kcal: 90 } });
     expect(odd).toMatchObject({ image: null, additives: [], per100g: { kcal: null } });
   });
 });

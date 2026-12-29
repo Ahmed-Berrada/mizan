@@ -143,14 +143,20 @@ const workoutSet = z.object({
     exerciseId,
     weightKg: z.number().min(0).max(1000),
     reps: z.number().int().min(0).max(200),
-    /** Reps in reserve: how many more reps were possible. null = not noted. */
-    rir: z.number().int().min(0).max(10).nullable(),
+    /** Reps in reserve: how many more reps were possible, by halves. null = not noted. Shown as RPE (10 − this). */
+    rir: z.number().multipleOf(0.5).min(0).max(10).nullable(),
     warmup: z.boolean(),
     /** The routine being followed, so an unfinished workout can be resumed with its plan. */
     routineId: z.uuid().nullable().optional(),
     /** Lighter step of a drop set: the setId of its first step. The whole drop set is one hard set. */
     dropOf: z.uuid().optional(),
   }),
+});
+
+/** How an exercise went in one workout. Latest wins; an empty text removes the note. */
+const exerciseNote = z.object({
+  type: z.literal('exercise_note'),
+  payload: z.object({ workoutId: z.uuid(), exerciseId, text: z.string().trim().max(500) }),
 });
 
 const setDelete = z.object({ type: z.literal('set_delete'), payload: z.object({ setId: z.uuid() }) });
@@ -208,6 +214,19 @@ const healthDay = z.object({
     /** Falling asleep and waking up, for regularity. */
     sleepStart: z.iso.datetime({ offset: true }).nullable().optional(),
     sleepEnd: z.iso.datetime({ offset: true }).nullable().optional(),
+  }),
+});
+
+/** A workout recorded by the watch. Same start again = the same workout sent twice; latest wins. */
+const watchWorkout = z.object({
+  type: z.literal('watch_workout'),
+  payload: z.object({
+    startedAt: z.iso.datetime({ offset: true }),
+    endedAt: z.iso.datetime({ offset: true }),
+    kind: z.string().trim().min(1).max(100),
+    activeKcal: z.number().min(0).max(20_000).nullable(),
+    averageHr: z.number().min(20).max(250).nullable(),
+    maxHr: z.number().min(20).max(250).nullable(),
   }),
 });
 
@@ -282,6 +301,8 @@ export const eventSchema = z
       recipeDelete,
       favourite,
       workoutPlan,
+      exerciseNote,
+      watchWorkout,
       waist,
       bodyPhoto,
       bodyPhotoDelete,

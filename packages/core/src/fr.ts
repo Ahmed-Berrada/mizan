@@ -90,6 +90,8 @@ export const FR: Readonly<Record<string, string>> = {
   'Milon is locked. Open the app and unlock it: the next send catches up.': 'Milon est verrouillé. Ouvre l’app et déverrouille-le : le prochain envoi rattrapera.',
   'This token is not valid. Make a new one in Milon, Settings, Apple Watch.': 'Ce jeton n’est pas valide. Crées-en un nouveau dans Milon, Réglages, Apple Watch.',
   'Milon got no health data. Unlock the iPhone and check that Shortcuts may read Health.': 'Milon n’a reçu aucune donnée de santé. Déverrouille l’iPhone et vérifie que Raccourcis peut lire Santé.',
+  'Milon has the heart rate and energy of your workout.': 'Milon a le cœur et l’énergie de ta séance.',
+  'Milon got the watch’s data, but found no workout at that time. Tick your sets first.': 'Milon a reçu les données de la montre, mais n’a trouvé aucune séance à cette heure-là. Coche d’abord tes séries.',
   'Milon is up to date. No sleep for last night yet.': 'Milon est à jour. Pas encore de sommeil pour la nuit dernière.',
   'Milon is up to date. Last night: {hours} h {minutes}.': 'Milon est à jour. Nuit dernière : {hours} h {minutes}.',
   'Download {file}': 'Télécharger {file}',

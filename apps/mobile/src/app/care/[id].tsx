@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
+import { CareOptions, CareScoreCard } from '@/components/CareScore';
 import { CareSheet } from '@/components/CareSheet';
 import { Paired } from '@/components/Paired';
 import { Body, Button, Row, Screen, Title } from '@/components/ui';
@@ -70,7 +71,13 @@ function Care() {
         </View>
       </Row>
 
-      {sheet ? <CareSheet sheet={sheet} /> : missing ? <Title>{t('No ingredient list yet, so no verdict.')}</Title> : null}
+      {sheet ? (
+        <>
+          <CareScoreCard sheet={sheet} />
+          {missing ? null : <CareOptions code={code} ingredients={mine?.ingredients ?? null} />}
+          <CareSheet sheet={sheet} />
+        </>
+      ) : missing ? <Title>{t('No ingredient list yet, so no verdict.')}</Title> : null}
       {!sheet && error ? (
         <View style={{ gap: space.md }}>
           <Body muted>{describeError(error)}</Body>

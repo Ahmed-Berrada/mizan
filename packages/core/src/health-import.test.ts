@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { HealthDay } from './health';
-import { mergeHealthDay, parseHealthDate, parseHealthNumber, readHealthExport } from './health-import';
+import { mergeHealthDay, parseHealthDate, parseHealthNumber, measureWorkout, readHealthExport } from './health-import';
 
 const zone = 'Europe/Paris';
 const now = new Date('2026-12-28T07:30:00+01:00');
@@ -178,5 +178,38 @@ describe('mergeHealthDay', () => {
     const cut = { ...at, oldest: { steps: '2026-12-27', sleep: '2026-12-27' } };
     expect(mergeHealthDay(stored, { ...day, steps: 7000, sleepMinutes: 30, sleepStart: 'x', sleepEnd: 'y' }, cut)).toBeNull();
     expect(mergeHealthDay(stored, { ...day, steps: 9000 }, cut)?.steps).toBe(9000);
+  });
+});
+
+describe('measureWorkout', () => {
+  const T = Date.parse('2026-12-20T18:00:00Z');
+  const min = (n: number) => T + n * 60_000;
+  const read = (body: object) => readHealthExport(body, { now: new Date(min(120)), zone: 'Europe/Paris' });
+  const pulse = (n: number, bpm: number | string) => `${new Date(min(n)).toISOString()};;${bpm};Watch`;
+
+  it('averages by minute, so busy minutes do not weigh more', () => {
+    const data = read({ pulse: [pulse(-5, 60), pulse(1, 100), pulse(2, '150 bpm'), pulse(2.2, 150), pulse(2.4, 150), pulse(3, 110), pulse(90, 200)] });
+    expect(measureWorkout(data, T, min(60))).toEqual({ averageHr: 120, maxHr: 150, activeKcal: null });
+  });
+  it('shares energy at the edges, and keeps one device', () => {
+    const line = (a: number, b: number, v: string, source: string) => `${new Date(min(a)).toISOString()};${new Date(min(b)).toISOString()};${v};${source}`;
+    const data = read({ energy: [line(-10, 10, '100 kcal', 'Watch'), line(10, 60, '418,4 kJ', 'Watch'), line(0, 60, '40', 'Phone')] });
+    expect(measureWorkout(data, T, min(60)).activeKcal).toBe(150);
+  });
+  it('says nothing when the list starts after the workout did, or is too short', () => {
+    const none = { averageHr: null, maxHr: null, activeKcal: null };
+    expect(measureWorkout(read({ pulse: [pulse(30, 120), pulse(31, 130), pulse(32, 140)] }), T, min(60))).toEqual(none);
+    expect(measureWorkout(read({ pulse: [pulse(1, 120)] }), T, min(60))).toEqual(none);
+    expect(measureWorkout(read({}), T, min(60))).toEqual(none);
+  });
+  it('says nothing when the list stops long before the end, or gives a total for hours', () => {
+    const early = read({ pulse: [pulse(0, 100), pulse(5, 110), pulse(10, 120), pulse(20, 130)] });
+    expect(measureWorkout(early, T, min(90)).averageHr).toBeNull();
+    const day = read({ energy: `${new Date(min(-600)).toISOString()};${new Date(min(100)).toISOString()};2400;Watch` });
+    expect(measureWorkout(day, T, min(60)).activeKcal).toBeNull();
+  });
+  it('does not take resting heart rate for a pulse', () => {
+    expect(read({ heart: pulse(1, 52) }).pulse).toEqual([]);
+    expect(read({ pulse: pulse(1, 52) }).days).toEqual([]);
   });
 });

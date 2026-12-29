@@ -2,12 +2,14 @@ import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useConnection } from '@/lib/connection';
+import { useReducedMotion } from '@/lib/motion';
 import { usePalette } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
 export default function TabsLayout() {
   const { ready, conn } = useConnection();
   const p = usePalette();
+  const still = useReducedMotion();
 
   if (!ready) {
     return (
@@ -22,6 +24,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: still ? 'none' : 'fade',
         tabBarActiveTintColor: p.accent,
         tabBarInactiveTintColor: p.muted,
         tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.border },

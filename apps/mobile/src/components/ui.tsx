@@ -13,15 +13,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Appear } from './Appear';
 import { Notices } from './Notices';
 import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 import { msg, t } from '@/lib/i18n';
 
-export function Screen({ children, scroll = true, footer }: { children: ReactNode; scroll?: boolean; footer?: ReactNode }) {
+export function Screen({ children, scroll = true, tight, footer }: { children: ReactNode; scroll?: boolean; /** Narrow margins, for a screen full of tables. */ tight?: boolean; footer?: ReactNode }) {
   const p = usePalette();
   const body = scroll ? (
-    <ScrollView contentContainerStyle={styles.screenBody} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.screenBody, tight ? styles.tight : null]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   ) : (
@@ -30,7 +31,7 @@ export function Screen({ children, scroll = true, footer }: { children: ReactNod
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top', 'left', 'right']}>
       <View style={{ flex: 1 }}>
-        {body}
+        <Appear style={{ flex: 1 }}>{body}</Appear>
         <Notices />
       </View>
       {footer}
@@ -92,7 +93,7 @@ export function Button({ label, onPress, kind = 'primary', busy: externalBusy, d
       disabled={disabled || busy}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, borderColor: kind === 'primary' ? bg : p.border, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+        { backgroundColor: bg, borderColor: kind === 'primary' ? bg : p.border, opacity: disabled ? 0.5 : pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}
     >
       {busy ? <ActivityIndicator color={fg} /> : <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>}
@@ -164,6 +165,7 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 
 const styles = StyleSheet.create({
   screenBody: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.lg, gap: space.xl, paddingBottom: 48 },
+  tight: { paddingHorizontal: space.md, gap: space.lg },
   title: { fontSize: 28, fontWeight: '500', letterSpacing: -0.6 },
   body: { fontSize: 16, lineHeight: 22 },
   sectionTitle: { fontSize: 18, fontWeight: '600' },

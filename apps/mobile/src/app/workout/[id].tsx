@@ -4,6 +4,7 @@ import {
   currentUnit,
   differsFromRoutine,
   dropStepsLeft,
+  exerciseNotes,
   hardSets,
   livePlan,
   MAX_LIVE_EXERCISES,
@@ -23,6 +24,7 @@ import {
   turnIn,
   type PlannedExercise,
   type Routine,
+  workoutHealthOf,
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -31,16 +33,23 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { ExerciseSets, type Draft, type SetInput } from '@/components/ExerciseSets';
-import { Figure } from '@/components/Figure';
 import { KeepSession } from '@/components/KeepSession';
-import { clock, RestBar } from '@/components/RestBar';
+import { Appear } from '@/components/Appear';
+import { Memo } from '@/components/exercise/ExerciseMemo';
+import { NoteField } from '@/components/NoteField';
+import { RestBar } from '@/components/RestBar';
+import { RestPicker } from '@/components/RestPicker';
+import { SessionSummary } from '@/components/SessionSummary';
 import { Tap } from '@/components/Tap';
 import { TextAction } from '@/components/TextAction';
-import { Body, Button, Row, Screen } from '@/components/ui';
+import { Thumb } from '@/components/Thumb';
+import { WatchData } from '@/components/WatchData';
+import { Toggle } from '@/components/Toggle';
+import { Body, Button, Card, Row, Screen } from '@/components/ui';
+import { KeepAwake } from '@/lib/awake';
 import { confirm } from '@/lib/confirm';
-import { figureOf } from '@/lib/figures';
-import { loadAsk, loadLive, saveAsk, saveLive } from '@/lib/live';
-import type { LiveState } from '@/lib/liveState';
+import { loadAsk, loadLive, loadPrefs, saveAsk, saveLive, savePrefs } from '@/lib/live';
+import type { LiveState, SessionPrefs } from '@/lib/liveState';
 import { createCooldown } from '@/lib/lock';
 import { notify } from '@/lib/notify';
 import { space, usePalette } from '@/lib/theme';
@@ -62,9 +71,9 @@ export default function WorkoutScreen() {
 function LiveWorkout({ id, routineId, events }: { id: string; routineId: string | null; events: NonNullable<ReturnType<typeof useEvents>['data']> }) {
   const p = usePalette();
   const save = useRecord();
-  const { workout, history, routines, derived } = useMemo(() => {
+  const { workout, history, routines, derived, notes, health } = useMemo(() => {
     const history = buildWorkouts(events);
-    return { history, workout: history.find((w) => w.workoutId === id) ?? null, routines: currentRoutines(events), derived: livePlan(events, id, routineId) };
+    return { history, workout: history.find((w) => w.workoutId === id) ?? null, routines: currentRoutines(events), derived: livePlan(events, id, routineId), notes: exerciseNotes(events, id), health: workoutHealthOf(events, id) };
   }, [events, id, routineId]);
   const routine = routines.find((r) => r.routineId === derived.routineId) ?? null;
   // An old workout being looked at: no planned rows, and the running workout's state is left alone.
@@ -74,7 +83,12 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   const [edited, setEdited] = useState<PlannedExercise[] | null>(null);
   const plan = edited ?? (finished && workout ? derived.exercises.filter((x) => workout.sets.some((s) => s.exerciseId === x.exerciseId)) : derived.exercises);
 
-  const [live, setLive] = useState<LiveState>(() => loadLive(id));
+  const [live, setLive] = useState<LiveState>(() => {
+    const state = loadLive(id);
+    // Saved at once: the clock keeps its start when the app closes before the first set.
+    if (!finished) saveLive(state);
+    return state;
+  });
   const liveRef = useRef(live);
   const patch = useCallback((change: Partial<LiveState>) => {
     if (finished) return;
@@ -85,6 +99,11 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   const stopRest = useCallback(() => patch({ rest: null }), [patch]);
   const startRest = (seconds: number) => patch({ rest: restOf(seconds) });
 
+  // Resumed on another phone, the session began with its first set, not now.
+  const startedAt = Math.min(live.startedAt, workout ? Date.parse(workout.startedAt) : Infinity);
+  /** The watch's Shortcut sends the last hours only. */
+  const [openedAt] = useState(() => Date.now());
+  const recent = workout !== null && openedAt - Date.parse(workout.endedAt ?? workout.startedAt) < 3 * 3_600_000;
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [chosen, setChosen] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -94,7 +113,13 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     const ask = loadAsk();
     return ask?.workoutId === id ? ask.exercises : null;
   });
-  const [firstTick] = useState(() => createCooldown(800));
+  const [prefs, setPrefs] = useState(loadPrefs);
+  const changePrefs = (more: Partial<SessionPrefs>) => {
+    const next = { ...prefs, ...more };
+    savePrefs(next);
+    setPrefs(next);
+  };
+  const [firstTick] = useState(() => createCooldown(400));
   /** The exercise whose next set is a warm-up. */
   const [warmup, setWarmup] = useState<string | null>(null);
 
@@ -133,7 +158,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   };
 
   const logSet = async (x: PlannedExercise, set: SetInput) => {
-    // A second tap lands on the next row's tick: it must not log a set.
+    // Two rows ticked by one double tap: only the first counts.
     if (!firstTick()) return;
     if (finished) {
       // A forgotten set belongs to the day of the workout, not to today.
@@ -157,6 +182,18 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     const i = plan.findIndex((y) => y.exerciseId === x.exerciseId);
     const group = currentUnit(plan, after, x.exerciseId) ?? [i];
     if (turnIn(plan, group, after) === null) setChosen(null);
+  };
+
+  /** Every planned set of an exercise at once, one millisecond apart to keep their order. */
+  const logAll = async (x: PlannedExercise, sets: SetInput[]) => {
+    if (!firstTick()) return;
+    const now = Date.now();
+    for (const [i, set] of sets.entries()) await writeSet(set, new Date(now + i));
+    const last = sets.at(-1);
+    if (last && x.dropSet && !live.noDrop.includes(x.exerciseId)) return patch({ drop: { exerciseId: x.exerciseId, headId: last.setId }, rest: null });
+    patch({ drop: null });
+    startRest(restAfter(plan, x.exerciseId, (e) => done(e) + (e === x.exerciseId ? sets.length : 0)));
+    setChosen(null);
   };
 
   const setDrop = (x: PlannedExercise, on: boolean) => {
@@ -186,10 +223,10 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     // Both before the finish is saved: closing the app then loses neither the question nor the state.
     if (ask) saveAsk({ workoutId: id, exercises });
     patch({ rest: null, drop: null });
-    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId } });
+    await save({ type: 'workout_finish', payload: { workoutId: id, name: routine?.name ?? workout.name ?? 'Workout', routineId: derived.routineId, startedAt: new Date(startedAt).toISOString() } });
+    // The finished session stays on screen, with what it adds up to.
     if (ask) return setQuestion(exercises);
     notify(t('Saved'));
-    leave();
   };
 
   const answer = () => {
@@ -213,7 +250,6 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     if (counts !== derived.routineId) await save({ type: 'workout_finish', payload: { workoutId: id, name, routineId: counts } });
     answer();
     notify(t('Saved'));
-    leave();
   };
 
   if (question && finished) {
@@ -225,10 +261,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         names={question.map((x) => nameOfExercise(x.exerciseId)).join(', ')}
         onAdd={(name) => keep(randomUUID(), name, question)}
         onReplace={(r) => keep(r.routineId, r.name, question)}
-        onKeep={() => {
-          answer();
-          leave();
-        }}
+        onKeep={answer}
       />
     );
   }
@@ -258,20 +291,23 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     );
   }
 
-  const header = (x: PlannedExercise, mark: string | null, past: boolean) => {
+  const header = (x: PlannedExercise, mark: string | null) => {
     const name = nameOfExercise(x.exerciseId);
     return (
       <Row style={{ gap: space.sm }}>
-        {mark ? <Text style={{ color: x.exerciseId === active ? p.accent : p.muted, fontSize: 18, fontWeight: '700' }}>{mark}</Text> : null}
-        <Tap accessibilityLabel={t('History of {name}', { name })} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: x.exerciseId } })}>
-          <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.text, fontSize: 18, fontWeight: '600' }}>{name}</Text>
-          <Body muted style={{ fontSize: 13 }}>
-            {t('{sets} × {min}–{max} · rest {time}', { sets: x.sets, min: x.repMin, max: x.repMax, time: clock(x.restSeconds ?? REST_SECONDS) })}
-          </Body>
+        <Tap accessibilityLabel={t('Open {name}', { name })} style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }} onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: x.exerciseId } })}>
+          <Thumb id={x.exerciseId} />
+          <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.text, fontSize: 17, lineHeight: 21, fontWeight: '600' }}>
+              {mark ? <Text style={{ color: p.accent }}>{mark} </Text> : null}
+              {name}
+            </Text>
+            <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('{min} to {max} reps', { min: x.repMin, max: x.repMax })}{x.dropSet ? ` · ${t('drop set')}` : ''}</Body>
+          </View>
         </Tap>
-        {past ? null : (
-          <Tap accessibilityLabel={t('Options for {name}', { name })} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: p.accent, fontSize: 22, fontWeight: '700' }}>⋯</Text>
+        {finished ? null : (
+          <Tap accessibilityLabel={t('Options for {name}', { name })} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm }}>
+            <Text style={{ color: p.accent, fontSize: 24, fontWeight: '700' }}>⋯</Text>
           </Tap>
         )}
       </Row>
@@ -281,22 +317,22 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
   const options = (x: PlannedExercise) => {
     const i = plan.findIndex((y) => y.exerciseId === x.exerciseId);
     const side = pairableWith(plan, i);
-    const rest = x.restSeconds ?? REST_SECONDS;
+    const pair = planUnits(plan).find((u) => u.length === 2 && u.includes(i));
+    const close = async (task: () => unknown) => {
+      await task();
+      setMenu(null);
+    };
+    const toggleDrop = () => {
+      // With every set done, the drop set needs one more.
+      const sets = !x.dropSet && done(x.exerciseId) >= x.sets ? Math.min(10, done(x.exerciseId) + 1) : x.sets;
+      if (!x.dropSet) patch({ noDrop: live.noDrop.filter((e) => e !== x.exerciseId) });
+      return change(x.exerciseId, { dropSet: !x.dropSet, sets });
+    };
     return (
       <View style={{ borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md }}>
-        {side ? (
-          <TextAction label={side === 'next' ? t('Superset with next') : t('Superset with above')} onPress={async () => { await savePlan(pairExercise(plan, i)); setMenu(null); }} />
-        ) : null}
-        <TextAction label={x.dropSet ? t('No drop set on the last set') : t('Drop set on the last set')} onPress={() => change(x.exerciseId, { dropSet: !x.dropSet })} />
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Body>{t('Rest {time}', { time: clock(rest) })}</Body>
-          <Row>
-            <TextAction label={t('Shorter rest')} text="−15 s" disabled={rest <= 0} onPress={() => change(x.exerciseId, { restSeconds: Math.max(0, rest - 15) })} />
-            <TextAction label={t('Longer rest')} text="+15 s" disabled={rest >= 900} onPress={() => change(x.exerciseId, { restSeconds: Math.min(900, rest + 15) })} />
-          </Row>
-        </Row>
-        <TextAction label={t('Next set is a warm-up')} onPress={() => { setWarmup(x.exerciseId); setChosen(x.exerciseId); setMenu(null); }} />
-        <TextAction label={t('Remove a set')} disabled={x.sets <= Math.max(1, done(x.exerciseId))} onPress={() => change(x.exerciseId, { sets: x.sets - 1 })} />
+        <TextAction label={x.dropSet ? t('Remove the drop set') : t('Drop set (last set)')} onPress={() => close(toggleDrop)} />
+        {pair ? <TextAction label={t('Undo the superset')} onPress={() => close(() => savePlan(splitSuperset(plan, pair[0] ?? 0)))} /> : null}
+        {side ? <TextAction label={side === 'next' ? t('Superset with next') : t('Superset with above')} onPress={() => close(() => savePlan(pairExercise(plan, i)))} /> : null}
         <Row style={{ gap: space.lg }}>
           <TextAction label={t('Move up')} disabled={moveExercise(plan, i, -1) === plan} onPress={() => savePlan(moveExercise(plan, i, -1))} />
           <TextAction label={t('Move down')} disabled={moveExercise(plan, i, 1) === plan} onPress={() => savePlan(moveExercise(plan, i, 1))} />
@@ -309,76 +345,74 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     );
   };
 
-  const units = planUnits(plan);
+  const exerciseBlock = (x: PlannedExercise, mark: string | null) => {
+    const name = nameOfExercise(x.exerciseId);
+    return (
+      <View key={x.exerciseId} style={{ gap: space.xs }}>
+        {header(x, mark)}
+        <Memo exerciseId={x.exerciseId} />
+        {menu === x.exerciseId ? <Appear>{options(x)}</Appear> : null}
+        <Row style={{ alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }}>
+          {finished ? null : <RestPicker name={name} seconds={x.restSeconds ?? REST_SECONDS} onChange={(restSeconds) => change(x.exerciseId, { restSeconds })} />}
+          <View style={{ flexGrow: 1, minWidth: 120 }}>
+            <NoteField name={name} saved={notes[x.exerciseId] ?? ''} onSave={async (text) => void (await save({ type: 'exercise_note', payload: { workoutId: id, exerciseId: x.exerciseId, text: text.trim() } }))} />
+          </View>
+        </Row>
+        <ExerciseSets
+          plan={x}
+          routineSets={routine?.exercises.find((y) => y.exerciseId === x.exerciseId)?.sets}
+          workout={workout}
+          history={history}
+          drafts={drafts}
+          onDrafts={(more) => setDrafts((d) => ({ ...d, ...more }))}
+          drop={dropFor(x)}
+          onDrop={(on) => setDrop(x, on)}
+          onLog={(set) => logSet(x, set)}
+          onLogAll={(sets) => logAll(x, sets)}
+          onEdit={writeSet}
+          onDelete={deleteSet}
+          onSets={(sets) => change(x.exerciseId, { sets })}
+          warmup={warmup === x.exerciseId}
+          onWarmup={(on) => setWarmup(on ? x.exerciseId : null)}
+          turn={x.exerciseId === active}
+          finished={finished}
+          rpe={prefs.rpe}
+          onReopenDrop={(headId) => patch({ drop: { exerciseId: x.exerciseId, headId }, noDrop: live.noDrop.filter((e) => e !== x.exerciseId) })}
+        />
+      </View>
+    );
+  };
 
   return (
-    <Screen footer={live.rest && !finished ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
+    <Screen tight footer={live.rest && !finished ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
       <Stack.Screen options={{ title: routineName(routine?.name ?? workout?.name ?? 'Workout') }} />
+      {prefs.awake && !finished ? <KeepAwake /> : null}
+      <SessionSummary key={String(finished)} workout={workout} runningSince={finished ? null : startedAt} health={health} />
+      {prefs.watch && !finished && !workout ? <Body muted>{t('Start Strength Training on your watch: its heart rate will join this session.')}</Body> : null}
+      {prefs.watch && finished && !health && recent ? <WatchData /> : null}
       {plan.length === 0 ? <Body muted>{t('Add your first exercise.')}</Body> : null}
-      {units.map((group) => {
+      {planUnits(plan).map((group) => {
         const members = group.flatMap((i) => plan[i] ?? []);
-        const first = members[0];
+        const [first, second] = members;
         if (!first) return null;
-        const paired = members.length === 2;
-        const split = paired && !finished ? (
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Body muted>{t('Superset: A then B')}</Body>
-            <TextAction label={t('Split superset {name}', { name: nameOfExercise(first.exerciseId) })} text={t('Split')} onPress={() => savePlan(splitSuperset(plan, group[0] ?? 0))} />
-          </Row>
-        ) : null;
-        if (unit?.[0] !== group[0]) {
-          return (
-            <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.border }}>
-              {members.map((x, j) => (
-                <Tap key={x.exerciseId} accessibilityLabel={t('Show {name}', { name: nameOfExercise(x.exerciseId) })} onPress={() => { setChosen(x.exerciseId); setMenu(null); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                  {paired ? <Body muted>{j === 0 ? 'A' : 'B'}</Body> : null}
-                  <Body style={{ flex: 1 }} numberOfLines={1}>{nameOfExercise(x.exerciseId)}</Body>
-                  <Body muted style={done(x.exerciseId) >= x.sets ? { color: p.done } : undefined}>
-                    {done(x.exerciseId)}/{x.sets}
-                  </Body>
-                </Tap>
-              ))}
-            </View>
-          );
-        }
-        // The figure's place stays when the turn goes to a partner without one.
-        const figureId = [active, ...members.map((x) => x.exerciseId)].find((x) => x && figureOf(x));
-        const figure = figureId ? figureOf(figureId) : null;
         return (
-          <View key={first.exerciseId} style={{ borderTopWidth: 1, borderTopColor: p.accent, paddingTop: space.sm, gap: space.md }}>
-            {figure ? <Figure name={figure} label={t('{name}, animated', { name: nameOfExercise(figureId ?? first.exerciseId) })} style={{ height: 120, alignSelf: 'center' }} /> : null}
-            {split}
-            {members.map((x, j) => (
-              <View key={x.exerciseId} style={{ gap: space.xs }}>
-                {header(x, paired ? (j === 0 ? 'A' : 'B') : null, finished)}
-                {menu === x.exerciseId ? options(x) : null}
-                <ExerciseSets
-                  plan={x}
-                  routineSets={routine?.exercises.find((y) => y.exerciseId === x.exerciseId)?.sets}
-                  workout={workout}
-                  history={history}
-                  drafts={drafts}
-                  onDraft={(key, draft) => setDrafts((d) => ({ ...d, [key]: draft }))}
-                  drop={dropFor(x)}
-                  onDrop={(on) => setDrop(x, on)}
-                  onLog={(set) => logSet(x, set)}
-                  onEdit={writeSet}
-                  onDelete={deleteSet}
-                  onAddSet={() => change(x.exerciseId, { sets: Math.min(10, Math.max(x.sets, done(x.exerciseId)) + 1) })}
-                  warmup={warmup === x.exerciseId}
-                  onCancelWarmup={() => setWarmup(null)}
-                  turn={x.exerciseId === active}
-                  finished={finished}
-                  onWarmup={() => setWarmup(x.exerciseId)}
-                  onReopenDrop={(headId) => patch({ drop: { exerciseId: x.exerciseId, headId }, noDrop: live.noDrop.filter((e) => e !== x.exerciseId) })}
-                />
-              </View>
-            ))}
-          </View>
+          <Card key={first.exerciseId} style={members.some((x) => x.exerciseId === active) && !finished ? { borderColor: p.line } : undefined}>
+            {second ? <Body style={{ color: p.accent, fontSize: 13, lineHeight: 18, fontWeight: '600' }}>{t('Superset: A then B')}</Body> : null}
+            {exerciseBlock(first, second ? 'A' : null)}
+            {second ? <View style={{ height: 1, backgroundColor: p.border }} /> : null}
+            {second ? exerciseBlock(second, 'B') : null}
+          </Card>
         );
       })}
       {plan.length >= MAX_LIVE_EXERCISES ? null : <Button label={t('Add exercise')} kind="secondary" onPress={() => setPicking({ replace: null })} />}
+      {finished ? <Button label={t('Close')} onPress={leave} /> : null}
       {workout && !finished ? <Button label={t('Finish workout')} onPress={finish} /> : null}
+      {finished ? null : (
+        <View>
+          <Toggle label={t('Keep the screen on')} value={prefs.awake} onChange={(awake) => changePrefs({ awake })} />
+          <Toggle label={t('Note the effort (RPE)')} value={prefs.rpe} onChange={(rpe) => changePrefs({ rpe })} />
+        </View>
+      )}
       {!finished && (workout || plan.length > 0) ? <TextAction label={t('Discard workout')} danger onPress={discard} /> : null}
     </Screen>
   );

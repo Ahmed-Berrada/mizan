@@ -1,0 +1,343 @@
+/**
+ * A meal said or typed in French or English, "200 g de poulet, une banane et deux oeufs", read
+ * into foods with their amounts. It only reads words: which food of the database each name is,
+ * is for the caller to find and for me to confirm.
+ */
+import { COMMON_FOODS, type CommonFood, type SpokenUnit } from './common-foods';
+
+export interface SpokenItem {
+  /** The food as said, without the amount. */
+  name: string;
+  /** How many of `unit`; null when no amount was said. */
+  count: number | null;
+  /** null with a count means pieces: "two eggs". */
+  unit: SpokenUnit | null;
+}
+
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '');
+
+/** Words that say nothing about which food it is. */
+const SMALL = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'a', 'au', 'aux', 'of', 'the', 'and', 'et', 'en']);
+
+/** A name as compared: no accents, no small words, no plurals. */
+export function foodWords(name: string): string[] {
+  return plain(name)
+    .split(/[^a-z0-9%]+/)
+    .filter((w) => w && !SMALL.has(w))
+    .map((w) => (w.length > 2 ? w.replace(/[sx]$/, '') : w));
+}
+
+const ALIASES = new Map<string, CommonFood>(COMMON_FOODS.flatMap((f) => [...f.fr, ...f.en].map((a) => [foodWords(a).join(' '), f] as const)));
+const SIZES = /^(gros|grosse|petit|petite|grand|grande|moyen|moyenne|big|small|large|medium)s?$/;
+
+/** The everyday food a name stands for, or null. */
+export function commonFood(name: string): CommonFood | null {
+  const words = foodWords(name);
+  const found = ALIASES.get(words.join(' '));
+  if (found) return found;
+  return words.length > 1 && SIZES.test(words[0] as string) ? (ALIASES.get(words.slice(1).join(' ')) ?? null) : null;
+}
+
+/**
+ * Of some foods, the one a name most likely means: every word of the name is in it, it starts the
+ * same way, and it says the least else. null when none holds every word.
+ */
+export function bestMatch<T>(name: string, foods: T[], nameOf: (food: T) => string, extra = Infinity): T | null {
+  const wanted = foodWords(name);
+  let best: T | null = null;
+  let score = Infinity;
+  for (const item of foods) {
+    const words = foodWords(nameOf(item));
+    if (!wanted.length || !wanted.every((w) => words.includes(w)) || words.length - wanted.length > extra) continue;
+    const s = (words[0] === wanted[0] ? 0 : 100) + words.length;
+    if (s < score) [best, score] = [item, s];
+  }
+  return best;
+}
+
+/** A yoghurt "with fruit", "aux fruits": what follows belongs to it. */
+const COMPOUND = new Set(['aux', 'avec', 'with']);
+
+const UNITS: [string, SpokenUnit, number][] = [
+  ['g|gr|grs|gramme|grammes|gram|grams', 'g', 1],
+  ['kg|kilo|kilos|kilogramme|kilogrammes|kilogram|kilograms', 'g', 1000],
+  ['ml|millilitre|millilitres|milliliter|milliliters', 'ml', 1],
+  ['cl|centilitre|centilitres|centiliter|centiliters', 'ml', 10],
+  ['dl|decilitre|decilitres', 'ml', 100],
+  ['l|litre|litres|liter|liters', 'ml', 1000],
+  ['cuillere a cafe|cuilleres a cafe|cuilleree a cafe|cuillerees a cafe|c a c|cac|teaspoon|teaspoons|teaspoonful|tsp', 'tsp', 1],
+  ['cuillere a soupe|cuilleres a soupe|cuilleree a soupe|cuillerees a soupe|c a s|cas|cuillere|cuilleres|tablespoon|tablespoons|tablespoonful|tbsp|spoon|spoons|spoonful|spoonfuls', 'tbsp', 1],
+  ['tranche|tranches|slice|slices', 'slice', 1],
+  ['pot|pots', 'pot', 1],
+  ['verre|verres|glass|glasses', 'glass', 1],
+  ['bol|bols|bowl|bowls', 'bowl', 1],
+  ['poignee|poignees|handful|handfuls', 'handful', 1],
+  ['portion|portions|serving|servings|assiette|assiettes|plate|plates', 'portion', 1],
+  ['tasse|tasses|cup|cups|mug|mugs', 'cup', 1],
+  ['carre|carres|square|squares', 'square', 1],
+  ['canette|canettes|boite|boites|can|cans|tin|tins', 'can', 1],
+  ['unite|unites|piece|pieces|unit|units', 'piece', 1],
+];
+const UNIT_WORDS = UNITS.flatMap(([words, unit, factor]) => words.split('|').map((w) => ({ words: w.split(' '), unit, factor }))).sort(
+  (a, b) => b.words.length - a.words.length,
+);
+
+const NUMBERS: Record<string, number> = {
+  zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10,
+  onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30,
+  quarante: 40, cinquante: 50, soixante: 60, septante: 70, nonante: 90,
+  one: 1, two: 2, three: 3, four: 4, five: 5, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20,
+  thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+const HALF = new Set(['demi', 'demie', 'half']);
+const QUARTER = new Set(['quart', 'quarts', 'quarter', 'quarters']);
+/** "Some": a new food starts, with no amount. */
+const SOME = new Set(['du', 'des', 'some', 'quelques']);
+
+interface Read {
+  value: number | null;
+  next: number;
+}
+
+const digits = (word: string | undefined) => (word !== undefined && /^\d+(\.\d+)?$/.test(word) ? Number(word) : null);
+
+/** A number starting at `i`, in digits or words: "150", "deux cent cinquante", "one and a half". */
+function readNumber(w: string[], i: number): Read | null {
+  let total = 0;
+  let current = 0;
+  let next = i;
+  let read = false;
+  for (;;) {
+    const word = w[next];
+    if (word === undefined) break;
+    const n = NUMBERS[word];
+    if (!read && digits(word) !== null) {
+      current = digits(word) as number;
+    } else if (n !== undefined) {
+      const tens = current % 100;
+      if (n === 20 && tens === 4) current += 76;
+      else if (tens === 0 || (tens >= 20 && tens % 10 === 0 && n < 10) || ((tens === 60 || tens === 80) && n < 20) || (tens === 10 && n >= 7 && n <= 9)) current += n;
+      else break;
+    } else if (word === 'cent' || word === 'cents' || word === 'hundred') {
+      current = current - (current % 100) + (current % 100 || 1) * 100;
+    } else if (word === 'mille' || word === 'thousand') {
+      total += (current || 1) * 1000;
+      current = 0;
+    } else if (read && word === 'et' && ['un', 'une', 'onze'].includes(w[next + 1] as string) && current % 100 >= 20) {
+      next++;
+      continue;
+    } else if (read && word === 'and' && (current + total) % 100 === 0 && NUMBERS[w[next + 1] as string] !== undefined) {
+      next++;
+      continue;
+    } else break;
+    read = true;
+    next++;
+  }
+  let value = total + current;
+  const at = (k: number) => w[next + k] as string;
+  if (!read) {
+    if (HALF.has(at(0))) return { value: 0.5, next: skipArticle(w, i + 1) };
+    if ((at(0) === 'a' || at(0) === 'an') && w[next + 1] !== undefined) {
+      if (HALF.has(at(1))) return { value: 0.5, next: skipArticle(w, i + 2) };
+      if (QUARTER.has(at(1))) return { value: 0.25, next: i + 2 };
+      if (at(1) === 'couple') return { value: 2, next: i + 2 };
+      if (at(1) === 'dozen') return { value: 12, next: i + 2 };
+      if (at(1) === 'few' || at(1) === 'bit') return { value: null, next: i + 2 };
+      const rest = readNumber(w, i + 1);
+      return rest ?? { value: 1, next: i + 1 };
+    }
+    return null;
+  }
+  if (at(0) === 'dozen' || at(0) === 'douzaine' || at(0) === 'douzaines') return { value: value * 12, next: next + 1 };
+  if (value === 1 && at(0) === 'peu') return { value: null, next: next + 1 };
+  if (QUARTER.has(at(0))) return { value: value * 0.25, next: next + 1 };
+  if (value === 1 && HALF.has(at(0))) {
+    if (at(1) === 'douzaine') return { value: 6, next: next + 2 };
+    return { value: 0.5, next: skipArticle(w, next + 1) };
+  }
+  const more = andAHalf(w, next);
+  if (more) [value, next] = [value + 0.5, more];
+  return { value, next };
+}
+
+/** "half a banana", "une demi banane". */
+const skipArticle = (w: string[], i: number) => (w[i] === 'a' || w[i] === 'an' ? i + 1 : i);
+
+/** After an amount: "et demi", "and a half". The index past it, or 0. */
+function andAHalf(w: string[], i: number): number {
+  if (w[i] === 'et' && (w[i + 1] === 'demi' || w[i + 1] === 'demie')) return i + 2;
+  if (w[i] === 'and' && w[i + 1] === 'a' && w[i + 2] === 'half') return i + 3;
+  return 0;
+}
+
+function readUnit(w: string[], i: number): { unit: SpokenUnit; factor: number; next: number } | null {
+  const at = SIZES.test(plain(w[i] ?? '')) ? i + 1 : i;
+  const found = UNIT_WORDS.find((u) => u.words.every((word, k) => plain(w[at + k] ?? '') === word));
+  return found ? { unit: found.unit, factor: found.factor, next: at + found.words.length } : null;
+}
+
+const L = '(?<![\\p{L}\\d])';
+const R = '(?![\\p{L}\\d])';
+/** Said around the food, never part of it. They also separate two foods. */
+const FILLER = new RegExp(
+  `${L}(?:(?:au|pour le|pour mon|à mon|for|at|as a) (?:petit[ -]déjeuner|petit[ -]déj|déjeuner|dîner|goûter|breakfast|lunch|dinner|snack)|en collation|à midi|ce matin|ce midi|ce soir|this morning|tonight|` +
+    `j'ai (?:aussi |ensuite )?(?:mangé|pris|bu)|j'ai|je viens de (?:manger|boire|prendre)|i (?:also |just )?(?:had|ate|drank)|i've had|` +
+    `et puis|and then|puis|ensuite|then|aussi|also|alors|donc|voilà|euh|um|uh)${R}`,
+  'gu',
+);
+
+function words(text: string): string[] {
+  return (
+    text
+      .toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .replace(/œ/g, 'oe')
+      .replace(FILLER, ' | ')
+      .replace(/(\d),(\d)/g, '$1.$2')
+      // "1 000 g" is one number, when a weight follows.
+      .replace(/(?<![\d.])(\d{1,3})\s(\d{3})(?=\s*(?:g|gr|gramm?es?|grams?|ml|millilit(?:re|er)s?)(?![\p{L}\d]))/gu, '$1$2')
+      .replace(/½/g, ' 0.5 ')
+      .replace(/(?<!\d)1\/2(?!\d)/g, ' 0.5 ')
+      .replace(/(?<!\d)1\/4(?!\d)/g, ' 0.25 ')
+      // "0 %" belongs to the name, so it must not read as an amount.
+      .replace(/(\d+(?:\.\d+)?)\s*(?:%|pour ?cents?(?![\p{L}])|percent)/gu, ' $1% ')
+      .replace(/(\d)(?=\p{L})/gu, '$1 ')
+      .replace(/(?<=\p{L})(?=\d)/gu, ' ')
+      .replace(/[,;:!?\n+()]|\.(?!\d)/g, ' | ')
+      .replace(/&/g, ' et ')
+      .replace(/(?<![\p{L}])([dl])'/gu, '$1 ')
+      .split(/\s+/)
+      .filter(Boolean)
+      // "quatre-vingt-dix" is three words, "demi-écrémé" one.
+      .flatMap((w) => (w.split('-').every((part) => NUMBERS[part] !== undefined || part === 'et' || part === 'cent') ? w.split('-').filter(Boolean) : [w]))
+  );
+}
+
+/** "lait demi écrémé" as dictated without its hyphen. */
+const isHalfWord = (w: string[], i: number) => HALF.has(w[i] as string) && /^(écrémés?|sel)$/.test(w[i + 1] ?? '');
+
+const startsAmount = (w: string[], i: number) => !isHalfWord(w, i) && readNumber(w, i) !== null;
+
+/** Does what starts here name an everyday food? */
+function startsFood(w: string[], i: number): boolean {
+  for (let end = i + 1; end <= Math.min(w.length, i + 4); end++) if (w[end - 1] !== '|' && commonFood(w.slice(i, end).join(' '))) return true;
+  return false;
+}
+
+const EDGE = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'of', 'the', 'some', 'a', 'an', 'et', 'and', 'avec', 'with', 'plus', 'quelques', 'my', 'mes', 'mon', 'ma', 'peu', 'environ', 'about']);
+
+export function parseMeal(text: string): SpokenItem[] {
+  const w = words(text);
+  const items: SpokenItem[] = [];
+  let name: string[] = [];
+  let count: number | null = null;
+  let unit: SpokenUnit | null = null;
+
+  const flush = () => {
+    while (name.length && EDGE.has(name[0] as string)) name.shift();
+    while (name.length && EDGE.has(name[name.length - 1] as string)) name.pop();
+    if (name.length) items.push({ name: name.join(' ').replace(/\b([dl]) /g, '$1’'), count, unit });
+    [name, count, unit] = [[], null, null];
+  };
+  const hasName = () => name.some((n) => !EDGE.has(n));
+  /** Nothing but a separator or another amount follows. */
+  const ends = (i: number) => i >= w.length || w[i] === '|' || startsAmount(w, i) || ((w[i] === 'et' || w[i] === 'and' || w[i] === 'plus') && startsAmount(w, i + 1));
+
+  for (let i = 0; i < w.length; ) {
+    const word = w[i] as string;
+    if (word === '|' || word === 'plus') {
+      flush();
+      i++;
+      continue;
+    }
+    if (word === 'et' || word === 'and' || word === 'avec' || word === 'with') {
+      // "une banane et demie"
+      const more = count !== null ? andAHalf(w, i) : 0;
+      if (more) {
+        count = (count as number) + 0.5;
+        i = more;
+        continue;
+      }
+      const and = word === 'et' || word === 'and';
+      if (startsAmount(w, i + 1) || SOME.has(w[i + 1] as string) || (w[i + 1] === 'de' && (w[i + 2] === 'la' || w[i + 2] === 'l'))) flush();
+      // "poulet et riz" is two foods, "yaourt aux fruits et céréales" one.
+      else if (and && hasName() && !name.some((n) => COMPOUND.has(n)) && startsFood(w, i + 1)) flush();
+      else name.push(word);
+      i++;
+      continue;
+    }
+    const number = isHalfWord(w, i) ? null : readNumber(w, i);
+    if (number) {
+      // "un quart de litre"
+      const part = number.value !== null && number.value < 1 && w[number.next] === 'de' ? readUnit(w, number.next + 1) : null;
+      const measure = part ?? readUnit(w, number.next);
+      let next = measure ? measure.next : number.next;
+      let value = number.value === null ? null : number.value * (measure?.factor ?? 1);
+      // "un litre et demi"
+      const more = measure && value !== null ? andAHalf(w, next) : 0;
+      if (more) [value, next] = [(value as number) + 0.5 * (measure as { factor: number }).factor, more];
+      // "un steak de 125 g", "deux yaourts 125 g": the weight of each.
+      const weighed = measure !== null && (measure.unit === 'g' || measure.unit === 'ml') && value !== null;
+      if (weighed && hasName() && count !== null && unit !== 'g' && unit !== 'ml' && (ends(next) || ['de', 'd', 'of'].includes(name.at(-1) as string))) {
+        [count, unit] = [count * (value as number), measure.unit];
+        i = next;
+        continue;
+      }
+      // "poulet 200 g": the amount said after the food it belongs to.
+      const after = hasName() && count === null && ends(next);
+      if (!after && (hasName() || count !== null)) flush();
+      [count, unit] = [value, measure?.unit ?? null];
+      if (after) flush();
+      i = next;
+      continue;
+    }
+    if (SOME.has(word) && !hasName()) {
+      i++;
+      continue;
+    }
+    // A unit with no number before it: "verre de lait" after "et".
+    name.push(word);
+    i++;
+  }
+  flush();
+  return items;
+}
+
+/** Grams of one unit when the food doesn't say otherwise. */
+const UNIT_GRAMS: Partial<Record<SpokenUnit, number>> = { tbsp: 15, tsp: 5, slice: 30, pot: 125, glass: 200, bowl: 250, handful: 30, cup: 240, square: 10, can: 330 };
+/** Above this, a number without a unit was surely a weight: "200 poulet". */
+const SURELY_GRAMS = 20;
+/** Except for small things eaten by the dozen: "25 raisins". */
+const SMALL_PIECE = 20;
+const MANY = 100;
+
+export interface Amount {
+  grams: number;
+  /** Worked out from a usual weight rather than said. */
+  estimated: boolean;
+}
+
+/**
+ * The grams of an item. `last` is what I logged of this food last time, `serving` what the pack
+ * calls one; each only fills in what wasn't said.
+ */
+export function spokenGrams(item: SpokenItem, food: CommonFood | null, known: { last?: number; serving?: number | null } = {}): Amount {
+  const { count, unit } = item;
+  const clamp = (grams: number) => Math.min(5000, Math.max(1, Math.round(grams)));
+  if (count !== null && (unit === 'g' || unit === 'ml' || (unit === null && count >= SURELY_GRAMS && !(food?.piece && food.piece <= SMALL_PIECE && count < MANY)))) return { grams: clamp(count), estimated: false };
+  const serving = known.serving || undefined;
+  const one = food?.piece ?? serving ?? known.last ?? food?.portion ?? 100;
+  const usual = known.last ?? food?.portion ?? food?.piece ?? serving ?? 100;
+  let each: number;
+  if (unit === null) each = count === null ? usual : one;
+  else if (unit === 'piece') each = food?.units?.piece ?? one;
+  else if (unit === 'portion') each = food?.units?.portion ?? serving ?? food?.portion ?? usual;
+  else each = food?.units?.[unit] ?? UNIT_GRAMS[unit] ?? usual;
+  return { grams: clamp(each * (count ?? 1)), estimated: true };
+}

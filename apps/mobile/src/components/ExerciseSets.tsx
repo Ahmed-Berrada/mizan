@@ -6,30 +6,36 @@ import {
   lighterKg,
   platesPerSide,
   prefill,
+  RPE_CHOICES,
+  rpeOf,
   suggestNext,
   type PlannedExercise,
   type Workout,
   type WorkoutSet,
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
 
-import { NumberField } from './NumberField';
-import { SetHeader, SetRow } from './SetRow';
-import { TextAction } from './TextAction';
-import { Body, Button, Row } from './ui';
+import { Appear } from './Appear';
 import { Chip } from './Chips';
-import { confirm } from '@/lib/confirm';
-import { LIMITS } from '@/lib/limits';
-import { checkNumber } from '@/lib/number';
-import { space } from '@/lib/theme';
+import { SetHeader, SetRow, type Typed } from './SetRow';
+import { Tap } from './Tap';
+import { TextAction } from './TextAction';
+import { Body, Row } from './ui';
+import { describeError } from '@/lib/errors';
 import { num, t } from '@/lib/i18n';
+import { LIMITS } from '@/lib/limits';
 import { nameOfExercise } from '@/lib/names';
+import { notify } from '@/lib/notify';
+import { checkNumber } from '@/lib/number';
+import { radius, space, usePalette } from '@/lib/theme';
 
 export type SetInput = Omit<WorkoutSet, 'at' | 'workoutId' | 'routineId'>;
-export type Draft = { weight?: string; reps?: string };
+/** What I typed in a row before ticking it. */
+export type Draft = { weight?: string; reps?: string; rir?: number | null };
 
+const MAX_SETS = 10;
 const justLogged = (s: WorkoutSet) => Date.now() - Date.parse(s.at) < 800;
 
 interface Props {
@@ -39,41 +45,54 @@ interface Props {
   workout: Workout | null;
   history: Workout[];
   drafts: Record<string, Draft>;
-  onDraft: (key: string, draft: Draft) => void;
+  onDrafts: (change: Record<string, Draft>) => void;
   /** null = normal sets; headId null = asked but not started. */
   drop: { headId: string | null } | null;
   onDrop: (on: boolean) => void;
   onLog: (set: SetInput) => Promise<void>;
+  /** Several sets ticked at once. */
+  onLogAll: (sets: SetInput[]) => Promise<void>;
   onEdit: (set: SetInput) => Promise<void>;
   onDelete: (setId: string) => Promise<void>;
-  onAddSet: () => Promise<void>;
+  /** Another planned number of sets. */
+  onSets: (sets: number) => Promise<void>;
   /** The next set ticked is a warm-up. */
   warmup: boolean;
-  onCancelWarmup: () => void;
+  onWarmup: (on: boolean) => void;
   /** Whether this exercise is the one to do now (in a superset, only one of the two is). */
   turn: boolean;
   /** A past workout: no planned rows; a forgotten set is added on purpose. */
   finished: boolean;
-  /** Back to a warm-up row, when a warm-up is unticked. */
-  onWarmup: () => void;
+  /** Whether effort is noted. */
+  rpe: boolean;
   /** Back into a drop set, when its last step is unticked. headId null = its first step. */
   onReopenDrop: (headId: string | null) => void;
 }
 
-/** The set table of one exercise: done sets, the row to tick, then the ones to come. */
-export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDraft, drop, onDrop, onLog, onEdit, onDelete, onAddSet, warmup, onCancelWarmup, turn, finished, onWarmup, onReopenDrop }: Props) {
-  const exercise = exerciseById(plan.exerciseId);
-  const equipment = exercise?.equipment ?? null;
-  const name = nameOfExercise(plan.exerciseId);
+/** The set table of one exercise: done sets, then the ones to come. Every value can be typed in place. */
+export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDrafts, drop, onDrop, onLog, onLogAll, onEdit, onDelete, onSets, warmup, onWarmup, turn, finished, rpe, onReopenDrop }: Props) {
+  const p = usePalette();
+  const id = plan.exerciseId;
+  const equipment = exerciseById(id)?.equipment ?? null;
+  const name = nameOfExercise(id);
   const bodyweight = equipment === 'body only';
   const kgRules = { ...LIMITS.setKg, optional: bodyweight };
-  const mine = workout?.sets.filter((s) => s.exerciseId === plan.exerciseId) ?? [];
+  const mine = workout?.sets.filter((s) => s.exerciseId === id) ?? [];
   const hard = mine.filter((s) => !s.warmup && !s.dropOf);
-  const past = exerciseHistory(history, plan.exerciseId).filter((s) => s.workoutId !== workout?.workoutId);
+  const past = exerciseHistory(history, id).filter((s) => s.workoutId !== workout?.workoutId);
   const suggestion = suggestNext(past[0], { repMin: plan.repMin, repMax: plan.repMax, sets: routineSets });
-  const [editing, setEditing] = useState<{ set: WorkoutSet; weight: string; reps: string; rir: string; warmup: boolean } | null>(null);
-
+  /** The row whose actions or effort are open: one at a time. */
+  const [open, setOpen] = useState<{ row: string; what: 'set' | 'rpe' } | null>(null);
   const [adding, setAdding] = useState(false);
+  const toggle = (row: string, what: 'set' | 'rpe') => setOpen(open?.row === row && open.what === what ? null : { row, what });
+  const isOpen = (row: string, what: 'set' | 'rpe') => open?.row === row && open.what === what;
+
+  const read = (weight: string, reps: string) => {
+    const w = checkNumber(weight, kgRules);
+    const kg = w.value ?? (bodyweight && w.error === null ? 0 : null);
+    const r = checkNumber(reps, LIMITS.setReps).value;
+    return { kg, reps: r, kgError: weight !== '' && kg === null };
+  };
 
   const stepsLeft = drop?.headId ? dropStepsLeft(workout, drop.headId) : 0;
   const inDrop = !finished && stepsLeft > 0;
@@ -81,161 +100,198 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
   const pending = Math.max(0, plan.sets - hard.length);
   const armed = !finished && !warmup && !inDrop && drop !== null && drop.headId === null && pending > 0;
 
-  // The row to tick: a lighter step of the running drop set, else the next planned set.
-  // A warm-up keeps its own typed values, so they never fill the working set after it.
-  const warmKey = `${plan.exerciseId}:warm:${hard.length}`;
-  const key = warmup ? warmKey : `${plan.exerciseId}:${inDrop ? `${drop?.headId}:${stepsLeft}` : hard.length}`;
-  const draft = drafts[key] ?? {};
-  const filled = lastStep
-    ? { weightKg: lighterKg(lastStep.weightKg, equipment), reps: lastStep.reps }
-    : prefill(hard.at(-1), suggestion, plan.repMin);
-  const weightText = draft.weight ?? (filled.weightKg === null ? (bodyweight ? '0' : '') : num(filled.weightKg));
-  const repsText = draft.reps ?? String(filled.reps);
-  const kgCheck = checkNumber(weightText, kgRules);
-  const kg = kgCheck.value ?? (bodyweight && kgCheck.error === null ? 0 : null);
-  const reps = checkNumber(repsText, LIMITS.setReps).value;
-  const values = kg !== null && reps !== null ? { weightKg: kg, reps } : null;
-  const edit = {
-    name,
-    onKg: (weight: string) => onDraft(key, { ...draft, weight }),
-    onReps: (v: string) => onDraft(key, { ...draft, reps: v }),
-    kgError: weightText !== '' && kgCheck.error !== null,
-    repsError: reps === null,
+  // Rows still to do. A warm-up or a drop step comes first, with typed values of its own.
+  const rowKey = (i: number) => `${id}:${i}`;
+  const special = finished ? null : inDrop ? 'drop' : warmup ? 'warm' : null;
+  const specialKey = `${id}:${special === 'drop' ? `${drop?.headId}:${stepsLeft}` : `warm:${hard.length}`}`;
+  const base = prefill(hard.at(-1), suggestion, plan.repMin);
+  const baseKg = base.weightKg === null ? (bodyweight ? '0' : '') : num(base.weightKg);
+  const count = finished ? (adding ? 1 : 0) : pending;
+  const todo: { key: string; number: string; index: number | null; weight: string; reps: string; rir: number | null }[] = [];
+  if (special) {
+    const d = drafts[specialKey] ?? {};
+    const kg = lastStep ? num(lighterKg(lastStep.weightKg, equipment)) : baseKg;
+    todo.push({ key: specialKey, number: special === 'drop' ? '↓' : t('W'), index: null, weight: d.weight ?? kg, reps: d.reps ?? String(lastStep?.reps ?? base.reps), rir: null });
+  }
+  let carried = baseKg;
+  for (let i = hard.length; i < hard.length + count; i++) {
+    const d = drafts[rowKey(i)] ?? {};
+    // A weight typed in one row fills the next ones too.
+    carried = d.weight ?? carried;
+    todo.push({ key: rowKey(i), number: String(i + 1), index: i, weight: carried, reps: d.reps ?? String(base.reps), rir: d.rir ?? null });
+  }
+  const setOf = (row: (typeof todo)[number]): SetInput | null => {
+    const { kg, reps } = read(row.weight, row.reps);
+    if (kg === null || reps === null) return null;
+    return { setId: randomUUID(), exerciseId: id, weightKg: kg, reps, rir: row.rir, warmup: row.index === null && special === 'warm', ...(row.index === null && special === 'drop' && drop?.headId ? { dropOf: drop.headId } : {}) };
   };
-  const logNext = async () => {
-    if (!values) return;
-    const dropOf = inDrop && !warmup && drop?.headId ? { dropOf: drop.headId } : {};
-    await onLog({ setId: randomUUID(), exerciseId: plan.exerciseId, ...values, rir: null, warmup, ...dropOf });
-    // The typed values are used up: the same row later starts from the suggestion again.
-    if (warmup) onDraft(key, {});
+
+  const log = async (row: (typeof todo)[number]) => {
+    const set = setOf(row);
+    if (!set) return;
+    setOpen(null);
+    await onLog(set);
+    // A row ticked before the ones above it takes the next place: what was typed above moves down.
+    if (row.index !== null) {
+      const shifted: Record<string, Draft> = { [rowKey(hard.length)]: {} };
+      for (let i = hard.length; i < row.index; i++) shifted[rowKey(i + 1)] = drafts[rowKey(i)] ?? {};
+      onDrafts(shifted);
+    } else onDrafts({ [row.key]: {} });
     setAdding(false);
   };
+
+  // The next rows with values, together: not while a drop set or a warm-up is under way.
+  const allSets = finished || special || pending === 0 ? [] : todo.map(setOf);
+  const ready = allSets.length > 0 && allSets.every((s) => s !== null);
+  const allDone = hard.length >= plan.sets && hard.length > 0 && !inDrop;
 
   const previous = (i: number) => {
     const s = past[0]?.sets[i];
     return s ? `${num(s.weightKg)}×${s.reps}` : '–';
   };
-  const open = (s: WorkoutSet) =>
-    setEditing(editing?.set.setId === s.setId ? null : { set: s, weight: num(s.weightKg), reps: String(s.reps), rir: s.rir === null ? '' : String(s.rir), warmup: s.warmup });
 
-  // Unticking the last set takes it back, its numbers ready again. Older ones are edited.
+  /** Takes a set back, its values ready to be ticked again. */
   const untick = async (s: WorkoutSet) => {
-    const hasSteps = mine.some((x) => x.dropOf === s.setId);
-    if (s.setId !== mine.at(-1)?.setId || hasSteps) return open(s);
     // A double tap on the tick must not log the set and take it back.
     if (justLogged(s)) return;
-    const index = s.dropOf ? `${s.dropOf}:${dropStepsLeft(workout, s.dropOf) + 1}` : s.warmup ? `warm:${hard.length}` : hard.length - 1;
-    onDraft(`${plan.exerciseId}:${index}`, { weight: num(s.weightKg), reps: String(s.reps) });
+    const values: Draft = { weight: num(s.weightKg), reps: String(s.reps), rir: s.rir };
+    const key = s.dropOf ? `${id}:${s.dropOf}:${dropStepsLeft(workout, s.dropOf) + 1}` : s.warmup ? `${id}:warm:${hard.length}` : rowKey(hard.length - 1);
+    setOpen(null);
+    onDrafts({ [key]: values });
     await onDelete(s.setId);
-    if (s.warmup) onWarmup();
+    if (s.warmup) onWarmup(true);
     else if (s.dropOf) onReopenDrop(s.dropOf);
     else if (drop?.headId === s.setId) onReopenDrop(null);
   };
 
-  let count = 0;
+  /** One planned set less: what was typed in the rows after it moves up. */
+  const dropRow = async (index: number) => {
+    const moved: Record<string, Draft> = {};
+    for (let i = index; i < plan.sets; i++) moved[rowKey(i)] = drafts[rowKey(i + 1)] ?? {};
+    onDrafts(moved);
+    await onSets(Math.max(1, plan.sets - 1));
+  };
+
+  const removeSet = async (s: WorkoutSet) => {
+    setOpen(null);
+    // Its lighter steps go with it.
+    for (const step of mine.filter((x) => x.dropOf === s.setId)) await onDelete(step.setId);
+    await onDelete(s.setId);
+    if (!finished && !s.dropOf && !s.warmup && plan.sets > 1) await dropRow(hard.length - 1);
+  };
+
+  const actions = (children: ReactNode) => (
+    <Appear style={{ borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md, marginVertical: space.xs }}>
+      <Row style={{ flexWrap: 'wrap', columnGap: space.lg, rowGap: 0 }}>{children}</Row>
+    </Appear>
+  );
+  const effort = (rir: number | null, onPick: (rir: number | null) => unknown) => (
+    <Appear style={{ gap: space.sm, borderLeftWidth: 2, borderLeftColor: p.accent, paddingLeft: space.md, marginVertical: space.sm }}>
+      <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('RPE: how hard the set was. 10 = nothing left, 8 = two more reps possible.')}</Body>
+      <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+        {RPE_CHOICES.map((x) => (
+          <Chip key={x} label={num(x)} selected={rir !== null && rpeOf(rir) === x} onPress={() => void onPick(rir !== null && rpeOf(rir) === x ? null : 10 - x)} />
+        ))}
+      </Row>
+    </Appear>
+  );
+
+  let hardCount = 0;
   const logged = mine.map((s) => {
-    const index = s.warmup || s.dropOf ? null : count++;
-    const number = s.warmup ? t('W') : s.dropOf ? '↓' : String(count);
-    const what = `${num(s.weightKg)} kg × ${s.reps}`;
+    const index = s.warmup || s.dropOf ? null : hardCount++;
+    const number = s.warmup ? t('W') : s.dropOf ? '↓' : String(hardCount);
+    const steps = mine.some((x) => x.dropOf === s.setId);
+    const input = { setId: s.setId, exerciseId: id, weightKg: s.weightKg, reps: s.reps, rir: s.rir, warmup: s.warmup, ...(s.dropOf ? { dropOf: s.dropOf } : {}) };
     return (
       <View key={s.setId}>
-        <SetRow
+        <DoneRow
+          set={s}
+          read={read}
+          onSave={(weightKg, reps) => onEdit({ ...input, weightKg, reps })}
+          at={s.at}
           number={number}
+          name={name}
+          onNumber={() => toggle(s.setId, 'set')}
+          numberOpen={isOpen(s.setId, 'set')}
           previous={index === null ? '' : previous(index)}
-          kg={num(s.weightKg)}
-          reps={String(s.reps)}
-          done
+          rpe={rpe ? { text: s.rir === null ? '' : num(rpeOf(s.rir)), label: t('Effort of set {n}, {name}', { n: number, name }), open: isOpen(s.setId, 'rpe'), onPress: s.warmup || s.dropOf ? undefined : () => toggle(s.setId, 'rpe') } : undefined}
           tickLabel={finished ? t('Set {n} done, {name}', { n: number, name }) : t('Untick set {n}, {name}', { n: number, name })}
-          onTick={finished ? () => open(s) : () => untick(s)}
-          onOpen={() => open(s)}
-          openLabel={t('Edit set {n}: {set}', { n: number, set: s.rir === null ? what : `${what} @ RIR ${s.rir}` })}
+          onTick={finished || steps ? undefined : () => untick(s)}
         />
-        {editing?.set.setId === s.setId ? editor(editing) : null}
+        {isOpen(s.setId, 'set')
+          ? actions(
+              <>
+                {s.dropOf || steps ? null : (
+                  <TextAction label={s.warmup ? t('Count as a working set') : t('Count as a warm-up')} onPress={async () => { setOpen(null); await onEdit({ ...input, warmup: !s.warmup, rir: s.warmup ? s.rir : null }); }} />
+                )}
+                <TextAction label={t('Delete set {n}, {name}', { n: number, name })} text={t('Delete set')} danger onPress={() => removeSet(s)} />
+              </>,
+            )
+          : null}
+        {isOpen(s.setId, 'rpe') ? effort(s.rir, async (rir) => { setOpen(null); await onEdit({ ...input, rir }); }) : null}
       </View>
     );
   });
 
-  function editor(e: NonNullable<typeof editing>) {
-    const weight = checkNumber(e.weight, kgRules);
-    const newKg = weight.value ?? (bodyweight && weight.error === null ? 0 : null);
-    const newReps = checkNumber(e.reps, LIMITS.setReps).value;
-    const rir = checkNumber(e.rir, LIMITS.setRir);
-    return (
-      <View style={{ gap: space.sm, paddingVertical: space.sm }}>
-        <Row style={{ gap: space.sm, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1.2 }}>
-            <NumberField label={t('Weight kg')} rules={kgRules} value={e.weight} onChangeText={(v) => setEditing({ ...e, weight: v })} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <NumberField label={t('Reps done')} rules={LIMITS.setReps} value={e.reps} onChangeText={(v) => setEditing({ ...e, reps: v })} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <NumberField label="RIR" rules={LIMITS.setRir} value={e.rir} onChangeText={(v) => setEditing({ ...e, rir: v })} />
-          </View>
-        </Row>
-        <Body muted>{t('RIR: reps you still had in you. Optional.')}</Body>
-        {e.set.dropOf || mine.some((x) => x.dropOf === e.set.setId) ? null : (
-          <Row>
-            <Chip label={t('Warm-up')} selected={e.warmup} onPress={() => setEditing({ ...e, warmup: !e.warmup })} />
-          </Row>
-        )}
-        <Button
-          label={t('Save set')}
-          disabled={newKg === null || newReps === null || rir.error !== null}
-          onPress={async () => {
-            if (newKg === null || newReps === null) return;
-            const { setId, exerciseId, dropOf } = e.set;
-            await onEdit({ setId, exerciseId, weightKg: newKg, reps: newReps, rir: e.warmup ? null : rir.value, warmup: e.warmup, ...(dropOf ? { dropOf } : {}) });
-            setEditing(null);
-          }}
-        />
-        <Row style={{ justifyContent: 'space-between' }}>
-          <TextAction
-            label={t('Delete set')}
-            danger
-            onPress={async () => {
-              if (!(await confirm(t('Delete set?'), t('{name}, {kg} kg × {reps} will be removed.', { name, kg: num(e.set.weightKg), reps: e.set.reps }), t('Delete')))) return;
-              await onDelete(e.set.setId);
-              setEditing(null);
-            }}
-          />
-          <TextAction label={t('Cancel')} onPress={() => setEditing(null)} />
-        </Row>
-      </View>
-    );
-  }
-
-  // Lighter steps still to show under the row to tick.
-  const stepPreview = inDrop ? dropWeights(kg ?? filled.weightKg ?? 0, equipment).slice(1, stepsLeft) : armed ? dropWeights(kg ?? 0, equipment).slice(1) : [];
-  const rows = finished ? (adding ? 1 : 0) : inDrop ? 1 : warmup ? pending + 1 : pending;
-  const plates = equipment === 'barbell' && kg !== null && kg >= 20 && (rows > 0) ? platesPerSide(kg) : null;
+  // Lighter steps still to show under the first row to tick.
+  const first = todo[0];
+  const firstKg = first ? (read(first.weight, first.reps).kg ?? 0) : 0;
+  const steps = inDrop ? dropWeights(firstKg, equipment).slice(1, stepsLeft) : armed ? dropWeights(firstKg, equipment).slice(1) : [];
+  const plates = equipment === 'barbell' && first && firstKg >= 20 ? platesPerSide(firstKg) : null;
+  const fixed = (value: string, label: string): Typed => ({ value, label, error: false, onChange: () => undefined });
 
   return (
     <View style={{ gap: space.xs }}>
-      {/* Stays after the first set: a line that vanishes would move the next tick under the finger. */}
-      {suggestion && !finished ? <Body muted style={{ fontSize: 13 }}>{suggestion.reason}</Body> : null}
-      <SetHeader />
+      {suggestion && !finished ? <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{suggestion.reason}</Body> : null}
+      <SetHeader rpe={rpe} all={finished ? undefined : { label: t('Tick every set of {name}', { name }), done: allDone, onPress: ready ? () => onLogAll(allSets.flatMap((s) => s ?? [])) : undefined }} />
       {logged}
-      {Array.from({ length: rows }, (_, i) => {
-        const index = hard.length + i - (warmup && i > 0 ? 1 : 0);
-        const next = i === 0;
-        const number = inDrop ? '↓' : warmup && next ? t('W') : String(index + 1);
+      {todo.map((row, i) => {
+        const at = read(row.weight, row.reps);
+        const d = drafts[row.key] ?? {};
+        const type = (more: Draft) => onDrafts({ [row.key]: { ...d, ...more } });
+        // The steps of a drop set follow one another: nothing else is ticked in between.
+        const blocked = at.kg === null || at.reps === null || (special !== null && i > 0);
         return (
-          <View key={`todo-${inDrop ? stepsLeft : i}`}>
+          <View key={row.key}>
             <SetRow
-              number={number}
-              previous={inDrop || (warmup && next) ? '' : previous(index)}
-              kg={next ? weightText : num(weightText || '–')}
-              reps={repsText}
-              edit={next ? edit : undefined}
+              number={row.number}
+              numberLabel={t('Options of set {n}, {name}', { n: row.number, name })}
+              onNumber={() => toggle(row.key, 'set')}
+              numberOpen={isOpen(row.key, 'set')}
+              previous={row.index === null ? '' : previous(row.index)}
+              kg={{ value: row.weight, label: t('Kilos, set {n}, {name}', { n: row.number, name }), error: at.kgError, onChange: (weight) => type({ weight }) }}
+              reps={{ value: row.reps, label: t('Reps, set {n}, {name}', { n: row.number, name }), error: at.reps === null, onChange: (reps) => type({ reps }) }}
+              rpe={rpe ? { text: row.rir === null ? '' : num(rpeOf(row.rir)), label: t('Effort of set {n}, {name}', { n: row.number, name }), open: isOpen(row.key, 'rpe'), onPress: row.index === null ? undefined : () => toggle(row.key, 'rpe') } : undefined}
               done={false}
-              quiet={!turn}
-              tickLabel={next ? (inDrop ? t('Log drop step, {name}', { name }) : warmup ? t('Log warm-up, {name}', { name }) : t('Log set {n}, {name}', { n: number, name })) : t('Set {n} to come', { n: number })}
-              onTick={next && values ? logNext : undefined}
+              next={i === 0 && turn}
+              tickLabel={special === 'drop' && i === 0 ? t('Log drop step, {name}', { name }) : special === 'warm' && i === 0 ? t('Log warm-up, {name}', { name }) : t('Log set {n}, {name}', { n: row.number, name })}
+              onTick={blocked ? undefined : () => log(row)}
             />
-            {next
-              ? stepPreview.map((w, j) => (
-                  <SetRow key={j} number="↓" previous="" kg={num(w)} reps={repsText} done={false} tickLabel={t('Drop step {n} to come', { n: j + 2 })} />
+            {isOpen(row.key, 'set')
+              ? actions(
+                  special === 'warm' && i === 0 ? (
+                    <TextAction label={t('No warm-up')} onPress={() => { setOpen(null); onWarmup(false); }} />
+                  ) : special === 'drop' && i === 0 ? (
+                    <TextAction label={t('Stop the drop set here')} onPress={() => { setOpen(null); onDrop(false); }} />
+                  ) : (
+                    <>
+                      {i === 0 && !finished ? <TextAction label={t('Warm-up')} onPress={() => { setOpen(null); onWarmup(true); }} /> : null}
+                      {i === 0 && !finished ? <TextAction label={armed ? t('Normal set') : t('Drop set')} onPress={() => { setOpen(null); onDrop(!armed); }} /> : null}
+                      <TextAction
+                        label={t('Remove set {n}, {name}', { n: row.number, name })}
+                        text={t('Remove set')}
+                        danger
+                        disabled={!finished && plan.sets <= 1}
+                        onPress={() => { setOpen(null); return finished || row.index === null ? setAdding(false) : dropRow(row.index); }}
+                      />
+                    </>
+                  ),
+                )
+              : null}
+            {isOpen(row.key, 'rpe') ? effort(row.rir, (rir) => { setOpen(null); type({ rir }); }) : null}
+            {i === 0
+              ? steps.map((w, j) => (
+                  <SetRow key={j} number="↓" previous="" kg={fixed(num(w), t('Drop step {n} to come', { n: j + 2 }))} reps={fixed(row.reps, t('Reps of drop step {n}', { n: j + 2 }))} rpe={rpe ? { text: '', label: '', open: false } : undefined} done={false} tickLabel={t('Drop step {n} to come', { n: j + 2 })} />
                 ))
               : null}
           </View>
@@ -247,22 +303,54 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
           {plates.rest ? ` ${t('(+{kg} kg unmatched)', { kg: num(plates.rest) })}` : ''}
         </Body>
       ) : null}
+      {inDrop ? <TextAction label={t('Stop the drop set here')} onPress={() => onDrop(false)} /> : null}
       {finished ? (
         <TextAction label={adding ? t('Cancel the forgotten set, {name}', { name }) : t('Add a forgotten set, {name}', { name })} text={adding ? t('Cancel') : t('Add a forgotten set')} onPress={() => setAdding(!adding)} />
       ) : (
-        <Row style={{ justifyContent: 'space-between' }}>
-          <TextAction label={t('Add set, {name}', { name })} text={t('Add set')} disabled={Math.max(plan.sets, hard.length) >= 10} onPress={onAddSet} />
-          {warmup ? (
-            <TextAction label={t('No warm-up, {name}', { name })} text={t('No warm-up')} onPress={onCancelWarmup} />
-          ) : inDrop ? (
-            <TextAction label={t('Stop the drop set here')} text={t('Stop here')} onPress={() => onDrop(false)} />
-          ) : armed ? (
-            <TextAction label={t('Normal set, {name}', { name })} text={t('Normal set')} onPress={() => onDrop(false)} />
-          ) : pending > 0 ? (
-            <TextAction label={t('Drop set, {name}', { name })} text={t('Drop set')} onPress={() => onDrop(true)} />
-          ) : null}
-        </Row>
+        <Tap
+          accessibilityLabel={t('Add set, {name}', { name })}
+          disabled={Math.max(plan.sets, hard.length) >= MAX_SETS}
+          onPress={() => onSets(Math.min(MAX_SETS, Math.max(plan.sets, hard.length) + 1))}
+          style={{ minHeight: 44, marginTop: space.xs, borderRadius: radius.sm, borderWidth: 1, borderColor: p.border, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ color: p.accent, fontSize: 16, fontWeight: '600' }}>+ {t('Add a set')}</Text>
+        </Tap>
       )}
     </View>
+  );
+}
+
+type DoneProps = Omit<Parameters<typeof SetRow>[0], 'kg' | 'reps' | 'done' | 'next'> & {
+  set: WorkoutSet;
+  name: string;
+  read: (weight: string, reps: string) => { kg: number | null; reps: number | null; kgError: boolean };
+  onSave: (weightKg: number, reps: number) => Promise<void>;
+};
+
+/** A ticked set: its values stay open to correction, saved when I leave the field. */
+function DoneRow({ set, name, read, onSave, ...row }: DoneProps) {
+  /** What was typed here; null shows the saved value. */
+  const [typedKg, setWeight] = useState<string | null>(null);
+  const [typedReps, setReps] = useState<string | null>(null);
+  /** Kilos then reps, left one after the other: each save waits for the one before. */
+  const saving = useRef(Promise.resolve());
+  const weight = typedKg ?? num(set.weightKg);
+  const reps = typedReps ?? String(set.reps);
+  const now = read(weight, reps);
+  const end = () => {
+    const { kg, reps: count } = now;
+    if (kg === null) setWeight(null);
+    if (count === null) setReps(null);
+    if (kg === null || count === null || (kg === set.weightKg && count === set.reps)) return;
+    saving.current = saving.current.then(() => onSave(kg, count)).catch((error: unknown) => notify(describeError(error), 'error'));
+  };
+  return (
+    <SetRow
+      {...row}
+      numberLabel={t('Options of set {n}, {name}', { n: row.number, name })}
+      kg={{ value: weight, label: t('Kilos, set {n}, {name}', { n: row.number, name }), error: now.kg === null, onChange: setWeight, onEnd: end }}
+      reps={{ value: reps, label: t('Reps, set {n}, {name}', { n: row.number, name }), error: now.reps === null, onChange: setReps, onEnd: end }}
+      done
+    />
   );
 }

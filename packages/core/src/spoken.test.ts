@@ -149,6 +149,10 @@ describe('matching', () => {
     for (const food of COMMON_FOODS) for (const code of [food.ciqual, food.usda]) if (code) expect(code).toMatch(/^990[01]\d{8}$/);
   });
 
+  it('has a French generic entry wherever the French table holds the food', () => {
+    expect(COMMON_FOODS.filter((f) => !f.ciqual).map((f) => f.fr[0])).toEqual(['skyr', 'whey']);
+  });
+
   it('ignores accents and plurals', () => {
     expect(commonFood('Œufs')).toBe(commonFood('oeuf'));
     expect(commonFood('pates')).toBe(commonFood('pâtes'));

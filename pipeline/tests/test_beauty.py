@@ -20,7 +20,7 @@ def product(code: str, name: str = "Shampoo", text: str | None = "Aqua, Glycerin
     return f"""
       SELECT '{code}' AS code, {names}::{typed} AS product_name, 'Dop,L''Oréal' AS brands,
         '400 ml' AS quantity, {texts}::{typed} AS ingredients_text,
-        ['en:france'] AS countries_tags,
+        ['en:france'] AS countries_tags, ['en:hair', 'en:shampoos'] AS categories_tags,
         [{{'key': 'front_fr', 'rev': 4}}, {{'key': 'ingredients_en', 'rev': 9}}] AS images,
         {scans} AS unique_scans_n, false AS obsolete"""
 
@@ -45,7 +45,7 @@ def test_builds_the_cosmetics_database(tmp_path, monkeypatch):
     first, second = rows(out)
     assert first == (
         "3600000000017", "Shampoo", "Dop", "400 ml", "Aqua, Glycerin", "france",
-        "front_fr", 4, "ingredients_en", 9, 1,
+        "front_fr", 4, "ingredients_en", 9, 1, "shampoo",
     )  # fmt: skip
     assert second[1] == "Dop"  # no name, but a photo of the list
     assert [p.name for p in tmp_path.iterdir() if "building" in p.name] == []

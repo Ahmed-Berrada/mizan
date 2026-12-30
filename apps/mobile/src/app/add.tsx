@@ -13,7 +13,7 @@ import { Paired } from '@/components/Paired';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Field, Row, Screen, Section } from '@/components/ui';
-import { useApi } from '@/lib/connection';
+import { useApi, useConnection } from '@/lib/connection';
 import { dictationProblem } from '@/lib/dictation';
 import { describeError } from '@/lib/errors';
 import { foodOfHit, isQuick, isReference, isSuspect, MEAL_NAME, portionsOf } from '@/lib/food';
@@ -96,7 +96,9 @@ function AddFood() {
   useEffect(() => {
     if (params.type) field.current?.focus();
   }, [params.type]);
-  const problem = dictationProblem(params.why);
+  const { server } = useConnection();
+  // Once the server is unlocked, saying it is locked would be wrong.
+  const problem = params.why === 'locked' && server === 'ready' ? null : dictationProblem(params.why);
 
   const search = useQuery({ queryKey: ['search', debounced], queryFn: () => api.search(debounced), enabled: debounced.length >= 2, placeholderData: keepPreviousData });
   const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete', 'favourite']);

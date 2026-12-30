@@ -32,7 +32,8 @@ const mockApi = {
   speech: jest.fn<Promise<{ text: string }>, []>(),
   search: async (q: string) => ({ products: q === 'rice' ? [mockHit('11111111', 'Rice')] : [mockHit('22222222', 'Tuna')] }),
 };
-jest.mock('@/lib/connection', () => ({ useApi: () => mockApi }));
+let mockServer: 'locked' | 'ready' = 'locked';
+jest.mock('@/lib/connection', () => ({ useApi: () => mockApi, useConnection: () => ({ server: mockServer }) }));
 
 let mockHandlers: { done: (s: Uint8Array) => void; fail: (p: SpeechProblem) => void };
 let mockCanRecord = true;
@@ -191,4 +192,13 @@ it('takes two foods one after the other, in the meal and day asked for', async (
     expect.objectContaining({ meal: 'lunch', date: '2026-03-28', food: expect.objectContaining({ name: 'Tuna' }) }),
   ]);
   await screen.unmount();
+});
+
+it('the add screen stops saying the server is locked once it is unlocked', async () => {
+  const sentence = 'The server is locked after a restart.';
+  mockParams = { meal: 'lunch', date: '2026-03-28', type: '1', why: 'locked' };
+  mockServer = 'locked';
+  expect((await mount(<AddFood />)).texts()).toContain(sentence);
+  mockServer = 'ready';
+  expect((await mount(<AddFood />)).texts()).not.toContain(sentence);
 });

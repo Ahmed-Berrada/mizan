@@ -3,7 +3,6 @@ import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Notices } from '@/components/Notices';
 import { Scanner } from '@/components/Scanner';
@@ -79,15 +78,14 @@ export default function Scan() {
       {active ? (
         <Scanner onCode={(code) => void onScanned(code)} />
       ) : null}
-      <SafeAreaView edges={['top']} style={styles.banner} pointerEvents="box-none">
-        <ServerBanner />
-      </SafeAreaView>
       <View style={styles.overlay} pointerEvents="box-none">
         <View style={styles.frame} />
         <Text style={styles.hint}>{t('Point at a barcode')}</Text>
         <View style={[styles.bottom, { backgroundColor: p.card }]}>
+          {/* Down here: at the top it would hide what the camera says. */}
+          <ServerBanner />
           <Button label={t('Search or type a code')} kind="secondary" onPress={() => router.push('/search')} />
-          <Row style={{ gap: space.sm, marginTop: space.sm }}>
+          <Row style={{ gap: space.sm }}>
             <View style={{ flex: 1 }}>
               <Button label={myProducts} kind="secondary" onPress={() => router.push('/care')} />
             </View>
@@ -103,9 +101,8 @@ export default function Scan() {
 }
 
 const styles = StyleSheet.create({
-  banner: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
   frame: { width: '78%', aspectRatio: 1.8, borderRadius: radius.lg, borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)' },
   hint: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  bottom: { position: 'absolute', bottom: space.xl, left: space.lg, right: space.lg, borderRadius: radius.md, padding: space.sm },
+  bottom: { position: 'absolute', bottom: space.xl, left: space.lg, right: space.lg, borderRadius: radius.md, padding: space.sm, gap: space.sm },
 });

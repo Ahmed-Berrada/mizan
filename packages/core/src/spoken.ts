@@ -35,8 +35,8 @@ const MISHEARD: [RegExp, string][] = [
 export const asHeard = (text: string): string => MISHEARD.reduce((said, [wrong, right]) => said.replace(wrong, right), text);
 
 const TEA = /(?<!\p{L})thés?(?!\p{L})/giu;
-/** Pasta is always said in the plural; one "pâte" is dough. */
-const PASTA = /(?<!\p{L})p[âa]tes(?!\p{L}|\s+(?:à|a|de)\s)/giu;
+/** Pasta is always said in the plural; one "pâte" is dough, and some doughs and sweets have a plural too. */
+const PASTA = /(?<!\p{L})p[âa]tes(?!\p{L}|\s+(?:à|a)\s+(?:tartiner|pizzas?|pain|tartes?|cr[êe]pes?|g[âa]teaux?|choux|modeler)(?!\p{L})|\s+de\s+fruits?(?!\p{L})|\s+d['’]amandes?(?!\p{L}))/giu;
 
 const PASTA_MARK = 'pastaplural';
 
@@ -160,6 +160,8 @@ function readNumber(w: string[], i: number): Read | null {
   const at = (k: number) => w[next + k] as string;
   if (!read) {
     if (HALF.has(at(0))) return { value: 0.5, next: skipArticle(w, i + 1) };
+    // "pates a la carbonara", typed without accents: a French "à", not the English article.
+    if (at(0) === 'a' && ['la', 'l', 'tartiner'].includes(at(1))) return null;
     if ((at(0) === 'a' || at(0) === 'an') && w[next + 1] !== undefined) {
       if (HALF.has(at(1))) return { value: 0.5, next: skipArticle(w, i + 2) };
       if (QUARTER.has(at(1))) return { value: 0.25, next: i + 2 };
@@ -256,9 +258,13 @@ const HOSTS = new Set(
     .filter((f) => f !== null),
 );
 /** In English the flavour comes first: "chicken salad", "almond milk". */
-const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|hamburger|cheeseburger|kebab|salad|milk|yogh?urt|cream|butter|oil|chocolate|jam|bread|cereals?|tea|coffee)$/;
-/** One food, though each word is another: small fried potatoes. */
-const ONE_FOOD = /^pommes? noisettes?$/;
+const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|crepes?|burgers?|hamburger|cheeseburger|kebab|salad|milk|yogh?urt|cream|butter|oil|chocolate|jam|bread|cereals?|tea|coffee|fries|ham)$/;
+/** The same, for words French also uses for a food of its own: "tuna steak" is one, "poulet chips" two. */
+const SHARED_HOSTS = /^(?:steaks?|chips|pasta|spaghetti)$/;
+const ENGLISH = new Set(COMMON_FOODS.flatMap((f) => f.en.map((a) => foodWords(a).join(' '))));
+for (const f of COMMON_FOODS) for (const a of f.fr) ENGLISH.delete(foodWords(a).join(' '));
+/** One food, though each word is another: fried potatoes, small ones, cream cheese, the ham and butter sandwich. One "frite" is always "fried". */
+const ONE_FOOD = /^(?:pommes?|patates?(?: douces?)?) (?:noisettes?|frites?)$|(?:^| )frite$|^cream cheese$|^jambon beurre$/;
 
 /** Foods said in a row without a pause, "thon cabillaud calamar", or null when it may be one dish. */
 function foodsInARow(words: string[]): string[] | null {
@@ -269,64 +275,133 @@ function foodsInARow(words: string[]): string[] | null {
     while (end > i && !commonFood(words.slice(i, end).join(' '))) end--;
     if (end === i) return null;
     const name = words.slice(i, end).join(' ');
-    if (end < words.length ? HOSTS.has(commonFood(name) as CommonFood) : ENGLISH_HOSTS.test(name)) return null;
+    const last = end === words.length;
+    if (last ? ENGLISH_HOSTS.test(name) || (SHARED_HOSTS.test(name) && found.some((f) => ENGLISH.has(foodWords(f).join(' ')))) : HOSTS.has(commonFood(name) as CommonFood)) return null;
     found.push(name);
     i = end;
   }
   return found;
 }
 
+/** What was said, in order: foods and amounts, before knowing which goes with which. */
+interface Part {
+  /** null for an amount. */
+  food: string | null;
+  count: number | null;
+  unit: SpokenUnit | null;
+  /** A pause comes before it. */
+  paused: boolean;
+  /** "et", "avec" or "plus" comes before it: nothing said earlier goes with it. */
+  joined: boolean;
+  /** For a food, "de" or "of" before it, or "du", "des", "some". For an amount, the "de" of "un steak de 125 g". */
+  lead: 'of' | 'some' | null;
+}
+
+const isWeight = (p: Part) => p.count !== null && (p.unit === 'g' || p.unit === 'ml');
+
+/** The cost of giving an amount to the food just before it. */
+function backCost(food: Part, amount: Part, next: Part | undefined): number {
+  if (amount.lead === 'of') return 0;
+  const taken = next?.food != null && next.lead === 'of' && !next.joined ? 20 : 0;
+  return 3 + taken + (amount.paused ? 5 : 0) + (amount.joined ? 50 : 0) + (food.count === null ? 0 : 3);
+}
+
+/** The cost of giving an amount to the food just after it, the usual order. */
+function onCost(amount: Part, food: Part): number {
+  const some = food.lead === 'some' ? (food.paused ? 10 : 1) : 0;
+  return 1 + some + (food.paused ? 5 : 0) + (food.joined ? 50 : 0) + (amount.lead === 'of' ? 30 : 0);
+}
+
+const LOST = 1000;
+
+/**
+ * Gives each amount to the food before or after it. The whole sentence decides: first no amount
+ * may be lost ("poulet 200 g riz 150 g"), then the small words, then the pauses. When all that
+ * says nothing, "poulet. 200 grammes. riz", the amount is that of the food after it.
+ */
+function giveAmounts(parts: Part[]): SpokenItem[] {
+  interface Way {
+    cost: number;
+    foods: Map<number, { count: number | null; unit: SpokenUnit | null }>;
+  }
+  // The best way so far for each thing the last amount can do: only that one bears on the next.
+  let ways: Way[] = [{ cost: 0, foods: new Map() }];
+  parts.forEach((amount, i) => {
+    if (amount.food !== null) return;
+    const [before, after] = [parts[i - 1], parts[i + 1]];
+    const best: (Way | undefined)[] = [];
+    const keep = (slot: number, way: Way) => {
+      if (!best[slot] || way.cost < best[slot].cost) best[slot] = way;
+    };
+    const { count, unit } = amount;
+    for (const way of ways) {
+      keep(0, { ...way, cost: way.cost + (count === null ? 5 : LOST) });
+      if (before && before.food !== null) {
+        const held = way.foods.get(i - 1);
+        const cost = way.cost + backCost({ ...before, count: held?.count ?? null }, amount, after);
+        // "un steak de 125 g", "deux yaourts 125 g": the weight of each.
+        if (!held || held.count === null) keep(1, { cost, foods: new Map(way.foods).set(i - 1, { count, unit }) });
+        else if (isWeight(amount) && held.unit !== 'g' && held.unit !== 'ml') keep(1, { cost, foods: new Map(way.foods).set(i - 1, { count: held.count * (count as number), unit }) });
+      }
+      if (after && after.food !== null) keep(2, { cost: way.cost + onCost(amount, after), foods: new Map(way.foods).set(i + 1, { count, unit }) });
+    }
+    ways = best.filter((way) => way !== undefined);
+  });
+  const { foods } = ways.reduce((a, b) => (b.cost < a.cost ? b : a));
+  return parts.flatMap(({ food }, i) => (food === null ? [] : [{ name: food, count: null, unit: null, ...foods.get(i) }]));
+}
+
+const AND = new Set(['et', 'and', 'avec', 'with']);
+const OF = new Set(['de', 'd', 'of']);
+
 export function parseMeal(text: string): SpokenItem[] {
   const w = words(text);
-  const items: SpokenItem[] = [];
+  const parts: Part[] = [];
   let name: string[] = [];
-  let count: number | null = null;
-  let unit: SpokenUnit | null = null;
+  let paused = false;
+  let joined = false;
 
-  const flush = () => {
-    while (name.length && EDGE.has(name[0] as string)) name.shift();
-    while (name.length && EDGE.has(name[name.length - 1] as string)) name.pop();
-    if (name.length) {
-      const row = foodsInARow(name);
-      if (row) items.push(...row.map((one, k) => ({ name: one, count: k ? null : count, unit: k ? null : unit })));
-      else items.push({ name: name.join(' ').replace(/\b([dl]) /g, '$1’'), count, unit });
-    }
-    [name, count, unit] = [[], null, null];
-  };
-  /** An amount alone before a pause: that of the food just said without one, or of the next. */
-  const pause = (next: string | undefined) => {
-    const before = items.at(-1);
-    if (before && before.count === null && next !== 'de' && next !== 'd') {
-      [before.count, before.unit] = [count, unit];
-      flush();
-    }
-  };
   const hasName = () => name.some((n) => !EDGE.has(n));
-  /** Nothing but a separator or another amount follows. */
-  const ends = (i: number) => i >= w.length || w[i] === '|' || startsAmount(w, i) || ((w[i] === 'et' || w[i] === 'and' || w[i] === 'plus') && startsAmount(w, i + 1));
+  /** Ends the food being said, if any. The small words said before the next thing are kept until then. */
+  const endFood = () => {
+    if (!hasName()) return;
+    const start = name.findIndex((n) => !EDGE.has(n));
+    const lead = name.slice(0, start);
+    const said = name.slice(start);
+    while (EDGE.has(said.at(-1) as string)) said.pop();
+    const some = lead.some((n) => SOME.has(n)) || lead.some((n, k) => n === 'de' && (lead[k + 1] === 'la' || lead[k + 1] === 'l'));
+    const names = foodsInARow(said) ?? [said.join(' ').replace(/\b([dl]) /g, '$1’')];
+    names.forEach((food, k) =>
+      parts.push({ food, count: null, unit: null, paused: !k && paused, joined: !k && (joined || lead.some((n) => AND.has(n))), lead: k ? null : some ? 'some' : lead.some((n) => OF.has(n)) ? 'of' : null }),
+    );
+    [name, paused, joined] = [[], false, false];
+  };
 
   for (let i = 0; i < w.length; ) {
     const word = w[i] as string;
     if (word === '|' || word === 'plus') {
-      // "800 grammes. De crevettes": a pause doesn't part an amount from its food.
-      if (count !== null && !hasName()) pause(w[i + 1]);
-      else flush();
+      endFood();
+      paused = true;
+      joined ||= word === 'plus';
       i++;
       continue;
     }
-    if (word === 'et' || word === 'and' || word === 'avec' || word === 'with') {
+    if (AND.has(word)) {
       // "une banane et demie"
-      const more = count !== null ? andAHalf(w, i) : 0;
+      const amount = parts.at(-1);
+      const more = amount && amount.food === null && amount.count !== null ? andAHalf(w, i) : 0;
       if (more) {
-        count = (count as number) + 0.5;
+        (amount as Part).count = ((amount as Part).count as number) + 0.5;
         i = more;
         continue;
       }
       const and = word === 'et' || word === 'and';
-      if (startsAmount(w, i + 1) || SOME.has(w[i + 1] as string) || (w[i + 1] === 'de' && (w[i + 2] === 'la' || w[i + 2] === 'l'))) flush();
+      const another = startsAmount(w, i + 1) || SOME.has(w[i + 1] as string) || (w[i + 1] === 'de' && (w[i + 2] === 'la' || w[i + 2] === 'l'));
       // "poulet et riz" is two foods, "yaourt aux fruits et céréales" one.
-      else if (and && hasName() && !name.some((n) => COMPOUND.has(n)) && startsFood(w, i + 1)) flush();
-      else name.push(word);
+      if (another || (and && hasName() && !name.some((n) => COMPOUND.has(n)) && startsFood(w, i + 1))) {
+        endFood();
+        joined = true;
+      } else name.push(word);
       i++;
       continue;
     }
@@ -340,32 +415,20 @@ export function parseMeal(text: string): SpokenItem[] {
       // "un litre et demi"
       const more = measure && value !== null ? andAHalf(w, next) : 0;
       if (more) [value, next] = [(value as number) + 0.5 * (measure as { factor: number }).factor, more];
-      // "un steak de 125 g", "deux yaourts 125 g": the weight of each.
-      const weighed = measure !== null && (measure.unit === 'g' || measure.unit === 'ml') && value !== null;
-      if (weighed && hasName() && count !== null && unit !== 'g' && unit !== 'ml' && (ends(next) || ['de', 'd', 'of'].includes(name.at(-1) as string))) {
-        [count, unit] = [count * (value as number), measure.unit];
-        i = next;
-        continue;
-      }
-      // "poulet 200 g": the amount said after the food it belongs to.
-      const after = hasName() && count === null && ends(next);
-      if (!after && (hasName() || count !== null)) flush();
-      [count, unit] = [value, measure?.unit ?? null];
-      if (after) flush();
+      const unit = measure?.unit ?? null;
+      const ofEach = hasName() && OF.has(name.at(-1) as string) && value !== null && (unit === 'g' || unit === 'ml');
+      endFood();
+      parts.push({ food: null, count: value, unit, paused, joined: joined || name.some((n) => AND.has(n)), lead: ofEach ? 'of' : null });
+      [name, paused, joined] = [[], false, false];
       i = next;
-      continue;
-    }
-    if (SOME.has(word) && !hasName()) {
-      i++;
       continue;
     }
     // A unit with no number before it: "verre de lait" after "et".
     name.push(word);
     i++;
   }
-  if (count !== null && !hasName()) pause(undefined);
-  flush();
-  return items;
+  endFood();
+  return giveAmounts(parts);
 }
 
 /** Grams of one unit when the food doesn't say otherwise. */

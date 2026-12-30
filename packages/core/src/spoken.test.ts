@@ -224,14 +224,46 @@ describe('a real meal, as the speech reader writes it', () => {
   });
 
   it('gives an amount between two pauses to the right food', () => {
-    expect(parts('Poulet. 200 grammes. Riz.')).toEqual([['poulet', 200, 'g'], ['riz', null, null]]);
+    // Nothing in it says which: the usual order wins.
+    expect(parts('Poulet. 200 grammes. Riz.')).toEqual([['poulet', null, null], ['riz', 200, 'g']]);
     expect(parts('Poulet, 200 g')).toEqual([['poulet', 200, 'g']]);
     expect(parts('Du poulet. 800 grammes. De crevettes.')).toEqual([['poulet', null, null], ['crevettes', 800, 'g']]);
     expect(parts('150 g de riz. 200 grammes. Thon.')).toEqual([['riz', 150, 'g'], ['thon', 200, 'g']]);
     expect(parts('Poulet, 100 g, 200 g de riz')).toEqual([['poulet', 100, 'g'], ['riz', 200, 'g']]);
   });
 
+  it('lets the whole sentence say which food each amount is for', () => {
+    expect(parts('Thon. 800 grammes. Crevettes. 200 grammes. Sardines.')).toEqual([['thon', null, null], ['crevettes', 800, 'g'], ['sardines', 200, 'g']]);
+    expect(parts('800 grammes. Crevettes. 200 grammes. Sardines.')).toEqual([['crevettes', 800, 'g'], ['sardines', 200, 'g']]);
+    expect(parts('Poulet. 200 grammes. Riz. 150 grammes.')).toEqual([['poulet', 200, 'g'], ['riz', 150, 'g']]);
+    expect(parts('Poulet, 200 g, riz, 150 g, une banane')).toEqual([['poulet', 200, 'g'], ['riz', 150, 'g'], ['banane', 1, null]]);
+    expect(parts('rice. 200 grams. of chicken')).toEqual([['rice', null, null], ['chicken', 200, 'g']]);
+    expect(parts('poulet 200 g riz 150 g')).toEqual([['poulet', 200, 'g'], ['riz', 150, 'g']]);
+    expect(parts('200 g poulet 150 g riz')).toEqual([['poulet', 200, 'g'], ['riz', 150, 'g']]);
+    expect(parts('oeufs 2 bananes 3')).toEqual([['oeufs', 2, null], ['bananes', 3, null]]);
+    expect(parts('poulet et 200 g de riz')).toEqual([['poulet', null, null], ['riz', 200, 'g']]);
+    expect(parts('poulet 200 g et riz')).toEqual([['poulet', 200, 'g'], ['riz', null, null]]);
+    expect(parts('yaourt 125 g avec miel')).toEqual([['yaourt', 125, 'g'], ['miel', null, null]]);
+  });
+
+  it('gives the weight after a food said in a row to the last one', () => {
+    for (const text of ['poulet riz 300 g', 'poulet riz, 300 g']) expect(parts(text), text).toEqual([['poulet', null, null], ['riz', 300, 'g']]);
+    expect(parts('200 g de poulet riz 300 g')).toEqual([['poulet', 200, 'g'], ['riz', 300, 'g']]);
+  });
+
+  it('takes the weight of a piece after a pause', () => {
+    expect(parts('Un steak, 150 grammes')).toEqual([['steak', 150, 'g']]);
+    expect(parts('un steak, 150 g, du riz')).toEqual([['steak', 150, 'g'], ['riz', null, null]]);
+    expect(parts('un steak, 150 g de riz')).toEqual([['steak', 1, null], ['riz', 150, 'g']]);
+  });
+
   it('never cuts one dish into its words', () => {
+    expect(parts('200 g de pommes frites')).toEqual([['pommes frites', 200, 'g']]);
+    for (const dish of ['sweet potato fries', 'potato chips', 'chicken burger', 'turkey ham', 'cheese crepe', 'cream cheese', 'jambon beurre', 'tuna steak', 'chicken pasta', 'patates douces frites', 'courgette frite'])
+      expect(parts(dish), dish).toEqual([[dish, null, null]]);
+    expect(parts('poulet frites')).toEqual([['poulet', null, null], ['frites', null, null]]);
+    expect(parts('poulet chips')).toHaveLength(2);
+    expect(parts('tuna cod squid')).toHaveLength(3);
     for (const dish of ['pizza jambon', 'yaourt fraise', 'salade tomate mozzarella', 'thon à la tomate', 'riz au lait', 'pain chocolat', 'pommes noisettes', 'chicken salad', 'almond milk', 'strawberry yogurt', 'sandwich jambon beurre', 'petits pois', 'patate douce'])
       expect(parts(dish), dish).toEqual([[dish, null, null]]);
     expect(parts('200 g de poulet riz')).toEqual([['poulet', 200, 'g'], ['riz', null, null]]);
@@ -244,5 +276,10 @@ describe('a real meal, as the speech reader writes it', () => {
     expect(commonFood('pâte')).toBeNull();
     expect(foodWords('Pâtes complètes')[0]).toBe('pates');
     expect(foodWords('pâtés de campagne')[0]).toBe('pate');
+    for (const name of ['pâtes à tartiner', 'pâtes de fruits', 'pâtes à pizza']) expect(foodWords(name)[0], name).toBe('pate');
+    // Said with or without "à la", it is the same dish.
+    expect(foodWords('Pâtes à la carbonara')).toEqual(foodWords('pâtes carbonara'));
+    expect(parts('pates a la carbonara')).toEqual([['pates a la carbonara', null, null]]);
+    expect(foodWords('pates a la carbonara')).toEqual(foodWords('pâtes carbonara'));
   });
 });

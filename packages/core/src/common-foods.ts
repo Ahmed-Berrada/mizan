@@ -100,7 +100,7 @@ export const COMMON_FOODS: CommonFood[] = [
   food('whey/protéine/proteine en poudre', 'whey/protein powder/whey protein', 0, 173180, { portion: 30, units: { piece: 30, tbsp: 10 } }),
   food('croissant', 'croissant', 7620, 174987, { piece: 60 }),
   food('biscotte', 'rusk', 7300, 0, { piece: 10 }),
-  food('frites', 'fries/french fries/chips', 4030, 0, { portion: 150 }),
+  food('frites/pommes frites', 'fries/french fries/chips', 4030, 0, { portion: 150 }),
   food('compote/compote de pomme', 'applesauce/apple sauce', 13038, 171695, { piece: 100, units: { pot: 100 } }),
   food('crevettes', 'shrimps/prawns', 10007, 0, { piece: 10, portion: 100, units: { handful: 60 } }),
   food('omelette', 'omelette/omelet', 22500, 0, { piece: 130 }),

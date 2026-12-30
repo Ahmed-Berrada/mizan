@@ -273,18 +273,18 @@ const EDGE = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'of', 'the
 
 /** Foods that take another one as their flavour or filling: "pizza jambon", "yaourt fraise". */
 const HOSTS = new Set(
-  ['pizza', 'omelette', 'croissant', 'crêpe', 'pancake', 'hamburger', 'cheeseburger', 'kebab', 'salade', 'purée', 'compote', 'yaourt', 'yaourt grec', 'skyr', 'fromage blanc', 'lait', 'crème', 'beurre', 'huile', 'chocolat', 'confiture', 'miel', 'pain', 'biscotte', 'muesli', 'céréales', 'thé', 'café', 'whey', 'ratatouille', 'quenelle']
+  ['pizza', 'omelette', 'croissant', 'crêpe', 'pancake', 'hamburger', 'cheeseburger', 'kebab', 'salade', 'purée', 'compote', 'yaourt', 'yaourt grec', 'skyr', 'fromage blanc', 'lait', 'crème', 'beurre', 'huile', 'chocolat', 'confiture', 'miel', 'pain', 'biscotte', 'muesli', 'céréales', 'thé', 'café', 'whey', 'ratatouille', 'quenelle', 'bouillon', 'bouillon de légumes', 'bouillon de boeuf', 'soupe de nouilles', 'ramen', 'nouilles sautées']
     .map((name) => commonFood(name))
     .filter((f) => f !== null),
 );
 /** In English the flavour comes first: "chicken salad", "almond milk". */
-const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|crepes?|burgers?|hamburger|cheeseburger|kebab|salad|milk|yogh?urt|cream|butter|oil|chocolate|jam|bread|cereals?|tea|coffee|fries)$/;
+const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|crepes?|burgers?|hamburger|cheeseburger|kebab|salad|milk|yogh?urt|cream|butter|oil|chocolate|jam|bread|cereals?|tea|coffee|fries|noodle soup|ramen|pho|broth|(?:chinese|stir fried) noodles|lo mein)$/;
 /** The same, for words French also uses for a food of its own: "tuna steak" is one, "poulet chips" two. */
 const SHARED_HOSTS = /^(?:steaks?|chips|pasta|spaghetti)$/;
 const ENGLISH = new Set(COMMON_FOODS.flatMap((f) => f.en.map((a) => foodWords(a).join(' '))));
 for (const f of COMMON_FOODS) for (const a of f.fr) ENGLISH.delete(foodWords(a).join(' '));
 /** One food, though each word is another: fried potatoes, small ones, cream cheese, the ham and butter sandwich. One "frite" is always "fried", and "rose" after a food is its colour, not wine. */
-const ONE_FOOD = /^(?:pommes?|patates?(?: douces?)?) (?:noisettes?|frites?)$|(?:^| )frite$| roses?$|^cream cheese$|^jambon beurre$/;
+const ONE_FOOD = /^(?:pommes?|patates?(?: douces?)?) (?:noisettes?|frites?)$|(?:^| )frite$| roses?$|^cream cheese$|^mac(?:aroni)? cheese$|^jambon beurre$/;
 
 /** In words, longer than any everyday food. */
 const LONGEST_NAME = 8;

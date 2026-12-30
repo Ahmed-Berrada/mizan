@@ -213,8 +213,9 @@ const FISH = /^990100026/;
 /** Listed after the same food as it is eaten. */
 const NOT_AS_EATEN = new Set(['cru', 'crue', 'raw', 'seche', 'sechee', 'dried', 'poudre', 'powder', 'fume', 'fumee', 'smoked', 'surgele', 'surgelee', 'frozen']);
 
-/** From this many kcal, a raw or dried food is the packet, not the plate: lentils, bulgur, rice. */
+/** A raw or dried food with this much energy and starch is the packet, not the plate: lentils, bulgur, rice, but no dry sausage nor cheese. */
 const DRY_KCAL = 250;
+const DRY_CARBS = 40;
 /** "Polenta, à cuire". */
 const TO_COOK = new Set([...NOT_AS_EATEN, 'sec', 'cuire', 'uncooked', 'dry', 'unprepared']);
 
@@ -241,6 +242,9 @@ const STANDING = '(p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_g
 const ABROAD = "(@abroad <> '' AND ' ' || coalesce(p.countries, '') || ' ' NOT LIKE @abroad)";
 const IN_FRANCE = '% france %';
 const STANDINGS_READ = 20_000;
+
+/** The food a reference is about: "Riz rouge" of "Riz rouge, cuit". */
+const headOf = (p: Product) => (p.name.split(/[,(]/)[0] as string).trim().toLowerCase();
 
 /** One opened food pack file. */
 class FoodPack {
@@ -375,20 +379,19 @@ class FoodPack {
         const w = foodWords(product.name);
         // "Crème, 30 % MG" is cream, "Crème de cassis" isn't.
         const other = foodWords(product.name.split(/[,(]/)[0] as string).some((x) => !wanted.includes(genderless(x)) && !/^(\d+|mg)$/.test(x));
-        // Raw milk makes a cheese, not something to cook.
-        const dry = (product.per100g.kcal ?? 0) >= DRY_KCAL && foodWords(product.name.replace(/lait cru|raw milk/i, '')).some((x) => TO_COOK.has(x)) && !wanted.some((x) => TO_COOK.has(x));
+        const dry = (product.per100g.kcal ?? 0) >= DRY_KCAL && (product.per100g.carbs ?? 0) >= DRY_CARBS && w.some((x) => TO_COOK.has(x)) && !wanted.some((x) => TO_COOK.has(x));
         const unmeant = w.map(genderless).some((x) => NOT_MEANT.has(x) && !wanted.includes(x));
         return { product, dry, unmeant, words: w.map(genderless), place: placeIn(product.name, wanted), length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) + (unmeant ? 50 : 0) };
       })
       .filter(({ product, place, words: w }) => product.code !== code && place !== null && wanted.every((x) => w.includes(x)))
       .sort((a, b) => Number(a.words[0] !== wanted[0]) - Number(b.words[0] !== wanted[0]) || a.length - b.length);
-    // The plate before the packet, when the table has both: cooked, the same food holds less.
-    const cooked = Math.min(...found.filter((f) => !f.dry && !f.unmeant).map((f) => f.product.per100g.kcal ?? Infinity));
-    const packet = (f: (typeof found)[number]) => Number(f.dry && cooked < (f.product.per100g.kcal ?? 0));
-    found.sort((a, b) => packet(a) - packet(b));
+    // The plate before the packet, when the table has both under one name: cooked, the same food holds less.
+    const named = (f: (typeof found)[number]) => found.filter((g) => headOf(g.product) === headOf(f.product));
+    const packet = (f: (typeof found)[number]) => f.dry && named(f).some((g) => !g.dry && !g.unmeant && (g.product.per100g.kcal ?? Infinity) < (f.product.per100g.kcal ?? 0));
+    const plated = [...new Set(found.map(named).map((same) => same[0]))].flatMap((lead) => (lead ? named(lead).sort((x, y) => Number(packet(x)) - Number(packet(y))) : []));
     // "Mouton, gigot cru" is a gigot, as long as nothing is called so first.
-    const best = Math.min(...found.map((f) => f.place ?? 0));
-    return [...(first ? [first] : []), ...found.filter((f) => f.place === best).map((f) => f.product)].slice(0, MAX_GENERIC);
+    const best = Math.min(...plated.map((f) => f.place ?? 0));
+    return [...(first ? [first] : []), ...plated.filter((f) => f.place === best).map((f) => f.product)].slice(0, MAX_GENERIC);
   }
 
   /**

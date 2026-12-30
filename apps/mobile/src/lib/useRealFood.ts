@@ -1,4 +1,4 @@
-import { emptyDish, foodKey, isZeroDish, type LoggedFood, type MizanEvent } from '@mizan/core';
+import { foodKey, isZeroDish, type LoggedFood, type MizanEvent } from '@mizan/core';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import type { Api } from './api';
@@ -6,7 +6,7 @@ import { useApi } from './connection';
 import { isSuspect, isUnsure } from './food';
 import { num, t } from './i18n';
 import { eventsOfType } from './localdb';
-import { realFood, type RealFood } from './match';
+import { realDish, realFood, type RealFood } from './match';
 
 const realFoodQuery = (api: Api, food: LoggedFood) =>
   queryOptions({ queryKey: ['real-food', foodKey(food)], staleTime: 60 * 60_000, retry: false, queryFn: () => realFood(api, food) });
@@ -19,7 +19,8 @@ export function useRealFood(food: LoggedFood): RealFood | null {
   const api = useApi();
   const { data } = useQuery({ ...realFoodQuery(api, food), enabled: isSuspect(food) });
   const { data: recipes } = useQuery({ ...recipesQuery, enabled: isZeroDish(food) });
-  if (isZeroDish(food)) return recipes ? { state: emptyDish(food, recipes) ? 'unknown' : 'zero' } : null;
+  const { data: dish } = useQuery({ queryKey: ['events', 'recipe', 'real-dish', foodKey(food)], networkMode: 'always', retry: false, enabled: isZeroDish(food) && recipes !== undefined, queryFn: () => realDish(api, food, recipes ?? []) });
+  if (isZeroDish(food)) return dish ?? null;
   return isSuspect(food) ? (data ?? null) : null;
 }
 

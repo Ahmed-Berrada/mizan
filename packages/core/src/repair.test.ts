@@ -124,6 +124,10 @@ describe('emptyDish', () => {
     expect(emptyDish(recipeAsFood(unknown), [...events, event('recipe', { ...unknown, ingredients: [{ food: food('Riz', 150), grams: 100 }] }), event('recipe_delete', { recipeId: unknown.recipeId })])).toBe(true);
   });
 
+  it('believes the 0 of a brand of water or a herbal tea, and next to nothing is known', () => {
+    for (const i of [food('Volvic', 0, '30000021'), food('Verveine', 0), food('Bouillon de légumes', 4.78, '30000038')]) expect(isEmptyRecipe(recipe({ ingredients: [{ food: i, grams: 200 }] })), i.name).toBe(false);
+  });
+
   it('leaves alone a dish with one known ingredient, or whose recipe nobody has', () => {
     const wok = recipe();
     expect(isEmptyRecipe(wok)).toBe(false);

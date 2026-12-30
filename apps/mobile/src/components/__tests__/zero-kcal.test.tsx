@@ -271,6 +271,15 @@ describe('a dish whose ingredients are all unknown', () => {
     await screen.unmount();
   });
 
+  it('asks the server about a water whose name says nothing', async () => {
+    made('Verre du matin', food('Source des Bois', WATER, 0));
+    const screen = await mount(<AddFood />);
+    expect(screen.text()).toContain('100 g · 0 kcal · 1 serving');
+    await screen.press('Add Verre du matin');
+    expect(journal()).toEqual(['Verre du matin 100 g 0']);
+    await screen.unmount();
+  });
+
   it('still shows and logs a tea at 0', async () => {
     made('Boisson du soir', food('Thé vert', null, 0));
     const screen = await mount(<AddFood />);

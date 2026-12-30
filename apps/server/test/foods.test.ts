@@ -260,6 +260,8 @@ describe('search', () => {
       ['990100009641', 'Blé de Khorasan complet soufflé', 'CIQUAL', 378, 15, 70, 3],
       ['990100012500', 'Crottin de chèvre, au lait cru', 'CIQUAL', 384, 20, 1, 33],
       ['990100012501', 'Crottin de Chavignol (fromage de chèvre)', 'CIQUAL', 318, 19, 1, 26],
+      ['990100030300', 'Saucisson sec', 'CIQUAL', 418, 26, 3, 34],
+      ['990100030700', "Saucisson à l'ail", 'CIQUAL', 276, 16, 3, 22],
       ['990100013160', 'Canneberge ou cranberry, séchée, sucrée', 'CIQUAL', 333, 0.2, 80, 1],
       ['990100002075', 'Jus de canneberge ou cranberry', 'CIQUAL', 49.8, 0.2, 12, 0.1],
       ['990100025947', 'Bouillon de volaille, déshydraté reconstitué', 'CIQUAL', 7.19, 0.5, 0.6, 0.3],
@@ -272,7 +274,7 @@ describe('search', () => {
       ['2000000001113', 'Nouilles chinoises', 'Dry', 361, 12, 72, 2, null, 50],
     ]);
     const kcal = (q: string) => foods.search(q, 20, 'fr')[0]?.per100g.kcal;
-    expect(['lentilles corail', 'lentilles corail sèches', 'blé de khorasan', 'crottin de chèvre', 'cranberry', 'jus de cranberry'].map(kcal)).toEqual([123, 328, 342, 384, 333, 49.8]);
+    expect(['lentilles corail', 'lentilles corail sèches', 'blé de khorasan', 'crottin de chèvre', 'cranberry', 'jus de cranberry', 'saucisson'].map(kcal)).toEqual([123, 328, 342, 384, 333, 49.8, 418]);
     expect(['bouillon de poule', 'porto', 'soupe de nouilles', 'nouilles chinoises'].map(kcal)).toEqual([7.19, 148, 33.5, 140]);
   });
 

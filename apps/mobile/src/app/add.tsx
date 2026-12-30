@@ -19,7 +19,7 @@ import { describeError } from '@/lib/errors';
 import { foodOfHit, isQuick, isReference, isSuspect, MEAL_NAME, portionsOf } from '@/lib/food';
 import { num, t } from '@/lib/i18n';
 import { LIMITS } from '@/lib/limits';
-import { realFood } from '@/lib/match';
+import { realDish, realFood } from '@/lib/match';
 import { foodName } from '@/lib/names';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
@@ -146,7 +146,7 @@ function AddFood() {
       Keyboard.dismiss();
       const there = again ? undefined : inMeal(chosen, grams);
       if (there) return setPicked({ id: there.entryId, servingG });
-      if (emptyDish(chosen, events)) return notify(t('No ingredient of {name} has its calories: edit the recipe first.', { name: chosen.name }), 'info');
+      if (emptyDish(chosen, events) && (await realDish(api, chosen, events).catch(() => null))?.state !== 'zero') return notify(t('No ingredient of {name} has its calories: edit the recipe first.', { name: chosen.name }), 'info');
       // `again`: calories I have just typed, never replaced.
       const real = !again && isSuspect(chosen) ? await realFood(api, chosen).catch(() => null) : null;
       if (real?.state === 'unknown') {

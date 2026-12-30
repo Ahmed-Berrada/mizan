@@ -42,8 +42,14 @@ export const FR: Record<string, string> = {
   '{n} food': '{n} aliment',
   '{n} foods': '{n} aliments',
   // Foods that were logged with an empty label
-  '{n} food in your journal was counted as 0 kcal because its label was empty.': '{n} aliment de ton journal était compté à 0 kcal, car son étiquette était vide.',
-  '{n} foods in your journal were counted as 0 kcal because their label was empty.': '{n} aliments de ton journal étaient comptés à 0 kcal, car leur étiquette était vide.',
+  '{n} food was counted as 0 kcal because its label was empty.': '{n} aliment était compté à 0 kcal, car son étiquette était vide.',
+  '{n} foods were counted as 0 kcal because their label was empty.': '{n} aliments étaient comptés à 0 kcal, car leur étiquette était vide.',
+  'like {name}': 'comme {name}',
+  'Leave {name} as it is': 'Laisser {name} tel quel',
+  'calories unknown': 'calories inconnues',
+  '0 kcal, not checked': '0 kcal, non vérifié',
+  'label to check': 'étiquette à vérifier',
+  'Nobody knows the calories of {name}: choose one like it.': 'Personne ne connaît les calories de {name} : choisis-en un semblable.',
   'Put the real values': 'Mettre les vraies valeurs',
   'Values corrected': 'Valeurs corrigées',
   // Scan inside a meal

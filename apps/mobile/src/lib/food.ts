@@ -1,4 +1,4 @@
-import { commonByCode, commonFood, type LoggedFood, type Meal, type Product } from '@mizan/core';
+import { commonByCode, commonFood, energyGap, fillFromMacros, zeroToCheck, type LoggedFood, type Meal, type Product } from '@mizan/core';
 
 import type { ProductResponse, SearchHit } from './api';
 import { msg, num, t } from './i18n';
@@ -9,7 +9,10 @@ export const toLoggedFood = ({ product, health }: ProductResponse): LoggedFood |
 /** The same from a search result. */
 export const foodOfHit = ({ product, kcal, health }: SearchHit): LoggedFood | null => logged(product, kcal, health.score);
 
-function logged(product: Product, kcal: number | null, score: number | null): LoggedFood | null {
+function logged(product: Product, given: number | null, score: number | null): LoggedFood | null {
+  // The server fills empty labels in, but an answer kept on the phone may date from before.
+  const gap = energyGap(product);
+  const kcal = gap === 'none' ? given : gap === 'macros' ? fillFromMacros(product).per100g.kcal : null;
   if (kcal === null || kcal > 1000) return null;
   const n = product.per100g;
   return {
@@ -36,8 +39,8 @@ export function defaultGrams(servingG: number | null): number {
 /** Typed by its calories alone: its weight is made up. */
 export const isQuick = (food: LoggedFood): boolean => food.code === null && food.brand === null;
 
-/** Kept at 0 kcal, perhaps from an empty label: ask the server before using it again. */
-export const isSuspect = (food: LoggedFood): boolean => food.code !== null && food.per100g.kcal < 5;
+/** Kept at 0 kcal, perhaps from an empty label: to look into before showing it or using it again. */
+export const isSuspect = zeroToCheck;
 
 export interface Portion {
   label: string;

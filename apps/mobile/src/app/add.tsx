@@ -1,4 +1,4 @@
-import { buildDays, currentFavourites, currentRecipes, foodKey, foodWords, learnedPortions, localDate, mealForTime, recipeAsFood, servingGrams, usualFoods, type Entry, type LoggedFood, type Meal } from '@mizan/core';
+import { buildDays, currentFavourites, currentRecipes, foodKey, learnedPortions, localDate, mealForTime, recipeAsFood, saysAll, servingGrams, usualFoods, type Entry, type LoggedFood, type Meal, type Product } from '@mizan/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -19,7 +19,7 @@ import { describeError } from '@/lib/errors';
 import { foodOfHit, isQuick, isReference, isSuspect, MEAL_NAME, portionsOf } from '@/lib/food';
 import { num, t } from '@/lib/i18n';
 import { LIMITS } from '@/lib/limits';
-import { fetchFood } from '@/lib/match';
+import { realFood } from '@/lib/match';
 import { foodName } from '@/lib/names';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
@@ -27,6 +27,7 @@ import { asLastLogged, recentFoods, withoutShown } from '@/lib/recent';
 import { radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 import { useEvents, useRecord } from '@/lib/useEvents';
+import { kcalText, useRealFood } from '@/lib/useRealFood';
 
 import { MealPicker } from './log/[code]';
 
@@ -55,7 +56,7 @@ function FoodRow({ food, grams, detail, starred, estimated, entry, onPress }: Fo
   const p = usePalette();
   const shown = entry?.grams ?? grams;
   const name = foodName(food.name);
-  const kcal = `${estimated ? '≈ ' : ''}${num(Math.round((food.per100g.kcal * shown) / 100))} kcal`;
+  const kcal = kcalText(food, shown, useRealFood(food), estimated);
   return (
     <Tap accessibilityLabel={entry ? t('{name}, added, {g} g', { name, g: num(shown) }) : t('Add {name}', { name })} onPress={onPress} style={{ borderBottomWidth: 1, borderBottomColor: p.border }}>
       <Row style={{ minHeight: 60 }}>
@@ -69,6 +70,17 @@ function FoodRow({ food, grams, detail, starred, estimated, entry, onPress }: Fo
           <Body style={{ color: entry ? p.bg : p.accent, fontWeight: '700', fontSize: 18, lineHeight: 22 }}>{entry ? '✓' : '+'}</Body>
         </View>
       </Row>
+    </Tap>
+  );
+}
+
+/** A product whose calories nobody knows: it can't be logged, but its page takes the label's. */
+function UnknownRow({ product }: { product: Pick<Product, 'code' | 'name' | 'brand'> }) {
+  const p = usePalette();
+  return (
+    <Tap accessibilityLabel={t('Details of {name}', { name: product.name })} onPress={() => router.push({ pathname: '/product/[code]', params: { code: product.code } })} style={{ minHeight: 60, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: p.border }}>
+      <Body numberOfLines={1}>{product.name}</Body>
+      <Body muted numberOfLines={1} style={{ fontSize: 14 }}>{[t('calories unknown'), product.brand].filter(Boolean).join(' · ')}</Body>
     </Tap>
   );
 }
@@ -113,12 +125,7 @@ function AddFood() {
     const rest = withoutShown(logged, [...favourites, ...usual]);
     return [...favourites, ...[...usual, ...rest].map((f) => ({ ...f, starred: false }))].filter((f) => f.food.brand !== 'Recipe');
   }, [events, meal]);
-  const wanted = foodWords(q);
-  const says = (f: LoggedFood) => {
-    const words = foodWords(`${foodName(f.name)} ${f.brand ?? ''}`);
-    return wanted.length > 0 && wanted.every((w) => words.some((x) => x.startsWith(w)));
-  };
-  const mineFound = searching ? mine.filter((f) => says(f.food) && !(search.data && isSuspect(f.food))).slice(0, 5) : [];
+  const mineFound = searching ? mine.filter(({ food }) => saysAll(q, `${foodName(food.name)} ${food.brand ?? ''}`)).slice(0, 5) : [];
   const known = new Set(mineFound.flatMap((f) => f.food.code ?? []));
 
   // The meal as it is in the journal, in the order things went in.
@@ -139,7 +146,14 @@ function AddFood() {
       Keyboard.dismiss();
       const there = again ? undefined : inMeal(chosen, grams);
       if (there) return setPicked({ id: there.entryId, servingG });
-      const food = (chosen.code && isSuspect(chosen) ? (await fetchFood(api, chosen.code).catch(() => null))?.food : null) ?? chosen;
+      const real = isSuspect(chosen) ? await realFood(api, chosen).catch(() => null) : null;
+      if (real?.state === 'unknown') {
+        // Foods like it are one search away; its own page takes the label's values.
+        if (searching && chosen.code) router.push({ pathname: '/product/[code]', params: { code: chosen.code } });
+        else setQ(chosen.name);
+        return notify(t('Nobody knows the calories of {name}: choose one like it.', { name: chosen.name }), 'info');
+      }
+      const food = real?.state === 'known' ? real.food : chosen;
       const entryId = randomUUID();
       await save({ type: 'food_entry', payload: { entryId, date, meal, grams, food } });
       setPicked({ id: entryId, servingG });
@@ -246,7 +260,8 @@ function AddFood() {
           ))}
           {search.data?.products.map((hit) => {
             const food = foodOfHit(hit);
-            if (!food || known.has(hit.product.code)) return null;
+            if (known.has(hit.product.code)) return null;
+            if (!food) return <UnknownRow key={hit.product.code} product={hit.product} />;
             const { servingG, filled } = hit.product;
             const grams = learned.get(foodKey(food)) ?? portionsOf(food, servingG).start;
             return (
@@ -255,7 +270,7 @@ function AddFood() {
                 food={food}
                 grams={grams}
                 estimated={Boolean(filled)}
-                detail={isReference(food) ? t('basic food') : food.brand}
+                detail={isReference(food) ? t('basic food') : [food.brand, hit.doubtful ? t('label to check') : null].filter(Boolean).join(' · ')}
                 entry={inMeal(food, grams)}
                 onPress={() => add(food, grams, servingG)}
               />

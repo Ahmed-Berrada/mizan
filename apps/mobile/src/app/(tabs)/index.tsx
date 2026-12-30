@@ -20,8 +20,8 @@ import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
 import { locale, msg, t } from '@/lib/i18n';
 
-/** The profile and weigh-ins give the expected intake before any target is set. */
-const DAY_TYPES = [...LOG_TYPES, ...TRAINING_TYPES, 'profile', 'weight', 'health_day'] as const;
+/** The profile and weigh-ins give the expected intake before any target is set; favourites and recipes may hold empty labels too. */
+const DAY_TYPES = [...LOG_TYPES, ...TRAINING_TYPES, 'profile', 'weight', 'health_day', 'favourite', 'recipe', 'recipe_delete'] as const;
 
 const ADD_MEAL = { breakfast: msg('Add breakfast'), lunch: msg('Add lunch'), dinner: msg('Add dinner'), snack: msg('Add a snack') };
 

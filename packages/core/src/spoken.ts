@@ -312,6 +312,9 @@ interface Part {
 
 const isWeight = (p: Part) => p.count !== null && (p.unit === 'g' || p.unit === 'ml');
 
+/** A full stop parts more than a comma: "du poulet, 200 g. Du riz". */
+const pauseCost = (p: Part) => (p.paused ? { short: 5, long: 10 }[p.paused] : 0);
+
 /** The cost of an amount given to no food. */
 const LOST = 1000;
 
@@ -320,14 +323,14 @@ function backCost(food: Part, amount: Part, next: Part | undefined): number {
   if (amount.lead === 'of') return 0;
   // "200 g de riz" is never undone, not even to keep another amount.
   const taken = next?.food != null && next.lead === 'of' && !next.joined ? 2 * LOST : 0;
-  return 3 + taken + (amount.paused ? 5 : 0) + (amount.joined ? 50 : 0) + (food.count === null ? 0 : 3);
+  return 3 + taken + pauseCost(amount) + (amount.joined ? 50 : 0) + (food.count === null ? 0 : 3);
 }
 
 /** The cost of giving an amount to the food just after it, the usual order. */
 function onCost(amount: Part, food: Part): number {
   // "un steak, 150 g, du riz" ends with a new food; after a full stop, "des" says nothing.
-  const some = food.lead === 'some' ? { short: 10, long: 1, none: 5 }[food.paused || 'none'] : 0;
-  return 1 + some + (food.paused ? 5 : 0) + (food.joined ? 50 : 0) + (amount.lead === 'of' ? 30 : 0);
+  const some = food.lead === 'some' ? { short: amount.paused === 'long' ? 1 : 10, long: 1, none: 5 }[food.paused || 'none'] : 0;
+  return 1 + some + pauseCost(food) + (food.joined ? 50 : 0) + (amount.lead === 'of' ? 30 : 0);
 }
 
 /**
@@ -357,7 +360,7 @@ function giveAmounts(parts: Part[]): SpokenItem[] {
         const cost = way.cost + backCost({ ...before, count: held?.count ?? null }, amount, after);
         // "un steak de 125 g", "deux yaourts 125 g": the weight of each.
         if (!held || held.count === null) keep(1, { cost, foods: new Map(way.foods).set(i - 1, { count, unit }) });
-        else if (isWeight(amount) && held.unit !== 'g' && held.unit !== 'ml' && !(held.unit === null && held.count >= SURELY_GRAMS)) keep(1, { cost, foods: new Map(way.foods).set(i - 1, { count: held.count * (count as number), unit }) });
+        else if (isWeight(amount) && held.unit !== 'g' && held.unit !== 'ml' && (amount.lead === 'of' || held.unit !== null || held.count < SURELY_GRAMS)) keep(1, { cost, foods: new Map(way.foods).set(i - 1, { count: held.count * (count as number), unit }) });
       }
       if (after && after.food !== null) keep(2, { cost: way.cost + onCost(amount, after), foods: new Map(way.foods).set(i + 1, { count, unit }) });
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { COMMON_FOODS } from './common-foods';
-import { asHeard, bestMatch, commonFood, foodWords, parseMeal, spokenGrams, type SpokenItem } from './spoken';
+import { asHeard, bestMatch, commonFood, foodWords, genderless, parseMeal, spokenGrams, type SpokenItem } from './spoken';
 
 /** "count unit name" for each item, "?" for no amount. */
 const read = (text: string) => parseMeal(text).map((i) => [i.count ?? '?', i.unit, i.name].filter((x) => x !== null).join(' '));
@@ -178,6 +178,14 @@ describe('matching', () => {
     expect(commonFood('Œufs')).toBe(commonFood('oeuf'));
     expect(commonFood('pates')).toBe(commonFood('pâtes'));
     expect(commonFood('licorne')).toBeNull();
+    // Whatever the gender: no other food has the same name without it.
+    for (const name of ['hautes cuisses de poulet', 'haute cuisse de poulet']) expect(commonFood(name)).toBe(commonFood('haut de cuisse de poulet'));
+    expect(commonFood('patate')).not.toBe(commonFood('pâtes'));
+    const names = COMMON_FOODS.flatMap((f) => [...f.fr, ...f.en].map((a) => [foodWords(a).map(genderless), f] as const)).filter(([w]) => w.length > 1);
+    expect(names.filter(([w, f]) => names.some(([x, g]) => g !== f && x.join() === w.join()))).toEqual([]);
+    // Crisps in French, fries in English.
+    expect(commonFood('chips', 'fr')).toBeNull();
+    expect(commonFood('chips', 'en')).toBe(commonFood('frites'));
   });
 
   it('prefers the name that starts the same way and says the least else', () => {

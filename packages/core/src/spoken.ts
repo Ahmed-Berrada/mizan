@@ -4,6 +4,7 @@
  * is for the caller to find and for me to confirm.
  */
 import { COMMON_FOODS, type CommonFood, type SpokenUnit } from './common-foods';
+import type { Language } from './i18n';
 
 export interface SpokenItem {
   /** The food as said, without the amount. */
@@ -49,15 +50,27 @@ export function foodWords(name: string): string[] {
     .map((w) => (w === PASTA_MARK ? 'pates' : w.length > 2 ? w.replace(/[sx]$/, '') : w));
 }
 
+/** Feminines that change more than their last "e". */
+const FEMININE = new Map([['blanche', 'blanc'], ['fraiche', 'frai'], ['seche', 'sec'], ['douce', 'dou'], ['grecque', 'grec']]);
+/** A word of `foodWords` without its gender: "haute" and "haut", "fumée" and "fumé" compare equal. */
+export const genderless = (word: string): string => FEMININE.get(word) ?? (word.length > 3 ? word.replace(/e+$/, '') : word);
+
 const ALIASES = new Map<string, CommonFood>(COMMON_FOODS.flatMap((f) => [...f.fr, ...f.en].map((a) => [foodWords(a).join(' '), f] as const)));
+const GENDERLESS = new Map([...ALIASES].map(([name, f]) => [name.split(' ').map(genderless).join(' '), f] as const));
 const SIZES = /^(gros|grosse|petit|petite|grand|grande|moyen|moyenne|big|small|large|medium)s?$/;
 
-/** The everyday food a name stands for, or null. */
-export function commonFood(name: string): CommonFood | null {
+/** Another food in the other language: French "chips" are crisps, English "raisins" are dried. */
+const FALSE_FRIENDS: Record<Language, Set<string>> = { fr: new Set(['chip']), en: new Set(['raisin']) };
+
+/** The everyday food a name stands for, or null. `language`: the one it was typed in, when known. */
+export function commonFood(name: string, language?: Language): CommonFood | null {
   const words = foodWords(name);
+  if (language && FALSE_FRIENDS[language].has(words.join(' '))) return null;
   const found = ALIASES.get(words.join(' '));
   if (found) return found;
-  return words.length > 1 && SIZES.test(words[0] as string) ? (ALIASES.get(words.slice(1).join(' ')) ?? null) : null;
+  if (words.length < 2) return null;
+  // "hautes cuisses de poulet" is "haut de cuisse de poulet".
+  return (SIZES.test(words[0] as string) ? ALIASES.get(words.slice(1).join(' ')) : undefined) ?? GENDERLESS.get(words.map(genderless).join(' ')) ?? null;
 }
 
 /**
@@ -65,11 +78,11 @@ export function commonFood(name: string): CommonFood | null {
  * same way, and it says the least else. null when none holds every word.
  */
 export function bestMatch<T>(name: string, foods: T[], nameOf: (food: T) => string, extra = Infinity): T | null {
-  const wanted = foodWords(name);
+  const wanted = foodWords(name).map(genderless);
   let best: T | null = null;
   let score = Infinity;
   for (const item of foods) {
-    const words = foodWords(nameOf(item));
+    const words = foodWords(nameOf(item)).map(genderless);
     if (!wanted.length || !wanted.every((w) => words.includes(w)) || words.length - wanted.length > extra) continue;
     const s = (words[0] === wanted[0] ? 0 : 100) + words.length;
     if (s < score) [best, score] = [item, s];
@@ -261,7 +274,7 @@ const EDGE = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'of', 'the
 /** Foods that take another one as their flavour or filling: "pizza jambon", "yaourt fraise". */
 const HOSTS = new Set(
   ['pizza', 'omelette', 'croissant', 'crêpe', 'pancake', 'hamburger', 'cheeseburger', 'kebab', 'salade', 'purée', 'compote', 'yaourt', 'yaourt grec', 'skyr', 'fromage blanc', 'lait', 'crème', 'beurre', 'huile', 'chocolat', 'confiture', 'miel', 'pain', 'biscotte', 'muesli', 'céréales', 'thé', 'café', 'whey', 'ratatouille', 'quenelle']
-    .map(commonFood)
+    .map((name) => commonFood(name))
     .filter((f) => f !== null),
 );
 /** In English the flavour comes first: "chicken salad", "almond milk". */

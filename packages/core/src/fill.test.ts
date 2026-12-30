@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asUnknown, energyGap, fillFromMacros, fillFromSimilar, nameWords, similarTo } from './fill';
+import { agreedKcal, asUnknown, energyDoubt, energyGap, fillFromMacros, fillFromSimilar, isDefaultBrand, isPackedReference, nameWords, similarTo, wordsBeyond } from './fill';
 import type { Per100g } from './product';
 import { checkProduct } from './quality';
 import { makeProduct } from './testing';
@@ -15,6 +15,7 @@ describe('energyGap', () => {
     expect(energyGap(thigh('1', { kcal: 1, protein: 1, carbs: 1, fat: 1 }))).toBe('unknown');
     expect(energyGap(thigh('1', { kcal: 0, protein: null, carbs: null, fat: null }))).toBe('unknown');
     expect(energyGap(thigh('1', { kcal: null, protein: null, carbs: null, fat: null }))).toBe('unknown');
+    expect(energyGap(thigh('1', { kcal: 2, protein: null, carbs: null, fat: null }))).toBe('unknown');
   });
 
   it('sees macros that contradict a zero', () => {
@@ -77,5 +78,65 @@ describe('filling', () => {
 
   it('names a food without its brand, numbers and size', () => {
     expect(nameWords({ name: 'Cuisses de poulet Le Gaulois 2x 500 g', brand: 'Le Gaulois' })).toEqual(['cuisse', 'poulet']);
+  });
+});
+
+describe('a brand product is refused', () => {
+  const sauce = (per100g: Partial<Per100g> = {}, over = {}) => makeProduct({ name: 'Sauce Sriracha', brand: 'Carrefour', category: 'sriracha-sauces', per100g: { kcal: 139, protein: 0.9, carbs: 32, sugars: 30, fat: 0.5, satFat: 0.1, fiber: 0, salt: 5, ...per100g }, ...over });
+
+  it('under 5 kcal, unless it is water, tea or a diet drink', () => {
+    expect(energyDoubt(sauce({ kcal: 0, protein: 0, carbs: 0, fat: 0 }))).toBe('none');
+    expect(energyDoubt(sauce({ kcal: 4, protein: 0, carbs: 1, fat: 0 }))).toBe('none');
+    expect(energyDoubt(sauce({ kcal: null }))).toBe('none');
+    for (const [name, category] of [['Eau de source', 'spring-waters'], ['Thé vert', 'green-teas'], ['Cola zéro', 'diet-cola-soft-drink']] as const) {
+      expect(energyDoubt(makeProduct({ name, category, per100g: blank }), 40), name).toBeNull();
+    }
+  });
+
+  it('when its macros give another energy', () => {
+    expect(energyDoubt(sauce({ kcal: 390 }))).toBe('macros');
+    expect(energyDoubt(sauce({ kcal: 60 }))).toBe('macros');
+  });
+
+  it('far from similar products, but not for a few kcal', () => {
+    expect(energyDoubt(sauce(), 110)).toBeNull();
+    expect(energyDoubt(sauce(), 300)).toBe('similar');
+    expect(energyDoubt(sauce({ kcal: 45, carbs: 10, sugars: 9 }), 20)).toBeNull();
+  });
+
+  it('never when I read the label myself', () => {
+    expect(energyDoubt(sauce({ kcal: 390 }, { corrected: ['kcal'] }), 100)).toBeNull();
+  });
+
+  it('only against products that agree with each other', () => {
+    expect(agreedKcal([sauce({ kcal: 100 }), sauce({ kcal: 110 }), sauce({ kcal: 125 })])).toBe(110);
+    expect(agreedKcal([sauce({ kcal: 40 }), sauce({ kcal: 210 }), sauce({ kcal: 520 })])).toBeNull();
+    expect(agreedKcal([sauce(), sauce()])).toBeNull();
+  });
+});
+
+describe('my usual brand', () => {
+  it('is known by its name, whatever the range', () => {
+    expect(['Carrefour', 'CARREFOUR BIO', 'Carrefour Classic’'].every((brand) => isDefaultBrand({ brand }))).toBe(true);
+    expect([null, 'Casino', 'Carrefoury'].some((brand) => isDefaultBrand({ brand }))).toBe(false);
+  });
+
+  it('stands for what is sold in packs, not for fresh and plain foods', () => {
+    const packed = (code: string, name: string) => isPackedReference({ code, name });
+    expect(packed('990100011008', 'Ketchup, préemballé')).toBe(true);
+    expect(packed('990100011013', 'Moutarde')).toBe(true);
+    expect(packed('990100025996', 'Saumon, cuit, sans précision (aliment moyen)')).toBe(false);
+    expect(packed('990100009104', 'Riz blanc, cuit, sans sel ajouté')).toBe(false);
+    expect(packed('990100011002', 'Mayonnaise, faite maison')).toBe(false);
+    expect(packed('990100011500', 'Ail, cru')).toBe(false);
+  });
+
+  it('is the same food when its name says little more', () => {
+    const beyond = (asked: string, name: string) => wordsBeyond([asked], { name, brand: 'Carrefour' });
+    expect(beyond('sriracha', 'Sauce Sriracha')).toBe(0);
+    expect(beyond('yaourt', 'Yaourt nature Carrefour')).toBe(0);
+    expect(beyond('moutarde', 'Moutarde de Dijon')).toBe(1);
+    expect(beyond('moutarde', 'Porc moutarde')).toBe(Infinity);
+    expect(beyond('sriracha', 'Houmous piquant à la sauce Sriracha')).toBe(Infinity);
   });
 });

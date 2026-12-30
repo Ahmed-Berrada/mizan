@@ -1,12 +1,13 @@
-import { addDays, measuresOn, periodStart, weighIns, type Measures, type MizanEvent } from '@mizan/core';
+import { addDays, measuresOn, periodStart, weighIns, widthFor, type Measures, type MizanEvent } from '@mizan/core';
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { Arrow } from './Arrow';
 import { Segmented } from './exercise/Segmented';
-import { Milon } from './Milon';
 import { Body, Card, Section } from './ui';
 import { shortDate } from './WeightChart';
+import { BODY, BODY_RATIO } from '@/lib/figures.data';
 import { space } from '@/lib/theme';
 import { msg, num, t } from '@/lib/i18n';
 
@@ -19,6 +20,15 @@ const MOVE = {
 type Side = keyof typeof MOVE;
 /** Under a week, there is nothing to see. */
 const ENOUGH_DAYS = 7;
+
+/** Milon from the front, as wide as my weight makes him. */
+function Standing({ measures, width }: { measures: Measures; width: number }) {
+  return (
+    <View style={{ width, height: (width * 2) / BODY_RATIO, overflow: 'hidden', transform: [{ scaleX: widthFor(measures) }] }}>
+      <Image source={BODY} style={{ width: width * 2, height: (width * 2) / BODY_RATIO }} contentFit="fill" />
+    </View>
+  );
+}
 
 /** My build on two dates, side by side. */
 export function MilonThenNow({ events, today }: { events: MizanEvent[]; today: string }) {
@@ -46,8 +56,9 @@ export function MilonThenNow({ events, today }: { events: MizanEvent[]; today: s
     const later = weighed.find((d) => d > day && (at === 'right' || d < right)) ?? (at === 'right' && day < today ? today : undefined);
     return (
       <View style={{ width: each, alignItems: 'center', gap: space.sm }}>
-        <Milon {...m} width={Math.min(each, 170)} />
+        <Standing measures={m} width={Math.min(each / 1.2, 140)} />
         <Body style={{ fontWeight: '600' }}>{t('{kg} kg', { kg: num(m.weightKg ?? 0) })}</Body>
+        {m.waistCm === null ? null : <Body muted style={{ fontSize: 15 }}>{t('waist {cm} cm', { cm: Math.round(m.waistCm) })}</Body>}
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Arrow label={t(MOVE[at].earlier)} text="‹" disabled={!earlier} onPress={() => step(at, earlier)} />
           <Body muted style={{ flex: 1, textAlign: 'center', fontSize: 15 }}>
@@ -71,11 +82,8 @@ export function MilonThenNow({ events, today }: { events: MizanEvent[]; today: s
           {side('right', right, now)}
         </View>
         <Body muted>
-          {now.waistCm === null
-            ? t('An estimate from your height and weight. Add your waist to tell muscle from fat better.')
-            : t('An estimate from your height, weight and waist. Not a measure of fat.')}
+          {t('Only his width follows your weight. It cannot tell muscle from fat: your waist does it better.')}
         </Body>
-        {now.waistCm !== null && then.waistCm === null ? <Body muted>{t('No waist was measured by {date}: that day is drawn from the weight alone.', { date: shortDate(left) })}</Body> : null}
       </Card>
     </Section>
   );

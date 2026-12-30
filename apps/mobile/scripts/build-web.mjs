@@ -39,7 +39,7 @@ async function fillFigures(scheme) {
     const have = (await cache.keys()).map((r) => new URL(r.url).pathname);
     // Old ones first, to make room. Then Milon and his exercises, the body map and him standing, then the rest, my theme before the other.
     for (const u of have) if (!FIGURES.includes(u)) await cache.delete(u);
-    const rank = (u) => (/milon3d|still|\\/map-/.test(u) ? 0 : 2) + (u.includes('-' + scheme) ? 0 : 1);
+    const rank = (u) => (/\\/body/.test(u) ? 0 : 1);
     let failed = 0;
     for (const u of FIGURES.filter((u) => !have.includes(u)).sort((a, b) => rank(a) - rank(b))) {
       // One file that fails must not hold back the others; five in a row means offline or full.

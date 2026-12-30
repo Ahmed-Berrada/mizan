@@ -14,7 +14,6 @@ import {
   waistSeries,
   WAIST_HEIGHT_LIMIT,
   weeklyReview,
-  weeklyVolume,
   weighIns,
   weightBand,
   type EventType,
@@ -29,6 +28,7 @@ import { Platform, View } from 'react-native';
 import { Digits } from '@/components/Digits';
 import { Fold } from '@/components/Fold';
 import { MilonThenNow } from '@/components/MilonThenNow';
+import { MuscleWeek } from '@/components/MuscleWeek';
 import { NumberField } from '@/components/NumberField';
 import { duration, SleepChart } from '@/components/SleepChart';
 import { StrengthRows } from '@/components/StrengthRows';
@@ -43,7 +43,7 @@ import { space } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
-import { locale, msg, num, t, tn } from '@/lib/i18n';
+import { locale, msg, num, t } from '@/lib/i18n';
 
 const TYPES: EventType[] = [...LOG_TYPES, ...TRAINING_TYPES, 'weight', 'profile', 'goal', 'health_day', 'waist', 'body_photo', 'body_photo_delete'];
 const WAIST_EVERY_DAYS = 7;
@@ -64,6 +64,7 @@ export default function Progress() {
     const workouts = buildWorkouts(events);
     return {
       ...plan,
+      workouts,
       band,
       now: band.find((b) => b.date === today) ?? null,
       judged: (band[0]?.date ?? today) <= addDays(today, -7),
@@ -75,7 +76,6 @@ export default function Progress() {
       waist: waistSeries(events),
       photo: bodyPhotos(events).at(-1) ?? null,
       lifts: strengthTrends(workouts, today),
-      volume: Object.entries(weeklyVolume(workouts, addDays(today, -6), today)).sort((a, b) => b[1] - a[1]),
       sleep: sleepWeek(events, today),
       health: healthSummary(events, today, 14),
       habits: computeHabits(events, today, 28, plan.estimate.kcal),
@@ -120,6 +120,8 @@ export default function Progress() {
 
       <Waist points={m.waist} heightCm={m.profile?.heightCm ?? null} gaining={(m.goal?.ratePercent ?? m.goal?.ratePerWeekKg ?? 0) > 0} today={today} onSave={(cm) => save({ type: 'waist', payload: { cm } })} />
 
+      <MuscleWeek workouts={m.workouts} today={today} />
+
       <MilonThenNow events={events} today={today} />
 
       {photosSupported ? (
@@ -161,16 +163,6 @@ export default function Progress() {
             </Body>
           ) : null}
         </Fold>
-        {m.volume.length > 0 ? (
-          <Fold title={t('Hard sets, last 7 days')} value={tn(m.volume.length, '{n} muscle', '{n} muscles')}>
-            {m.volume.map(([muscle, sets]) => (
-              <Row key={muscle} style={{ justifyContent: 'space-between' }}>
-                <Body>{t(muscle)}</Body>
-                <Body muted>{num(sets)}</Body>
-              </Row>
-            ))}
-          </Fold>
-        ) : null}
         {m.health.averageSteps !== null || m.sleep.restingHr !== null ? (
           <Fold title={t('Steps and heart')} value={m.health.averageSteps === null ? null : t('{n} a day', { n: m.health.averageSteps.toLocaleString(locale()) })}>
             {m.health.averageSteps !== null ? <Body muted>{t('Average steps, last 14 days: {n}', { n: m.health.averageSteps.toLocaleString(locale()) })}</Body> : null}

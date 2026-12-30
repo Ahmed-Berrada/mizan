@@ -325,25 +325,25 @@ export const FIGURE_OF: Record<string, readonly [keyof typeof FIGURES, boolean]>
   'Plank': ['plank', true],
 };
 
-/** Body map: the base, then a layer per library muscle, strong or medium. */
-export const MAP_RATIO = 520 / 640;
-export const MAP_BASE = { dark: require('../../assets/figures/map-base-dark.webp'), light: require('../../assets/figures/map-base-light.webp') };
-export const MAP_LAYERS = {
-  'chest': { strong: { dark: require('../../assets/figures/map-chest-3-dark.webp'), light: require('../../assets/figures/map-chest-3-light.webp') }, medium: { dark: require('../../assets/figures/map-chest-2-dark.webp'), light: require('../../assets/figures/map-chest-2-light.webp') } },
-  'shoulders': { strong: { dark: require('../../assets/figures/map-shoulders-3-dark.webp'), light: require('../../assets/figures/map-shoulders-3-light.webp') }, medium: { dark: require('../../assets/figures/map-shoulders-2-dark.webp'), light: require('../../assets/figures/map-shoulders-2-light.webp') } },
-  'triceps': { strong: { dark: require('../../assets/figures/map-triceps-3-dark.webp'), light: require('../../assets/figures/map-triceps-3-light.webp') }, medium: { dark: require('../../assets/figures/map-triceps-2-dark.webp'), light: require('../../assets/figures/map-triceps-2-light.webp') } },
-  'biceps': { strong: { dark: require('../../assets/figures/map-biceps-3-dark.webp'), light: require('../../assets/figures/map-biceps-3-light.webp') }, medium: { dark: require('../../assets/figures/map-biceps-2-dark.webp'), light: require('../../assets/figures/map-biceps-2-light.webp') } },
-  'forearms': { strong: { dark: require('../../assets/figures/map-forearms-3-dark.webp'), light: require('../../assets/figures/map-forearms-3-light.webp') }, medium: { dark: require('../../assets/figures/map-forearms-2-dark.webp'), light: require('../../assets/figures/map-forearms-2-light.webp') } },
-  'lats': { strong: { dark: require('../../assets/figures/map-lats-3-dark.webp'), light: require('../../assets/figures/map-lats-3-light.webp') }, medium: { dark: require('../../assets/figures/map-lats-2-dark.webp'), light: require('../../assets/figures/map-lats-2-light.webp') } },
-  'middle back': { strong: { dark: require('../../assets/figures/map-middle_back-3-dark.webp'), light: require('../../assets/figures/map-middle_back-3-light.webp') }, medium: { dark: require('../../assets/figures/map-middle_back-2-dark.webp'), light: require('../../assets/figures/map-middle_back-2-light.webp') } },
-  'traps': { strong: { dark: require('../../assets/figures/map-traps-3-dark.webp'), light: require('../../assets/figures/map-traps-3-light.webp') }, medium: { dark: require('../../assets/figures/map-traps-2-dark.webp'), light: require('../../assets/figures/map-traps-2-light.webp') } },
-  'abdominals': { strong: { dark: require('../../assets/figures/map-abdominals-3-dark.webp'), light: require('../../assets/figures/map-abdominals-3-light.webp') }, medium: { dark: require('../../assets/figures/map-abdominals-2-dark.webp'), light: require('../../assets/figures/map-abdominals-2-light.webp') } },
-  'neck': { strong: { dark: require('../../assets/figures/map-neck-3-dark.webp'), light: require('../../assets/figures/map-neck-3-light.webp') }, medium: { dark: require('../../assets/figures/map-neck-2-dark.webp'), light: require('../../assets/figures/map-neck-2-light.webp') } },
-  'lower back': { strong: { dark: require('../../assets/figures/map-lower_back-3-dark.webp'), light: require('../../assets/figures/map-lower_back-3-light.webp') }, medium: { dark: require('../../assets/figures/map-lower_back-2-dark.webp'), light: require('../../assets/figures/map-lower_back-2-light.webp') } },
-  'glutes': { strong: { dark: require('../../assets/figures/map-glutes-3-dark.webp'), light: require('../../assets/figures/map-glutes-3-light.webp') }, medium: { dark: require('../../assets/figures/map-glutes-2-dark.webp'), light: require('../../assets/figures/map-glutes-2-light.webp') } },
-  'abductors': { strong: { dark: require('../../assets/figures/map-abductors-3-dark.webp'), light: require('../../assets/figures/map-abductors-3-light.webp') }, medium: { dark: require('../../assets/figures/map-abductors-2-dark.webp'), light: require('../../assets/figures/map-abductors-2-light.webp') } },
-  'quadriceps': { strong: { dark: require('../../assets/figures/map-quadriceps-3-dark.webp'), light: require('../../assets/figures/map-quadriceps-3-light.webp') }, medium: { dark: require('../../assets/figures/map-quadriceps-2-dark.webp'), light: require('../../assets/figures/map-quadriceps-2-light.webp') } },
-  'hamstrings': { strong: { dark: require('../../assets/figures/map-hamstrings-3-dark.webp'), light: require('../../assets/figures/map-hamstrings-3-light.webp') }, medium: { dark: require('../../assets/figures/map-hamstrings-2-dark.webp'), light: require('../../assets/figures/map-hamstrings-2-light.webp') } },
-  'adductors': { strong: { dark: require('../../assets/figures/map-adductors-3-dark.webp'), light: require('../../assets/figures/map-adductors-3-light.webp') }, medium: { dark: require('../../assets/figures/map-adductors-2-dark.webp'), light: require('../../assets/figures/map-adductors-2-light.webp') } },
-  'calves': { strong: { dark: require('../../assets/figures/map-calves-3-dark.webp'), light: require('../../assets/figures/map-calves-3-light.webp') }, medium: { dark: require('../../assets/figures/map-calves-2-dark.webp'), light: require('../../assets/figures/map-calves-2-light.webp') } },
-};
+/** Milon standing, from the front then from the back, and each library muscle at work, to lay over him. */
+export const BODY_RATIO = 737 / 900;
+export const BODY = require('../../assets/figures/milon3d/body.webp');
+export const BODY_MUSCLES = {
+  chest: require('../../assets/figures/milon3d/body-chest.webp'),
+  shoulders: require('../../assets/figures/milon3d/body-shoulders.webp'),
+  triceps: require('../../assets/figures/milon3d/body-triceps.webp'),
+  biceps: require('../../assets/figures/milon3d/body-biceps.webp'),
+  forearms: require('../../assets/figures/milon3d/body-forearms.webp'),
+  lats: require('../../assets/figures/milon3d/body-lats.webp'),
+  'middle back': require('../../assets/figures/milon3d/body-middle-back.webp'),
+  traps: require('../../assets/figures/milon3d/body-traps.webp'),
+  abdominals: require('../../assets/figures/milon3d/body-abdominals.webp'),
+  neck: require('../../assets/figures/milon3d/body-neck.webp'),
+  'lower back': require('../../assets/figures/milon3d/body-lower-back.webp'),
+  glutes: require('../../assets/figures/milon3d/body-glutes.webp'),
+  quadriceps: require('../../assets/figures/milon3d/body-quadriceps.webp'),
+  hamstrings: require('../../assets/figures/milon3d/body-hamstrings.webp'),
+  adductors: require('../../assets/figures/milon3d/body-adductors.webp'),
+  abductors: require('../../assets/figures/milon3d/body-abductors.webp'),
+  calves: require('../../assets/figures/milon3d/body-calves.webp'),
+} as const;

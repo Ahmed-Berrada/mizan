@@ -35,14 +35,6 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pytest -q
 
-  figures:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
-      # Knees and elbows bend the human way in every movement.
-      - run: uv run --with numpy --with pytest pytest -q figures
-
   image:
     runs-on: ubuntu-latest
     steps:

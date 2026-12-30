@@ -64,7 +64,7 @@ export function Milon3D({ name, label }: Milon3DProps) {
     };
   }, [name]);
 
-  useEffect(() => scene?.setGround({ back: p.card, floor: p.chip }), [scene, p]);
+  useEffect(() => scene?.setGround({ back: p.bg, floor: p.bg }), [scene, p]);
   useEffect(() => scene?.setSpeed(slow ? 0.4 : 1), [scene, slow]);
   useEffect(() => {
     if (!scene) return;
@@ -103,7 +103,7 @@ export function Milon3D({ name, label }: Milon3DProps) {
         }}
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
-        style={{ position: 'relative', aspectRatio: '1', maxHeight: 420, borderRadius: radius.md, overflow: 'hidden', backgroundColor: p.card, touchAction: 'pan-y', cursor: 'grab', userSelect: 'none' }}
+        style={{ position: 'relative', aspectRatio: '1', maxHeight: 420, borderRadius: radius.md, overflow: 'hidden', backgroundColor: p.bg, touchAction: 'pan-y', cursor: 'grab', userSelect: 'none' }}
       >
         <div ref={host} style={FILL} />
         {scene ? null : (

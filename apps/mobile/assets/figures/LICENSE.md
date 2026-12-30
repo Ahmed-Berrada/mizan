@@ -8,10 +8,8 @@ They are renders of a 3D model adapted from:
 - **Z-Anatomy** (z-anatomy.com), CC BY-SA 4.0
 - **BodyParts3D**, © The Database Center for Life Science, CC BY-SA 2.1 Japan
 
-Changes made: muscles grouped and posed, halves joined, one closed skin made over the
-muscles, neutral at the hips, new eyes and eyelids, the build changed (more or less muscle and belly),
-equipment added, colours replaced by our own. The scripts are in `figures/`.
+Changes made: the muscles only locate each region on a body drawn by Ahmed Berrada; his hands start from
+MakeHuman (CC0). `milon3d/` holds Milon in 3D (`body.bin`, `skin.webp`, `muscles.png`), his movements
+(`moves.bin`), one still image per movement, and him standing with each muscle at work (`body*.webp`).
 
-`milon3d/` holds Milon in 3D (`body.bin`, `skin.webp`, `muscles.png`), his movements (`moves.bin`) and one still image
-per movement. His body was drawn by Ahmed Berrada; his hands start from MakeHuman (CC0); his muscles were located
-with the model above. If you reuse an image, keep these credits and the same licence.
+If you reuse an image, keep these credits and the same licence.

@@ -35,14 +35,18 @@ const MISHEARD: [RegExp, string][] = [
 export const asHeard = (text: string): string => MISHEARD.reduce((said, [wrong, right]) => said.replace(wrong, right), text);
 
 const TEA = /(?<!\p{L})thés?(?!\p{L})/giu;
+/** Pasta is always said in the plural; one "pâte" is dough. */
+const PASTA = /(?<!\p{L})p[âa]tes(?!\p{L}|\s+(?:à|a|de)\s)/giu;
+
+const PASTA_MARK = 'pastaplural';
 
 /** A name as compared: no accents, no small words, no plurals. */
 export function foodWords(name: string): string[] {
   // Without its accent "thé" would read as the English "the".
-  return plain(name.replace(TEA, 'tea'))
+  return plain(name.normalize('NFC').replace(TEA, 'tea').replace(PASTA, PASTA_MARK))
     .split(/[^a-z0-9%]+/)
     .filter((w) => w && !SMALL.has(w))
-    .map((w) => (w.length > 2 ? w.replace(/[sx]$/, '') : w));
+    .map((w) => (w === PASTA_MARK ? 'pates' : w.length > 2 ? w.replace(/[sx]$/, '') : w));
 }
 
 const ALIASES = new Map<string, CommonFood>(COMMON_FOODS.flatMap((f) => [...f.fr, ...f.en].map((a) => [foodWords(a).join(' '), f] as const)));
@@ -245,6 +249,33 @@ function startsFood(w: string[], i: number): boolean {
 
 const EDGE = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'of', 'the', 'some', 'a', 'an', 'et', 'and', 'avec', 'with', 'plus', 'quelques', 'my', 'mes', 'mon', 'ma', 'peu', 'environ', 'about']);
 
+/** Foods that take another one as their flavour or filling: "pizza jambon", "yaourt fraise". */
+const HOSTS = new Set(
+  ['pizza', 'omelette', 'croissant', 'crêpe', 'pancake', 'hamburger', 'cheeseburger', 'kebab', 'salade', 'purée', 'compote', 'yaourt', 'yaourt grec', 'skyr', 'fromage blanc', 'lait', 'crème', 'beurre', 'huile', 'chocolat', 'confiture', 'miel', 'pain', 'biscotte', 'muesli', 'céréales', 'thé', 'café', 'whey', 'ratatouille', 'quenelle']
+    .map(commonFood)
+    .filter((f) => f !== null),
+);
+/** In English the flavour comes first: "chicken salad", "almond milk". */
+const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|hamburger|cheeseburger|kebab|salad|milk|yogh?urt|cream|butter|oil|chocolate|jam|bread|cereals?|tea|coffee)$/;
+/** One food, though each word is another: small fried potatoes. */
+const ONE_FOOD = /^pommes? noisettes?$/;
+
+/** Foods said in a row without a pause, "thon cabillaud calamar", or null when it may be one dish. */
+function foodsInARow(words: string[]): string[] | null {
+  if (words.length < 2 || words.some((w) => SMALL.has(w)) || commonFood(words.join(' ')) || ONE_FOOD.test(words.join(' '))) return null;
+  const found: string[] = [];
+  for (let i = 0; i < words.length; ) {
+    let end = words.length;
+    while (end > i && !commonFood(words.slice(i, end).join(' '))) end--;
+    if (end === i) return null;
+    const name = words.slice(i, end).join(' ');
+    if (end < words.length ? HOSTS.has(commonFood(name) as CommonFood) : ENGLISH_HOSTS.test(name)) return null;
+    found.push(name);
+    i = end;
+  }
+  return found;
+}
+
 export function parseMeal(text: string): SpokenItem[] {
   const w = words(text);
   const items: SpokenItem[] = [];
@@ -255,8 +286,20 @@ export function parseMeal(text: string): SpokenItem[] {
   const flush = () => {
     while (name.length && EDGE.has(name[0] as string)) name.shift();
     while (name.length && EDGE.has(name[name.length - 1] as string)) name.pop();
-    if (name.length) items.push({ name: name.join(' ').replace(/\b([dl]) /g, '$1’'), count, unit });
+    if (name.length) {
+      const row = foodsInARow(name);
+      if (row) items.push(...row.map((one, k) => ({ name: one, count: k ? null : count, unit: k ? null : unit })));
+      else items.push({ name: name.join(' ').replace(/\b([dl]) /g, '$1’'), count, unit });
+    }
     [name, count, unit] = [[], null, null];
+  };
+  /** An amount alone before a pause: that of the food just said without one, or of the next. */
+  const pause = (next: string | undefined) => {
+    const before = items.at(-1);
+    if (before && before.count === null && next !== 'de' && next !== 'd') {
+      [before.count, before.unit] = [count, unit];
+      flush();
+    }
   };
   const hasName = () => name.some((n) => !EDGE.has(n));
   /** Nothing but a separator or another amount follows. */
@@ -265,7 +308,9 @@ export function parseMeal(text: string): SpokenItem[] {
   for (let i = 0; i < w.length; ) {
     const word = w[i] as string;
     if (word === '|' || word === 'plus') {
-      flush();
+      // "800 grammes. De crevettes": a pause doesn't part an amount from its food.
+      if (count !== null && !hasName()) pause(w[i + 1]);
+      else flush();
       i++;
       continue;
     }
@@ -318,6 +363,7 @@ export function parseMeal(text: string): SpokenItem[] {
     name.push(word);
     i++;
   }
+  if (count !== null && !hasName()) pause(undefined);
   flush();
   return items;
 }

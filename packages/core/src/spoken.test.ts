@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { COMMON_FOODS } from './common-foods';
-import { asHeard, bestMatch, commonFood, parseMeal, spokenGrams, type SpokenItem } from './spoken';
+import { asHeard, bestMatch, commonFood, foodWords, parseMeal, spokenGrams, type SpokenItem } from './spoken';
 
 /** "count unit name" for each item, "?" for no amount. */
 const read = (text: string) => parseMeal(text).map((i) => [i.count ?? '?', i.unit, i.name].filter((x) => x !== null).join(' '));
@@ -201,5 +201,48 @@ describe('everyday drinks', () => {
   it('tells tea from "the"', () => {
     expect(commonFood('thé')?.ciqual).toBe('990100018020');
     expect(commonFood('the')).toBeNull();
+  });
+});
+
+describe('a real meal, as the speech reader writes it', () => {
+  const parts = (text: string) => parseMeal(text).map(({ name, count, unit }) => [name, count, unit]);
+
+  it('keeps every amount and parts every food', () => {
+    const items = parseMeal('800 grammes. De crevettes, 200 grammes de sardines, 1 kg de saumon, 200 grammes de saumon fumé, thon cabillaud calamar, 300 grammes de pâtes cuites, 200 quenelles.');
+    expect(items.map((i) => [i.name, spokenGrams(i, commonFood(i.name))])).toEqual([
+      ['crevettes', { grams: 800, estimated: false }],
+      ['sardines', { grams: 200, estimated: false }],
+      ['saumon', { grams: 1000, estimated: false }],
+      ['saumon fumé', { grams: 200, estimated: false }],
+      ['thon', { grams: 100, estimated: true }],
+      ['cabillaud', { grams: 130, estimated: true }],
+      ['calamar', { grams: 100, estimated: true }],
+      ['pâtes cuites', { grams: 300, estimated: false }],
+      ['quenelles', { grams: 200, estimated: false }],
+    ]);
+    for (const item of items) expect(commonFood(item.name), item.name).not.toBeNull();
+  });
+
+  it('gives an amount between two pauses to the right food', () => {
+    expect(parts('Poulet. 200 grammes. Riz.')).toEqual([['poulet', 200, 'g'], ['riz', null, null]]);
+    expect(parts('Poulet, 200 g')).toEqual([['poulet', 200, 'g']]);
+    expect(parts('Du poulet. 800 grammes. De crevettes.')).toEqual([['poulet', null, null], ['crevettes', 800, 'g']]);
+    expect(parts('150 g de riz. 200 grammes. Thon.')).toEqual([['riz', 150, 'g'], ['thon', 200, 'g']]);
+    expect(parts('Poulet, 100 g, 200 g de riz')).toEqual([['poulet', 100, 'g'], ['riz', 200, 'g']]);
+  });
+
+  it('never cuts one dish into its words', () => {
+    for (const dish of ['pizza jambon', 'yaourt fraise', 'salade tomate mozzarella', 'thon à la tomate', 'riz au lait', 'pain chocolat', 'pommes noisettes', 'chicken salad', 'almond milk', 'strawberry yogurt', 'sandwich jambon beurre', 'petits pois', 'patate douce'])
+      expect(parts(dish), dish).toEqual([[dish, null, null]]);
+    expect(parts('200 g de poulet riz')).toEqual([['poulet', 200, 'g'], ['riz', null, null]]);
+  });
+
+  it('tells pasta from dough', () => {
+    expect(foodWords('pâtes')).not.toEqual(foodWords('pâte'));
+    expect(commonFood('pates')).toBe(commonFood('pasta'));
+    expect(commonFood('pâte à tartiner')).not.toBe(commonFood('pâtes'));
+    expect(commonFood('pâte')).toBeNull();
+    expect(foodWords('Pâtes complètes')[0]).toBe('pates');
+    expect(foodWords('pâtés de campagne')[0]).toBe('pate');
   });
 });

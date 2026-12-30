@@ -128,6 +128,11 @@ describe('emptyDish', () => {
     for (const i of [food('Volvic', 0, '30000021'), food('Verveine', 0), food('Bouillon de légumes', 4.78, '30000038')]) expect(isEmptyRecipe(recipe({ ingredients: [{ food: i, grams: 200 }] })), i.name).toBe(false);
   });
 
+  it('does not take a sweet drink for the water of its brand', () => {
+    for (const name of ['Volvic Juicy', 'Volvic Limotion', 'San Pellegrino Limonata', 'Perrier & Juice']) expect(isEmptyRecipe(recipe({ ingredients: [{ food: food(name, 0, '30000045'), grams: 200 }] })), name).toBe(true);
+    for (const name of ['Perrier', 'Volvic 1,5 L', 'Badoit gazeuse']) expect(isEmptyRecipe(recipe({ ingredients: [{ food: food(name, 0, '30000045'), grams: 200 }] })), name).toBe(false);
+  });
+
   it('leaves alone a dish with one known ingredient, or whose recipe nobody has', () => {
     const wok = recipe();
     expect(isEmptyRecipe(wok)).toBe(false);

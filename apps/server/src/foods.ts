@@ -369,7 +369,7 @@ class FoodPack {
     const wanted = foodWords(text).map(genderless);
     if (!wanted.length) return [];
     const common = commonFood(text, language);
-    const code = common ? (language === 'fr' ? common.ciqual : common.usda) : undefined;
+    const code = common ? (language === 'fr' ? (common.ciqual ?? common.usda) : common.usda) : undefined;
     const first = code ? this.product(code) : null;
     const query = `name : (${tellingTerms(text, language).map((w) => oneOf(w, otherForms(w))).join(' AND ')}) AND brand : ${language === 'fr' ? 'ciqual' : 'usda'}`;
     const found = this.genericStmt

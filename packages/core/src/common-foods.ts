@@ -65,7 +65,7 @@ export const COMMON_FOODS: CommonFood[] = [
   food('riz/riz blanc/riz cuit', 'rice/white rice', 9104, 168878, { portion: 150, units: { bowl: 200, tbsp: 25 } }),
   food('poisson', 'fish', 26140, 0, { portion: 150 }),
   food('pâtes/pâtes cuites/pâte cuite/spaghetti/nouilles/vermicelles/macaroni/coquillettes/tagliatelles/penne/fusilli/farfalles/linguine/torsades', 'pasta/spaghetti/noodles/macaroni/penne/fusilli/tagliatelle/linguine', 9811, 169737, { portion: 200, units: { bowl: 220 } }),
-  food('semoule/couscous', 'couscous', 9683, 169700, { portion: 150, units: { bowl: 200 } }),
+  food('semoule/couscous/semoule de blé dur/graine de couscous', 'couscous', 9683, 169700, { portion: 150, units: { bowl: 200 } }),
   food('quinoa', 'quinoa', 9341, 168917, { portion: 150, units: { bowl: 200 } }),
   food('pomme de terre/patate', 'potato/potatoes', 4048, 170438, { piece: 150 }),
   food('patate douce', 'sweet potato/sweet potatoes', 4102, 168484, { piece: 200 }),
@@ -143,6 +143,14 @@ export const COMMON_FOODS: CommonFood[] = [
   food('nouilles de soja/vermicelles de soja/vermicelles chinois', 'glass noodles', 9903, 0, { portion: 200, units: { bowl: 200 } }),
   food('udon/nouilles udon/soba/nouilles soba/nouilles aux oeufs', 'udon/udon noodles/egg noodles', 9822, 169732, { portion: 200, units: { bowl: 200 } }),
   food('tortellini/tortelloni', 'tortellini/tortelloni', 25216, 0, { portion: 200, units: { bowl: 200 } }),
+  food('blé/blé dur/blé tendre', 'wheat/wheat berries', 9081, 0, { portion: 150, units: { bowl: 200 } }),
+  food('orge/orge perlé', 'barley/pearl barley', 9322, 170285, { portion: 150, units: { bowl: 200 } }),
+  food('riz noir/riz rouge', 'black rice/red rice', 9110, 0, { portion: 150, units: { bowl: 200, tbsp: 25 } }),
+  // Only cooked in the American table.
+  food('épeautre/petit épeautre', 'spelt/farro', 0, 169746, { portion: 150, units: { bowl: 200 } }),
+  food('millet/mil', 'millet', 0, 168871, { portion: 150, units: { bowl: 200 } }),
+  food('sarrasin', 'buckwheat', 0, 170686, { portion: 150, units: { bowl: 200 } }),
+  food('amarante', 'amaranth', 0, 170683, { portion: 150, units: { bowl: 200 } }),
   food('bouillon de poisson/fumet de poisson', 'fish broth/fish stock', 11303, 171606, { portion: 250, units: { bowl: 250, cup: 250 } }),
   // Plates
   food('crème/crème fraîche', 'cream', 19410, 0, { portion: 30, units: { tbsp: 15, tsp: 5 } }),

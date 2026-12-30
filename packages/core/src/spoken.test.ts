@@ -338,7 +338,7 @@ describe('soups and noodles', () => {
   const names = (text: string) => parseMeal(text).map((i) => i.name);
 
   it('are one dish with what is in them', () => {
-    for (const dish of ['ramen poulet', 'pho boeuf', 'beef pho', 'chicken ramen', 'soupe chinoise poulet', 'nouilles sautées poulet', 'nouilles chinoises crevettes', 'chicken noodle soup', 'chicken broth', 'bouillon poulet', 'macaroni cheese']) {
+    for (const dish of ['ramen poulet', 'pho boeuf', 'beef pho', 'chicken ramen', 'soupe chinoise poulet', 'nouilles sautées poulet', 'nouilles chinoises crevettes', 'chicken noodle soup', 'chicken broth', 'bouillon poulet', 'boeuf nouilles sautées', 'crevettes nouilles chinoises', 'macaroni cheese']) {
       expect(names(dish), dish).toEqual([dish]);
     }
   });

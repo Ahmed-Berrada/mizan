@@ -17,7 +17,7 @@ const NOT_BY_MACROS_NAME =
 /** Drinks sold as having no sugar: a zero is right unless their macros say otherwise. */
 const ZERO_DRINK =
   /(^|-)(diet|light|sugar-free|without-sugar|unsweetened|artificially-sweetened)(-|$).*(^|-)(colas?|sodas?|drinks?|beverages?|teas?|waters|lemonades?)(-|$)|^(.*-)?(soft-drink|drink|beverages?|sodas?|lemonade)-(without-sugar|with-artificial-sweeteners).*/;
-const ZERO_DRINK_NAME = /^(volvic|cristaline|evian|badoit|perrier|vittel|contrex|hepar|san pellegrino|salvetat|quezac|vichy celestins|saint-yorre|thonon|mont roucous)\b|\b(cola|coca|pepsi|soda|sprite|fanta|schweppes|limonade|lemonade|ice ?tea|boisson|drink)\b.*\b(zero|light|diet|max|sans sucres?|sugar.?free)\b|\bzero\b/;
+const ZERO_DRINK_NAME = /^(volvic|cristaline|evian|badoit|perrier|vittel|contrex|hepar|san pellegrino|salvetat|quezac|vichy celestins|saint-yorre|thonon|mont roucous)(?: (?:eau|naturelle?|gazeuse|petillante|plate|fines bulles|\d).*)?$|\b(cola|coca|pepsi|soda|sprite|fanta|schweppes|limonade|lemonade|ice ?tea|boisson|drink)\b.*\b(zero|light|diet|max|sans sucres?|sugar.?free)\b|\bzero\b/;
 
 const plain = (text: string) =>
   text

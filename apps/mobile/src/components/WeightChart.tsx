@@ -80,7 +80,7 @@ export function WeightChart({ points, band, today }: Props) {
               {shortDate(first.date)}
             </SvgText>
           ) : null}
-          <SvgText x={x(today)} y={height - 6} fontSize={12} fontFamily={chartFont} fill={p.muted} textAnchor="middle">
+          <SvgText x={x(today)} y={height - 6} fontSize={12} fontFamily={chartFont} fill={p.muted} textAnchor={x(today) > width - 24 ? 'end' : 'middle'}>
             {t('Today')}
           </SvgText>
         </Svg>

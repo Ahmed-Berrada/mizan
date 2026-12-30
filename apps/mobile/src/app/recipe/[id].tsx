@@ -3,14 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { EntryKcal } from '@/components/EntryKcal';
 import { Paired } from '@/components/Paired';
 import { NumberField } from '@/components/NumberField';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Tap } from '@/components/Tap';
-import { Body, Button, Card, Field, Row, Screen, Section } from '@/components/ui';
+import { Body, Button, Card, Field, Row, Screen, Section, Spinner } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
@@ -33,7 +33,7 @@ function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: events = [], isPending } = useEvents(['recipe', 'recipe_delete']);
   const existing = useMemo(() => currentRecipes(events).find((r) => r.recipeId === id) ?? null, [events, id]);
-  if (isPending && id !== 'new') return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
+  if (isPending && id !== 'new') return <Screen><Spinner label={t('Loading')} /></Screen>;
   return <RecipeForm key={existing ? JSON.stringify(existing) : id} existing={existing} />;
 }
 

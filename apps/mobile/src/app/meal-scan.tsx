@@ -4,12 +4,12 @@ import { randomUUID } from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Animated, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { NumberField } from '@/components/NumberField';
 import { Paired } from '@/components/Paired';
 import { Scanner } from '@/components/Scanner';
-import { Body, Button, Card, Field, Screen, Title } from '@/components/ui';
+import { Body, Button, Card, Field, Screen, Spinner, Title } from '@/components/ui';
 import { defaultGrams, MEAL_NAME, toLoggedFood } from '@/lib/food';
 import { num, t } from '@/lib/i18n';
 import { LIMITS } from '@/lib/limits';
@@ -165,7 +165,7 @@ function Found({ code, meal, date, onAdded, onAgain, onSearch }: FoundProps) {
       </Screen>
     );
   }
-  if (!data || isPending) return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
+  if (!data || isPending) return <Screen><Spinner label={t('Loading')} /></Screen>;
   if (!food) {
     return (
       <Screen>

@@ -2,14 +2,14 @@ import { additiveInfo, buildDays, currentTargets, fitScore, localDate, offImageU
 import { Image } from 'expo-image';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Alternatives } from '@/components/Alternatives';
 import { NumberField } from '@/components/NumberField';
 import { NutrientTable } from '@/components/NutrientTable';
 import { Tap } from '@/components/Tap';
 import { Paired } from '@/components/Paired';
-import { Body, Button, Card, ConfidencePill, Field, LabelText, Row, Screen, ScoreBadge, Section, Title } from '@/components/ui';
+import { Body, Button, Card, ConfidencePill, Field, LabelText, Row, ScoreBadge, Screen, Section, Spinner, Title } from '@/components/ui';
 import { useConnection } from '@/lib/connection';
 import { defaultGrams } from '@/lib/food';
 import { LIMITS } from '@/lib/limits';
@@ -107,7 +107,7 @@ function Part({ part }: { part: ScorePart }) {
         <Tap key={d.reason} disabled={!d.source} accessibilityRole={d.source ? 'link' : 'text'} onPress={() => d.source && openSource(d.source)}>
           <Body muted>
             −{d.points} · {d.reason}
-            {d.source ? <Body style={{ color: p.accent }}> · {t('source')}</Body> : null}
+            {d.source ? <Body style={{ color: p.accentInk }}> · {t('source')}</Body> : null}
           </Body>
         </Tap>
       ))}
@@ -150,7 +150,7 @@ function ProductScreen() {
   if (isLoading || (notFood && care.isLoading)) {
     return (
       <Screen>
-        <ActivityIndicator />
+        <Spinner />
       </Screen>
     );
   }
@@ -208,7 +208,7 @@ function ProductScreen() {
           <Body muted>{[product.brand, product.quantity].filter(Boolean).join(' · ')}</Body>
           {care.known ? (
             <Tap accessibilityRole="link" onPress={() => router.push({ pathname: '/care/[id]', params: { id: code } })} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-              <Body style={{ color: p.accent }}>{t('This is a cosmetic')}</Body>
+              <Body style={{ color: p.accentInk }}>{t('This is a cosmetic')}</Body>
             </Tap>
           ) : null}
         </View>

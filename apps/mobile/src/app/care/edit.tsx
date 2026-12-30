@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Paired } from '@/components/Paired';
-import { Body, Button, Field, Screen } from '@/components/ui';
+import { Body, Button, Field, Screen, Spinner } from '@/components/ui';
 import { ApiError, type CareResponse } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/connection';
@@ -31,7 +31,7 @@ function Existing({ id }: { id: string }) {
   if (isLoading) {
     return (
       <Screen>
-        <ActivityIndicator />
+        <Spinner />
       </Screen>
     );
   }

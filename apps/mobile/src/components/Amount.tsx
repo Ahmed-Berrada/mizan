@@ -30,7 +30,7 @@ export function Stepper({ name, value, onChange }: Props) {
   };
   const side = (label: string, sign: string, by: number) => (
     <Tap accessibilityLabel={label} onPress={() => shift(by)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Body style={{ color: p.accent, fontSize: 24, lineHeight: 28 }}>{sign}</Body>
+      <Body style={{ color: p.accentInk, fontSize: 24, lineHeight: 28 }}>{sign}</Body>
     </Tap>
   );
   return (

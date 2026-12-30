@@ -1,10 +1,10 @@
 import { QUESTION_TIME, QUESTIONS, type Question, type QuestionSetting } from '@mizan/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Toggle } from './Toggle';
-import { Body, Button, Card, Row, Section } from './ui';
+import { Body, Button, Card, Row, Section, Spinner } from './ui';
 import { useApi } from '@/lib/connection';
 import { describeError } from '@/lib/errors';
 import { notify } from '@/lib/notify';
@@ -47,7 +47,7 @@ export function Notifications() {
         {obstacle ? (
           <Body>{t(OBSTACLE[obstacle])}</Body>
         ) : isPending ? (
-          <ActivityIndicator accessibilityLabel={t('Loading')} />
+          <Spinner label={t('Loading')} />
         ) : error || !data ? (
           <Body>{describeError(error)}</Body>
         ) : data.on ? (

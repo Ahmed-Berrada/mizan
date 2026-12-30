@@ -18,7 +18,7 @@
     "android": {
       "package": "com.ahmedberrada.mizan",
       "adaptiveIcon": {
-        "backgroundColor": "#05080D",
+        "backgroundColor": "#1D1E21",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

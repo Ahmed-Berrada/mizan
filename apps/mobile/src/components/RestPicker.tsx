@@ -30,7 +30,7 @@ export function RestPicker({ name, seconds, onChange }: { name: string; seconds:
     <View style={{ gap: space.sm }}>
       <Tap accessibilityLabel={t('Rest of {name}: {time}. Change', { name, time: clock(seconds) })} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
         <View style={{ borderWidth: 1, borderColor: open ? p.accent : p.border, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 5 }}>
-          <Text style={{ color: p.accent, fontSize: 14, fontWeight: '600' }}>{seconds === 0 ? t('No rest') : t('Rest {time}', { time: clock(seconds) })}</Text>
+          <Text style={{ color: p.accentInk, fontSize: 14, fontWeight: '600' }}>{seconds === 0 ? t('No rest') : t('Rest {time}', { time: clock(seconds) })}</Text>
         </View>
       </Tap>
       {open ? (

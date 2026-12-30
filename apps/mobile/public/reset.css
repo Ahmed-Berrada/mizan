@@ -1,3 +1,7 @@
 html, body { height: 100%; }
-body { overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; background: #05080d; }
+body { overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; background: #1D1E21; }
 #root { display: flex; height: 100%; flex: 1; }
+/* The browser's own focus ring, caret and ticks are blue. */
+:root { accent-color: #FF7A3D; }
+input, textarea { caret-color: #FF7A3D; }
+:focus-visible { outline-color: #FF7A3D; }

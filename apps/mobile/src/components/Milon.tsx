@@ -17,7 +17,7 @@ interface Props {
   waistCm: number | null;
   /** In points; the height follows. */
   width: number;
-  /** Muscles in ice blue, by how much they worked. */
+  /** Muscles to light up, by how much they worked. */
   highlight?: Readonly<Record<string, WorkLevel>>;
   /** Called with a muscle's library name when it is touched. */
   onMuscle?: (muscle: string) => void;

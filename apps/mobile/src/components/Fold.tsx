@@ -15,7 +15,7 @@ export function Fold({ title, value, children }: { title: string; value?: string
         <Row style={{ minHeight: 52 }}>
           <Body style={{ flex: 1, fontWeight: '600' }}>{title}</Body>
           {value ? <Body muted>{value}</Body> : null}
-          <Body style={{ color: p.accent, fontSize: 22, width: 16, textAlign: 'center' }}>{open ? '–' : '+'}</Body>
+          <Body style={{ color: p.accentInk, fontSize: 22, width: 16, textAlign: 'center' }}>{open ? '–' : '+'}</Body>
         </Row>
       </Tap>
       {open ? <View style={{ gap: space.sm, paddingBottom: space.lg }}>{children}</View> : null}

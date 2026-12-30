@@ -19,7 +19,7 @@ import { CurveChart } from './CurveChart';
 import { amount, dayText, MEASURE_NAME, measured, PERIOD_NAME } from './measures';
 import { Segmented } from './Segmented';
 import { TextAction } from '@/components/TextAction';
-import { Body, Card, Row } from '@/components/ui';
+import { Body, Card, Row, Section } from '@/components/ui';
 import { loadCurve, saveCurve, type CurveChoice } from '@/lib/curve';
 import { num, t } from '@/lib/i18n';
 import { radius, space, usePalette } from '@/lib/theme';
@@ -61,7 +61,7 @@ function Tile({ tile, selected, onPress }: { tile: TileData; selected: boolean; 
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text style={{ color: selected ? p.accent : p.muted, fontSize: 13, fontWeight: '600' }}>{tile.title}</Text>
+      <Text style={{ color: selected ? p.accentInk : p.muted, fontSize: 13, fontWeight: '600' }}>{tile.title}</Text>
       <Text style={{ color: p.text, fontSize: 24, fontWeight: '600', letterSpacing: -0.4 }}>{tile.value}</Text>
       {tile.detail ? <Text style={{ color: p.muted, fontSize: 13 }}>{tile.detail}</Text> : null}
       <Text style={{ color: p.muted, fontSize: 13 }}>{dayText(tile.date)}</Text>
@@ -69,7 +69,7 @@ function Tile({ tile, selected, onPress }: { tile: TileData; selected: boolean; 
   );
 }
 
-/** Records, then the curve of one measure over one period. */
+/** The curve of one measure over one period, then the records. */
 export function Progress({ history }: { history: ExerciseSession[] }) {
   const p = usePalette();
   const today = localDate(new Date());
@@ -116,25 +116,6 @@ export function Progress({ history }: { history: ExerciseSession[] }) {
 
   return (
     <View style={{ gap: space.lg }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        {tiles.map((tile) => (
-          <Tile
-            key={tile.measure}
-            tile={tile}
-            selected={tile.measure === measure}
-            onPress={() => {
-              // Show the record itself: widen the period when it is older than what is drawn.
-              const start = periodStart(today, period);
-              choose({ measure: tile.measure, ...(start !== null && tile.date <= start ? { period: 'all' } : {}) });
-              // Two sessions on one day: the better one holds the record.
-              const day = curvePoints(history, tile.measure).filter((x) => x.date === tile.date);
-              setPicked(day.sort((a, b) => b.value - a.value)[0]?.workoutId ?? null);
-            }}
-          />
-        ))}
-      </View>
-      {pr.bestE1rm ? <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('1RM is the most you could lift once: an estimate from sets of 12 reps or fewer, not a test.')}</Body> : null}
-
       <Card>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {measures.map((m) => (
@@ -146,7 +127,7 @@ export function Progress({ history }: { history: ExerciseSession[] }) {
               onPress={() => choose({ measure: m })}
               style={{ flexGrow: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1, borderColor: m === measure ? p.accent : p.border }}
             >
-              <Text style={{ color: m === measure ? p.accent : p.text, fontSize: 14, fontWeight: '600' }}>{t(MEASURE_NAME[m])}</Text>
+              <Text style={{ color: m === measure ? p.accentInk : p.text, fontSize: 14, fontWeight: '600' }}>{t(MEASURE_NAME[m])}</Text>
             </Pressable>
           ))}
         </View>
@@ -185,6 +166,27 @@ export function Progress({ history }: { history: ExerciseSession[] }) {
           </Row>
         ) : null}
       </Card>
+
+      <Section title={t('Records')}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {tiles.map((tile) => (
+            <Tile
+              key={tile.measure}
+              tile={tile}
+              selected={tile.measure === measure}
+              onPress={() => {
+                // Show the record itself: widen the period when it is older than what is drawn.
+                const start = periodStart(today, period);
+                choose({ measure: tile.measure, ...(start !== null && tile.date <= start ? { period: 'all' } : {}) });
+                // Two sessions on one day: the better one holds the record.
+                const day = curvePoints(history, tile.measure).filter((x) => x.date === tile.date);
+                setPicked(day.sort((a, b) => b.value - a.value)[0]?.workoutId ?? null);
+              }}
+            />
+          ))}
+        </View>
+        {pr.bestE1rm ? <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('1RM is the most you could lift once: an estimate from sets of 12 reps or fewer, not a test.')}</Body> : null}
+      </Section>
     </View>
   );
 }

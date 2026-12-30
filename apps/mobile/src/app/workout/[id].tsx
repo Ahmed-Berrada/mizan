@@ -29,7 +29,7 @@ import {
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { ExerciseSets, type Draft, type SetInput } from '@/components/ExerciseSets';
@@ -45,7 +45,7 @@ import { TextAction } from '@/components/TextAction';
 import { Thumb } from '@/components/Thumb';
 import { WatchData } from '@/components/WatchData';
 import { Toggle } from '@/components/Toggle';
-import { Body, Button, Card, Row, Screen } from '@/components/ui';
+import { Body, Button, Card, Row, Screen, Spinner } from '@/components/ui';
 import { KeepAwake } from '@/lib/awake';
 import { confirm } from '@/lib/confirm';
 import { loadAsk, loadLive, loadPrefs, saveAsk, saveLive, savePrefs } from '@/lib/live';
@@ -64,7 +64,7 @@ const restOf = (seconds: number) => (seconds > 0 ? { endsAt: Date.now() + second
 export default function WorkoutScreen() {
   const { id, routineId } = useLocalSearchParams<{ id: string; routineId?: string }>();
   const { data: events, isPending } = useEvents(TRAINING_TYPES);
-  if (isPending || !events) return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
+  if (isPending || !events) return <Screen><Spinner label={t('Loading')} /></Screen>;
   return <LiveWorkout key={id} id={id} routineId={routineId ?? null} events={events} />;
 }
 
@@ -299,7 +299,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
           <Thumb id={x.exerciseId} />
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" numberOfLines={2} style={{ color: p.text, fontSize: 17, lineHeight: 21, fontWeight: '600' }}>
-              {mark ? <Text style={{ color: p.accent }}>{mark} </Text> : null}
+              {mark ? <Text style={{ color: p.accentInk }}>{mark} </Text> : null}
               {name}
             </Text>
             <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('{min} to {max} reps', { min: x.repMin, max: x.repMax })}{x.dropSet ? ` · ${t('drop set')}` : ''}</Body>
@@ -307,7 +307,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         </Tap>
         {finished ? null : (
           <Tap accessibilityLabel={t('Options for {name}', { name })} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm }}>
-            <Text style={{ color: p.accent, fontSize: 24, fontWeight: '700' }}>⋯</Text>
+            <Text style={{ color: p.accentInk, fontSize: 24, fontWeight: '700' }}>⋯</Text>
           </Tap>
         )}
       </Row>
@@ -397,7 +397,7 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
         if (!first) return null;
         return (
           <Card key={first.exerciseId} style={members.some((x) => x.exerciseId === active) && !finished ? { borderColor: p.line } : undefined}>
-            {second ? <Body style={{ color: p.accent, fontSize: 13, lineHeight: 18, fontWeight: '600' }}>{t('Superset: A then B')}</Body> : null}
+            {second ? <Body style={{ color: p.accentInk, fontSize: 13, lineHeight: 18, fontWeight: '600' }}>{t('Superset: A then B')}</Body> : null}
             {exerciseBlock(first, second ? 'A' : null)}
             {second ? <View style={{ height: 1, backgroundColor: p.border }} /> : null}
             {second ? exerciseBlock(second, 'B') : null}

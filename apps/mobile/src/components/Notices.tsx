@@ -9,7 +9,7 @@ export function Notices() {
   const p = usePalette();
   const notice = useSyncExternalStore(subscribeNotice, getNotice, getNotice);
   if (!notice) return null;
-  const color = notice.kind === 'error' ? p.danger : p.accent;
+  const color = notice.kind === 'error' ? p.danger : p.accentInk;
   const { action } = notice;
   if (action) {
     // At the bottom, within reach of the thumb, and clear of the header.
@@ -28,7 +28,7 @@ export function Notices() {
           }}
           style={{ minHeight: 48, minWidth: 64, paddingHorizontal: space.md, justifyContent: 'center', alignItems: 'center' }}
         >
-          <Text style={{ color: p.accent, fontWeight: '700' }}>{action.label}</Text>
+          <Text style={{ color: p.accentInk, fontWeight: '700' }}>{action.label}</Text>
         </Tap>
       </View>
     );

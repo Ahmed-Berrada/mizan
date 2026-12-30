@@ -116,7 +116,7 @@ def add_usda(zip_path: Path, db_path: Path) -> int:
             )
         db.execute("DELETE FROM products WHERE code LIKE ?", (CODE_PREFIX + "%",))
         placeholders = ",".join("?" * len(rows[0]))
-        db.executemany(f"INSERT INTO products VALUES ({placeholders})", rows)
+        db.executemany(f"INSERT INTO products VALUES ({placeholders}, NULL)", rows)
         db.execute(
             "INSERT INTO products_fts (rowid, name, brand) "
             "SELECT rowid, name, brand FROM products WHERE code LIKE ?",

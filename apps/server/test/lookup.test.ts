@@ -15,6 +15,8 @@ const answer = {
     nutriments: { 'energy-kcal_100g': 48, proteins_100g: '5', carbohydrates_100g: 4.8, fat_100g: 0.999, salt_100g: -1 },
     nutriscore_grade: 'unknown',
     additives_tags: ['en:e407', 'en:e339', 'en:e407'],
+    ingredients_text: 'Skimmed milk',
+    ingredients_text_fr: 'Protéines de _lait_, <b>sel</b>',
     compared_to_category: 'en:Skimmed milks',
     categories_tags: ['en:dairies', 'en:milks'],
     image_front_url: 'https://images.openfoodfacts.org/images/products/342/827/325/0071/front_fr.4.400.jpg',
@@ -32,6 +34,7 @@ describe('toProduct', () => {
       nutriscore: null,
       additives: ['e339', 'e407'],
       category: 'skimmed-milks',
+      ingredients: 'Protéines de lait, sel',
       image: { key: 'front_fr', rev: 4 },
     });
   });

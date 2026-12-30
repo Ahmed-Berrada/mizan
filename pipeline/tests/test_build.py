@@ -22,9 +22,12 @@ def make_parquet(path: Path, rows: int = 30) -> Path:
             'Brand' AS brands, '400 g' AS quantity, '15 g' AS serving_size,
             '15' AS serving_quantity, [{nutriments}] AS nutriments,
             'e' AS nutriscore_grade, 26 AS nutriscore_score, 4 AS nova_group,
-            ['en:e322'] AS additives_tags, 'en:spreads' AS compared_to_category,
+            ['en:e322'] AS additives_tags,
+            [{{'lang': 'fr', 'text': 'Sucre, <b>huile</b>, _noisettes_ 13 %'}}]
+              AS ingredients_text, 'en:spreads' AS compared_to_category,
             ['en:spreads'] AS categories_tags, ['carrefour'] AS stores_tags,
-            ['brand'] AS brands_tags, ['en:france'] AS countries_tags,
+            ['brand'] AS brands_tags,
+            [CASE WHEN i = 1 THEN 'en:spain' ELSE 'en:france' END] AS countries_tags,
             CAST([] AS VARCHAR[]) AS data_quality_errors_tags,
             [{{'key': 'front_fr', 'rev': 12}}] AS images,
             10 AS unique_scans_n, false AS obsolete
@@ -53,6 +56,15 @@ def test_builds_and_publishes(tmp_path, monkeypatch):
     run(monkeypatch, "--parquet", make_parquet(tmp_path / "f.parquet"), "--out", out)
     assert count(out) == 30
     assert [p.name for p in out.parent.iterdir()] == ["foods.sqlite"]
+
+
+def test_keeps_the_ingredients_of_what_is_sold_in_france(tmp_path, monkeypatch):
+    out = tmp_path / "foods.sqlite"
+    run(monkeypatch, "--parquet", make_parquet(tmp_path / "f.parquet"), "--out", out)
+    db = sqlite3.connect(out)
+    rows = db.execute("SELECT ingredients, count(*) FROM products GROUP BY 1 ORDER BY 1").fetchall()
+    db.close()
+    assert rows == [(None, 1), ("Sucre, huile, noisettes 13 %", 29)]
 
 
 def test_a_failed_build_leaves_the_current_pack_untouched(tmp_path, monkeypatch):

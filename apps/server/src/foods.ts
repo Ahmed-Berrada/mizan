@@ -56,6 +56,8 @@ interface ProductRow {
   img_key: string | null;
   img_rev: number | null;
   popularity: number;
+  /** Absent from a food pack made before December 2026. */
+  ingredients?: string | null;
   c_n?: number | null;
   c_kcal?: number | null;
   c_sugars?: number | null;
@@ -100,6 +102,7 @@ function toProduct(row: ProductRow): Product {
     qualityErrors: words(row.quality_errors),
     image: row.img_key && row.img_rev ? { key: row.img_key, rev: row.img_rev } : null,
     popularity: row.popularity,
+    ingredients: row.ingredients ?? null,
     consensus: row.c_n
       ? {
           n: row.c_n,

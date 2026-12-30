@@ -23,7 +23,7 @@ export function makeFoodsDb(dir: string): string {
       serving_g REAL, kcal REAL, protein REAL, carbs REAL, sugars REAL, fat REAL, sat_fat REAL,
       fiber REAL, salt REAL, fvl REAL, alcohol REAL, polyols REAL, nutriscore_grade TEXT, nutriscore_score INTEGER, nova INTEGER,
       additives TEXT, category TEXT, categories TEXT, stores TEXT, countries TEXT, quality_errors TEXT, img_key TEXT,
-      img_rev INTEGER, popularity INTEGER NOT NULL DEFAULT 0);
+      img_rev INTEGER, popularity INTEGER NOT NULL DEFAULT 0, ingredients TEXT);
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE VIRTUAL TABLE products_fts USING fts5(name, brand, content='products', content_rowid='rowid',
       tokenize='unicode61 remove_diacritics 2', prefix='2 3');

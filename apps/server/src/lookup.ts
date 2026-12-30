@@ -9,7 +9,7 @@ import { RateLimiter } from './ratelimit';
  */
 
 const FIELDS =
-  'code,product_name,product_name_fr,product_name_en,brands,quantity,serving_size,serving_quantity,nutriments,nutriscore_grade,nutriscore_score,nova_group,additives_tags,compared_to_category,categories_tags,countries_tags,data_quality_errors_tags,image_front_url,obsolete';
+  'code,product_name,product_name_fr,product_name_en,brands,quantity,serving_size,serving_quantity,nutriments,nutriscore_grade,nutriscore_score,nova_group,additives_tags,ingredients_text_fr,ingredients_text,compared_to_category,categories_tags,countries_tags,data_quality_errors_tags,image_front_url,obsolete';
 const TIMEOUT_MS = 8000;
 const MAX_BYTES = 1024 * 1024;
 const FOUND_MS = 24 * 60 * 60 * 1000;
@@ -77,6 +77,7 @@ export function toProduct(code: string, answer: unknown): Product | null {
     qualityErrors: tags(raw.data_quality_errors_tags),
     image: image ? { key: image[1] as string, rev: Number(image[2]) } : null,
     popularity: 0,
+    ingredients: (text(raw.ingredients_text_fr, 1500) ?? text(raw.ingredients_text, 1500))?.replace(/<[^>]*>|[_*]/g, '') || null,
   };
 }
 

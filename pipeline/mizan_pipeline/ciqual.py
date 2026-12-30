@@ -129,7 +129,7 @@ def add_ciqual(alim_xml: Path, compo_xml: Path, db_path: Path) -> int:
                 (rowid, name, brand),
             )
         db.execute("DELETE FROM products WHERE code LIKE ?", (like,))
-        db.executemany(f"INSERT INTO products VALUES ({','.join('?' * 29)})", rows)
+        db.executemany(f"INSERT INTO products VALUES ({','.join('?' * 29)}, NULL)", rows)
         db.execute(
             "INSERT INTO products_fts (rowid, name, brand) "
             "SELECT rowid, name, brand FROM products WHERE code LIKE ?",

@@ -67,6 +67,19 @@ def pick_text(entries: list[dict] | None) -> str | None:
     return next((t for t in by_lang.values() if t), None)
 
 
+def ingredients_text(entries: list[dict] | None, limit: int = 1500) -> str | None:
+    """The list printed on the pack, without the marks the source puts around allergens."""
+    text = pick_text(entries)
+    if not text:
+        return None
+    text = re.sub(r"<[^>]*>", "", text).replace("_", "").replace("*", "")
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text or None
+    # Cut after a whole ingredient, and say so.
+    return text[:limit].rsplit(",", 1)[0].rstrip() + ", …"
+
+
 def additive_codes(additives_tags: list[str] | None) -> str | None:
     """['en:e330', 'en:e250'] -> 'e250 e330' (sorted, space-separated, None if empty)."""
     codes = sorted({slugify(t) for t in additives_tags or [] if t})

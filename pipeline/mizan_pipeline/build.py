@@ -22,7 +22,14 @@ import duckdb
 
 from mizan_pipeline.ciqual import add_ciqual
 from mizan_pipeline.consensus import add_consensus
-from mizan_pipeline.normalize import additive_codes, front_image, pick_text, slugify, stores_for
+from mizan_pipeline.normalize import (
+    additive_codes,
+    front_image,
+    ingredients_text,
+    pick_text,
+    slugify,
+    stores_for,
+)
 from mizan_pipeline.stats import add_stats
 from mizan_pipeline.usda import add_usda
 
@@ -61,7 +68,8 @@ CREATE TABLE products (
   quality_errors TEXT,
   img_key TEXT,
   img_rev INTEGER,
-  popularity INTEGER NOT NULL DEFAULT 0
+  popularity INTEGER NOT NULL DEFAULT 0,
+  ingredients TEXT
 );
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
@@ -91,7 +99,10 @@ def _select_sql(parquet: Path, limit: int | None) -> str:
       compared_to_category, categories_tags[-5:] AS categories_tags,
       stores_tags, brands_tags, countries_tags, data_quality_errors_tags,
       list_transform(images, lambda x: {{'key': x.key, 'rev': x.rev}}) AS images,
-      coalesce(unique_scans_n, 0) AS popularity
+      coalesce(unique_scans_n, 0) AS popularity,
+      -- Only for products sold in France: the others would double the size of the pack.
+      CASE WHEN list_contains(countries_tags, 'en:france') THEN ingredients_text END
+        AS ingredients_text
     FROM read_parquet('{parquet}')
     WHERE code IS NOT NULL AND len(product_name) > 0 AND NOT coalesce(obsolete, false)
     {f"LIMIT {limit}" if limit else ""}
@@ -128,6 +139,7 @@ def _row(r: dict) -> tuple | None:
         image[0] if image else None,
         image[1] if image else None,
         r["popularity"],
+        ingredients_text(r["ingredients_text"]),
     )
 
 
@@ -136,7 +148,7 @@ def build(parquet: Path, out: Path, limit: int | None = None) -> int:
     out.unlink(missing_ok=True)
     db = sqlite3.connect(out)
     db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;" + SCHEMA)
-    placeholders = ",".join("?" * 29)
+    placeholders = ",".join("?" * 30)
     seen: set[str] = set()
     count = 0
     started = time.monotonic()

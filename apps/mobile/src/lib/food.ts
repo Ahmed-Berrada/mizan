@@ -1,4 +1,4 @@
-import { commonByCode, commonFood, energyGap, fillFromMacros, zeroToCheck, type LoggedFood, type Meal, type Product } from '@mizan/core';
+import { commonByCode, commonFood, energyGap, fillFromMacros, isZeroDish, zeroToCheck, type LoggedFood, type Meal, type Product } from '@mizan/core';
 
 import type { ProductResponse, SearchHit } from './api';
 import { msg, num, t } from './i18n';
@@ -41,6 +41,9 @@ export const isQuick = (food: LoggedFood): boolean => food.code === null && food
 
 /** Kept at 0 kcal, perhaps from an empty label: to look into before showing it or using it again. */
 export const isSuspect = zeroToCheck;
+
+/** Its 0 kcal isn't shown as such before it is looked into (`useRealFood`). */
+export const isUnsure = (food: LoggedFood): boolean => isSuspect(food) || isZeroDish(food);
 
 export interface Portion {
   label: string;

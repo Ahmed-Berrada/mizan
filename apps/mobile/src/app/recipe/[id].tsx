@@ -1,4 +1,4 @@
-import { currentRecipes, recipeAsFood, recipeWeight, type LoggedFood, type Recipe, recipeProblem } from '@mizan/core';
+import { currentRecipes, isEmptyRecipe, recipeAsFood, recipeWeight, type LoggedFood, type Recipe, recipeProblem } from '@mizan/core';
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -166,7 +166,11 @@ function RecipeForm({ existing }: { existing: Recipe | null }) {
         <Button label={t('Add ingredient')} kind="secondary" onPress={() => setAdding(true)} />
       )}
 
-      {preview && portion ? (
+      {draft && isEmptyRecipe(draft) ? (
+        <Card>
+          <Body muted>{t('calories unknown')}</Body>
+        </Card>
+      ) : preview && portion ? (
         <Card>
           <Body style={{ fontWeight: '600' }}>
             {t('Per serving ({portion} g): {kcal} kcal · P {protein} g', {

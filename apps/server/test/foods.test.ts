@@ -252,6 +252,45 @@ describe('search', () => {
     expect(['risotto', 'filet de merlan'].map((q) => foods.search(q, 20, 'fr')[0]?.per100g.kcal)).toEqual([134, 92]);
   });
 
+  it('takes the plate rather than the packet, unless it was asked for or there is no other', () => {
+    const foods = pack([
+      ['990100020535', 'Lentille corail, sèche', 'CIQUAL', 328, 24, 49, 2],
+      ['990100020589', "Lentille corail, bouillie/cuite à l'eau", 'CIQUAL', 123, 9, 18, 0.5],
+      ['990100009640', 'Blé de Khorasan, cru', 'CIQUAL', 342, 15, 60, 2],
+      ['990100009641', 'Blé de Khorasan complet soufflé', 'CIQUAL', 378, 15, 70, 3],
+      ['990100012500', 'Crottin de chèvre, au lait cru', 'CIQUAL', 384, 20, 1, 33],
+      ['990100012501', 'Crottin de Chavignol (fromage de chèvre)', 'CIQUAL', 318, 19, 1, 26],
+      ['990100013160', 'Canneberge ou cranberry, séchée, sucrée', 'CIQUAL', 333, 0.2, 80, 1],
+      ['990100002075', 'Jus de canneberge ou cranberry', 'CIQUAL', 49.8, 0.2, 12, 0.1],
+      ['990100025947', 'Bouillon de volaille, déshydraté reconstitué', 'CIQUAL', 7.19, 0.5, 0.6, 0.3],
+      ['2000000001110', 'Bouillon de poule', 'Carrefour', 248, 9, 20, 14, null, 50],
+      ['990100001006', 'Vin doux', 'CIQUAL', 148, 0.1, 12, 0],
+      ['2000000001111', 'Sauce au porto', 'Carrefour', 383, 2, 12, 36, 'sauces', 50],
+      ['990100025955', 'Soupe asiatique, avec pâtes, préemballée à réchauffer', 'CIQUAL', 33.5, 1.5, 5, 0.6],
+      ['2000000001112', 'Soupe de nouilles', 'Dry', 371, 9, 70, 6, null, 50],
+      ['990100009085', 'Nouilles asiatiques cuisinées (boeuf, poulet, légumes…) non instantanées', 'CIQUAL', 140, 6, 18, 4],
+      ['2000000001113', 'Nouilles chinoises', 'Dry', 361, 12, 72, 2, null, 50],
+    ]);
+    const kcal = (q: string) => foods.search(q, 20, 'fr')[0]?.per100g.kcal;
+    expect(['lentilles corail', 'lentilles corail sèches', 'blé de khorasan', 'crottin de chèvre', 'cranberry', 'jus de cranberry'].map(kcal)).toEqual([123, 328, 342, 384, 333, 49.8]);
+    expect(['bouillon de poule', 'porto', 'soupe de nouilles', 'nouilles chinoises'].map(kcal)).toEqual([7.19, 148, 33.5, 140]);
+  });
+
+  it('ranks the same before and after the standings are in memory, in both languages', async () => {
+    const foods = pack([
+      ['2000000001120', 'Compote maison', null, 60, 0, 14, 0],
+      ['2000000001121', 'Compote', 'A', 61, 0, 14, 0, null, 3],
+      ['2000000001122', 'Compote', 'B', 62, 0, 14, 0, null, 90],
+      ['2000000001123', 'Compote de poire', 'C', null, null, null, null],
+      ['2000000001124', 'Compote', 'D', 64, 0, 14, 0, null, 3],
+    ]);
+    const all = () => (['fr', 'en'] as const).map((l) => foods.search('compote', 20, l).map((p) => p.code));
+    const before = all();
+    expect(before[0]).toHaveLength(5);
+    await foods.ready;
+    expect(all()).toEqual(before);
+  });
+
   it('does not correct a word that labels do use', () => {
     const foods = pack([['2000000001070', 'Cabriou', 'A', 300, 20, 1, 24]], ['cabrioux']);
     expect(foods.search('cabriou', 5, 'fr')[0]?.name).toBe('Cabriou');

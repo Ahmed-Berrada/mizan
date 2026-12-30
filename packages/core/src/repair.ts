@@ -11,6 +11,19 @@ export const dishesIn = (repairs: Repair[]): number => repairs.filter((r) => r.t
 
 const isRecipe = (food: LoggedFood) => food.code === null && food.brand === 'Recipe';
 
+/** A dish at exactly 0: `emptyDish` tells whether it really has none. */
+export const isZeroDish = (food: LoggedFood): boolean => isRecipe(food) && food.per100g.kcal === 0;
+
+/** Nobody knows the calories of any ingredient: the sum isn't 0, it is unknown. */
+export const isEmptyRecipe = (recipe: Pick<Recipe, 'ingredients'>): boolean => recipe.ingredients.length > 0 && recipe.ingredients.every((i) => zeroToCheck(i.food));
+
+/** A dish logged at 0 from such a recipe, as it was then. */
+export function emptyDish(food: LoggedFood, events: MizanEvent[]): boolean {
+  if (!isZeroDish(food)) return false;
+  const versions = events.flatMap((e) => (e.type === 'recipe' && dishKey(recipeAsFood(e.payload)) === dishKey(food) ? [e.payload] : []));
+  return versions.length > 0 && versions.every(isEmptyRecipe);
+}
+
 const dishKey = (food: LoggedFood) => `${food.name}:${food.per100g.kcal}`;
 
 /**

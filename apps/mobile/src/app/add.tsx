@@ -1,4 +1,4 @@
-import { buildDays, currentFavourites, currentRecipes, foodKey, learnedPortions, localDate, mealForTime, recipeAsFood, saysAll, servingGrams, usualFoods, type Entry, type LoggedFood, type Meal, type Product } from '@mizan/core';
+import { buildDays, currentFavourites, currentRecipes, emptyDish, foodKey, learnedPortions, localDate, mealForTime, recipeAsFood, saysAll, servingGrams, usualFoods, type Entry, type LoggedFood, type Meal, type Product } from '@mizan/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -146,6 +146,7 @@ function AddFood() {
       Keyboard.dismiss();
       const there = again ? undefined : inMeal(chosen, grams);
       if (there) return setPicked({ id: there.entryId, servingG });
+      if (emptyDish(chosen, events)) return notify(t('No ingredient of {name} has its calories: edit the recipe first.', { name: chosen.name }), 'info');
       // `again`: calories I have just typed, never replaced.
       const real = !again && isSuspect(chosen) ? await realFood(api, chosen).catch(() => null) : null;
       if (real?.state === 'unknown') {

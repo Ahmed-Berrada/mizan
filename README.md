@@ -21,6 +21,7 @@
   <img src="docs/screenshots/product.png" width="260" alt="Product page: a health score with every deduction explained">
 </p>
 
+> **Status: in use and growing, December 2026.** The server and the iPhone web app run on a home server. The business rules are in [docs/RULES.md](docs/RULES.md).
 
 ## How it works
 - `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).
@@ -44,6 +45,8 @@ cd pipeline && uv sync --dev && uv run pytest
 ```
 
 `pnpm e2e` exports the web app, then starts its own servers on free ports with an empty vault and a few made-up foods: no food pack, speech reader or microphone is needed. It isn't part of `pnpm check`. Once per machine, get the browser with `pnpm exec playwright install chromium`.
+
+Conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Data and licence
 Code: © 2026 Ahmed Berrada. All rights reserved. Food data © Open Food Facts contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); product photos CC BY-SA. Anatomical figures: adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan), shared under CC BY-SA 4.0 ([details](apps/mobile/assets/figures/LICENSE.md)). Scores are information, not medical advice.

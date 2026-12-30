@@ -6,6 +6,7 @@ import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Notices } from '@/components/Notices';
 import { Scanner } from '@/components/Scanner';
+import { ServerBanner } from '@/components/ServerBanner';
 import { Body, Button, Row, Screen, Title } from '@/components/ui';
 import { notify } from '@/lib/notify';
 import { useWatch } from '@/lib/useCare';
@@ -81,8 +82,10 @@ export default function Scan() {
         <View style={styles.frame} />
         <Text style={styles.hint}>{t('Point at a barcode')}</Text>
         <View style={[styles.bottom, { backgroundColor: p.card }]}>
+          {/* Down here: at the top it would hide what the camera says. */}
+          <ServerBanner />
           <Button label={t('Search or type a code')} kind="secondary" onPress={() => router.push('/search')} />
-          <Row style={{ gap: space.sm, marginTop: space.sm }}>
+          <Row style={{ gap: space.sm }}>
             <View style={{ flex: 1 }}>
               <Button label={myProducts} kind="secondary" onPress={() => router.push('/care')} />
             </View>
@@ -101,5 +104,5 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
   frame: { width: '78%', aspectRatio: 1.8, borderRadius: radius.lg, borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)' },
   hint: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  bottom: { position: 'absolute', bottom: space.xl, left: space.lg, right: space.lg, borderRadius: radius.md, padding: space.sm },
+  bottom: { position: 'absolute', bottom: space.xl, left: space.lg, right: space.lg, borderRadius: radius.md, padding: space.sm, gap: space.sm },
 });

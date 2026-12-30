@@ -2,8 +2,8 @@ import { asHeard, currentFavourites, currentRecipes, entryTotals, localDate, mea
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, View } from 'react-native';
 
 import { gramsOf, Stepper } from '@/components/Amount';
 import { Icon } from '@/components/FoodIcons';
@@ -11,17 +11,17 @@ import { Paired } from '@/components/Paired';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Card, Field, Row, Screen } from '@/components/ui';
-import { ApiError } from '@/lib/api';
 import { useApi } from '@/lib/connection';
 import { useCopy } from '@/lib/copy';
+import { readingProblem, type DictationProblem } from '@/lib/dictation';
 import { isReference, MEAL_NAME } from '@/lib/food';
 import { msg, num, t, tn } from '@/lib/i18n';
 import { amountFor, fetchFood, matchItem, type Match } from '@/lib/match';
 import { useTween } from '@/lib/motion';
 import { foodName } from '@/lib/names';
 import { asLastLogged, recentFoods, type RecentFood } from '@/lib/recent';
-import { recordSpeech, speechAvailable, type Recording, type SpeechProblem } from '@/lib/speech';
-import { radius, space, usePalette } from '@/lib/theme';
+import { recordSpeech, speechAvailable, type Recording } from '@/lib/speech';
+import { space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 import { useEvents } from '@/lib/useEvents';
 
@@ -39,19 +39,7 @@ type Line = Match & { id: string; typed: string; /** I typed the amount myself. 
 const toLine = (match: Match): Line => ({ ...match, id: randomUUID(), typed: match.food ? num(match.grams) : '' });
 const lineGrams = (line: Line) => gramsOf(line.typed);
 
-type Step = 'mic' | 'listening' | 'type' | 'reading' | 'review';
-
-const MICROPHONE: Record<SpeechProblem, string> = {
-  refused: msg('The microphone is blocked. Allow it for this site in the settings, then open Milon again.'),
-  no_microphone: msg('The microphone didn’t start. Close the other apps that use it, then try again.'),
-  dead: msg('The microphone is on but gives no sound. Close Milon completely, open it again, then try again.'),
-};
-
-function readingProblem(error: unknown): string {
-  if (error instanceof ApiError && error.locked) return msg('The server is locked after a restart.');
-  if (error instanceof ApiError && error.offline) return msg('Dictation needs the server, and it can’t be reached.');
-  return msg('The server couldn’t read what you said.');
-}
+type Step = 'mic' | 'listening' | 'reading' | 'review';
 
 function Voice() {
   const params = useLocalSearchParams<{ meal?: Meal; date?: string }>();
@@ -59,22 +47,44 @@ function Voice() {
   const date = params.date ?? localDate(new Date());
   const mealName = t(MEAL_NAME[meal]);
   const api = useApi();
-  const p = usePalette();
   const copy = useCopy();
-  const { data: events = [], isPending } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete', 'favourite']);
+  const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete', 'favourite']);
   const mine = useMemo<RecentFood[]>(() => {
     const logged = recentFoods(events, Infinity);
     const recipes = currentRecipes(events).map((r) => ({ food: recipeAsFood(r), grams: servingGrams(r) }));
     return [...asLastLogged(currentFavourites(events), logged), ...recipes, ...logged];
   }, [events]);
 
-  const [step, setStep] = useState<Step>(() => (speechAvailable() ? 'mic' : 'type'));
+  const [step, setStep] = useState<Step>('mic');
   const [problem, setProblem] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const [text, setText] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
   const session = useRef<Recording | null>(null);
-  useEffect(() => () => session.current?.cancel(), []);
+  // An answer that comes after I left must not move me.
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      session.current?.cancel();
+    };
+  }, []);
+
+  /** The add screen of this meal and day, keyboard ready. It takes the place of this one: back never returns to a stuck microphone. */
+  const typeInstead = useCallback(
+    (why?: DictationProblem) => {
+      session.current?.cancel();
+      const add = { pathname: '/add' as const, params: { meal, date, type: String(Date.now()), ...(why ? { why } : {}) } };
+      if (router.canDismiss()) router.dismissTo(add);
+      else router.replace(add);
+    },
+    [meal, date],
+  );
+  const canRecord = speechAvailable();
+  useEffect(() => {
+    if (!canRecord) typeInstead('unavailable');
+  }, [canRecord, typeInstead]);
 
   const read = async (said: string) => {
     setText(said);
@@ -84,17 +94,14 @@ function Voice() {
     setStep('review');
   };
 
-  const giveUp = (why: string) => {
-    setProblem(why);
-    setStep('type');
-  };
   const transcribe = async (sound: Uint8Array<ArrayBuffer>) => {
     setStep('reading');
     let said: string;
     try {
       said = asHeard((await api.speech(sound)).text);
     } catch (error) {
-      return giveUp(readingProblem(error));
+      if (!gone.current) typeInstead(readingProblem(error));
+      return;
     }
     if (said) return read(said);
     setProblem(msg('I didn’t hear any words. Speak closer to the phone.'));
@@ -105,12 +112,7 @@ function Voice() {
     setText('');
     setLevel(0);
     setStep('listening');
-    session.current = recordSpeech({ level: setLevel, done: (sound) => void transcribe(sound), fail: (why) => giveUp(MICROPHONE[why]) });
-  };
-  const type = () => {
-    session.current?.cancel();
-    setProblem(null);
-    setStep('type');
+    session.current = recordSpeech({ level: setLevel, done: (sound) => void transcribe(sound), fail: typeInstead });
   };
 
   const change = (id: string, patch: Partial<Line>) => setLines((all) => all.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -149,28 +151,8 @@ function Voice() {
             </>
           )}
           <View style={{ alignSelf: 'stretch' }}>
-            <Button label={t('Type instead')} kind="secondary" onPress={type} />
+            <Button label={t('Type instead')} kind="secondary" onPress={() => typeInstead()} />
           </View>
-        </View>
-      ) : null}
-
-      {step === 'type' ? (
-        <View style={{ gap: space.md }}>
-          {problem ? <Body>{t(problem)}</Body> : null}
-          <TextInput
-            accessibilityLabel={t('What did you eat?')}
-            placeholder={t('200 g of chicken, a banana and two eggs')}
-            placeholderTextColor={p.muted}
-            value={text}
-            onChangeText={setText}
-            multiline
-            autoFocus
-            maxLength={1000}
-            style={{ minHeight: 132, textAlignVertical: 'top', borderWidth: 1, borderRadius: radius.md, borderColor: p.border, backgroundColor: p.card, color: p.text, padding: space.md, fontSize: 18, lineHeight: 26 }}
-          />
-          <Body muted>{t('To dictate, tap the microphone on your keyboard.')}</Body>
-          <Button label={t('Find these foods')} onPress={() => read(text)} disabled={!text.trim() || isPending} />
-          {speechAvailable() ? <Button label={t('Try the microphone')} kind="secondary" onPress={speak} /> : null}
         </View>
       ) : null}
 
@@ -183,13 +165,13 @@ function Voice() {
 
       {step === 'review' ? (
         <>
-          <View>
-            <Body muted>{t('“{text}”', { text })}</Body>
-            <Tap onPress={type} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-              <Body style={{ color: p.accent, fontWeight: '600' }}>{t('Correct the text')}</Body>
-            </Tap>
-          </View>
-          {lines.length === 0 ? <Body>{t('No food understood. Correct the text, or try again.')}</Body> : null}
+          <Body muted>{t('“{text}”', { text })}</Body>
+          {lines.length === 0 ? (
+            <>
+              <Body>{t('No food understood. Try again, or type it.')}</Body>
+              <Button label={t('Type instead')} kind="secondary" onPress={() => typeInstead()} />
+            </>
+          ) : null}
           {lines.some((l) => l.offline && !l.food) ? <Body>{t('Search needs the server.')}</Body> : null}
           <View style={{ gap: space.sm }}>
           {lines.map((line) => (

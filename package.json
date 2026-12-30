@@ -4,12 +4,15 @@
   "packageManager": "pnpm@12.18.0",
   "scripts": {
     "lint": "pnpm -r --parallel lint",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p e2e",
     "test": "pnpm -r test",
     "lint:dead": "knip",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm lint:dead"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm lint:dead",
+    "e2e": "playwright test -c e2e"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/node": "^26.6.11",
     "knip": "^6.49.0",
     "typescript": "~6.0.3"
   }

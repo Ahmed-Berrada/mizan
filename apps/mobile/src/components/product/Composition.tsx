@@ -20,7 +20,7 @@ const NOVA_WORDS: Record<number, string> = {
 };
 
 function Why({ product, health }: { product: Product; health: HealthScore }) {
-  const { lowers, raises } = scoreReasons(product, health);
+  const { lowers, raises, notes } = scoreReasons(product, health);
   return (
     <Section title={t('Why this score')}>
       <View>
@@ -43,6 +43,14 @@ function Why({ product, health }: { product: Product; health: HealthScore }) {
         <View>
           <Body muted>{t('What raises it')}</Body>
           {raises.map((r) => (
+            <ReasonRow key={r.key} reason={r} gauge />
+          ))}
+        </View>
+      ) : null}
+      {notes.length > 0 ? (
+        <View>
+          <Body muted>{t('Good to know')}</Body>
+          {notes.map((r) => (
             <ReasonRow key={r.key} reason={r} gauge />
           ))}
         </View>

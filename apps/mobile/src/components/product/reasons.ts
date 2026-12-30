@@ -64,10 +64,16 @@ function fullWord(part: ScorePart, product: Product): string {
 /**
  * Why the score is what it is, from what the score itself counts and the nutrient marks.
  * `main` is the two that weigh the most: the nutrition points are shown by the nutrient furthest
- * over its mark when there is one.
+ * over its mark when there is one. A nutrient over its mark lowers nothing by itself: it only explains
+ * lost nutrition points. When none are lost, it goes to `notes`.
  */
-export function scoreReasons(product: Product, health: HealthScore): { lowers: Reason[]; raises: Reason[]; main: Reason[] } {
-  const over = overMarks(product.per100g);
+export function scoreReasons(product: Product, health: HealthScore): { lowers: Reason[]; raises: Reason[]; notes: Reason[]; main: Reason[] } {
+  const nutrition = health.parts.find((part) => part.key === 'nutrition');
+  const lost = nutrition?.deductions.length ?? 0;
+  const marked = overMarks(product.per100g);
+  const over = lost ? marked : [];
+  const good = goodMarks(product.per100g);
+  const known = nutrition?.points != null;
   const deductions = health.parts.flatMap((part) =>
     part.deductions.map((d) => ({
       part: part.key,
@@ -83,7 +89,7 @@ export function scoreReasons(product: Product, health: HealthScore): { lowers: R
     })),
   );
   const raises = [
-    ...goodMarks(product.per100g),
+    ...(known ? good : []),
     ...health.parts
       .filter((part) => part.points === part.max)
       .map((part) => ({ key: part.key, title: t(PART_TITLE[part.key]), word: fullWord(part, product), amount: `${part.points} / ${part.max}`, tone: 'good' as const })),
@@ -93,5 +99,9 @@ export function scoreReasons(product: Product, health: HealthScore): { lowers: R
   const shown = ranked.findIndex((d) => d.part === 'nutrition');
   const heavy = ranked.map((d, i) => (i === shown && worst ? worst : d.reason));
   if (shown < 0 && worst) heavy.push(worst);
-  return { lowers: [...over, ...deductions.map((d) => d.reason)], raises, main: [...heavy, ...others, ...raises].slice(0, 2) };
+  const notes = [
+    ...(lost ? [] : marked.map(({ key, title, amount }) => ({ key, title, amount, word: t('High, but takes no point off'), tone: 'poor' as const }))),
+    ...(known ? [] : good),
+  ];
+  return { lowers: [...over, ...deductions.map((d) => d.reason)], raises, notes, main: [...heavy, ...others, ...raises, ...notes].slice(0, 2) };
 }

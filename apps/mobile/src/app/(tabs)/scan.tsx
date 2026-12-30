@@ -1,7 +1,7 @@
 import { useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { router, useFocusEffect, usePathname } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Notices } from '@/components/Notices';
@@ -16,6 +16,8 @@ import { radius, space, usePalette } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
 const BARCODE = /^\d{8,14}$/;
+/** The other tabs. Logging a food ends on the first one. */
+const ELSEWHERE = ['/', '/train', '/progress', '/settings'];
 
 export default function Scan() {
   const p = usePalette();
@@ -32,6 +34,13 @@ export default function Scan() {
     sheetOpen.current = false;
     setSheet(null);
   }, []);
+
+  // Done with this product once I am on another tab; a page opened from the sheet comes back to it.
+  const elsewhere = ELSEWHERE.includes(usePathname());
+  if (elsewhere && sheet) setSheet(null);
+  useEffect(() => {
+    if (elsewhere) sheetOpen.current = false;
+  }, [elsewhere]);
 
   // The camera only runs while this tab is visible.
   useFocusEffect(

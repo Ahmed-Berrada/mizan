@@ -16,6 +16,8 @@ export const FR_SCAN: Record<string, string> = {
   'mark: {n} g': 'repère : {n} g',
   'What lowers the score, per 100 g': 'Ce qui baisse la note, pour 100 g',
   'What raises it': 'Ce qui la remonte',
+  'Good to know': 'À savoir',
+  'High, but takes no point off': 'Élevé, sans effet sur la note',
   'Raw or barely processed': 'Brut ou très peu transformé',
   'Kitchen ingredient': 'Ingrédient de cuisine',
   'Processed food': 'Produit transformé',

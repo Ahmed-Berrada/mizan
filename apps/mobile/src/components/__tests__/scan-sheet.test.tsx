@@ -45,11 +45,13 @@ jest.mock('expo-haptics', () => ({ impactAsync: async () => undefined, ImpactFee
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID() }));
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual<object>('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 const mockPush = jest.fn();
+let mockPath = '/scan';
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     router: { push: (to: unknown) => mockPush(to), back: jest.fn() },
     Stack: { Screen: () => null },
+    usePathname: () => mockPath,
     Redirect: ({ href }: { href: unknown }) => {
       useEffect(() => mockPush(href), [href]);
       return null;
@@ -104,7 +106,11 @@ async function mount(screen: ReactElement) {
     await act(async () => (node.props.onClick as (e: unknown) => void)({ nativeEvent: {}, persist: () => undefined, stopPropagation: () => undefined, currentTarget: 1, target: 1 }));
     await settle();
   };
-  return { text, press, nodes, unmount: () => act(async () => root.unmount()) };
+  const again = async (next: ReactElement) => {
+    await act(async () => root.render(<QueryClientProvider client={client}>{next}</QueryClientProvider>));
+    await settle();
+  };
+  return { text, press, nodes, again, unmount: () => act(async () => root.unmount()) };
 }
 
 type Screen = Awaited<ReturnType<typeof mount>>;
@@ -171,7 +177,14 @@ describe('the reasons', () => {
     expect(good.lowers).toEqual([]);
     expect(good.main.map((r) => r.word)).toEqual(['Lots of fibre', 'Nutri-Score A']);
     const none = { kcal: null, protein: null, carbs: null, sugars: null, fat: null, satFat: null, fiber: null, salt: null, fvl: null, alcohol: null, polyols: null };
-    expect(reasons({ nutriscore: null, nova: null, additives: [], per100g: none })).toEqual({ lowers: [], raises: [], main: [] });
+    expect(reasons({ nutriscore: null, nova: null, additives: [], per100g: none })).toEqual({ lowers: [], raises: [], notes: [], main: [] });
+  });
+
+  it('never says that a nutrient lowers a score that lost nothing', () => {
+    const walnuts = reasons({ nutriscore: { grade: 'a', points: null }, nova: 1, additives: [], per100g: { ...product().per100g, sugars: 3, fat: 65, satFat: 6.5, fiber: 6.7 } });
+    expect(walnuts.lowers).toEqual([]);
+    expect(walnuts.main.map((r) => r.word)).toEqual(['Lots of fibre', 'Nutri-Score A']);
+    expect(walnuts.notes.map((r) => r.key)).toEqual(['fat', 'satFat']);
   });
 });
 
@@ -341,5 +354,26 @@ it('a scan raises the sheet, reads nothing else, and needs the pack to leave bef
   await scan(CODE);
   expect(mockRecord).toHaveBeenCalledTimes(2);
   clock.mockRestore();
+  await s.unmount();
+});
+
+it('is ready for the next product once another tab was opened, but keeps the sheet under a page', async () => {
+  const up = (s: Screen) => s.nodes((p) => p.testID === 'scan-sheet').length > 0;
+  const s = await mount(<Scan />);
+  const go = async (path: string) => {
+    mockPath = path;
+    await s.again(<Scan />);
+  };
+  await act(async () => mockOnCode(CODE));
+  await settle();
+  await go('/log/1');
+  await go('/scan');
+  expect(up(s)).toBe(true);
+  await go('/');
+  await go('/scan');
+  expect(up(s)).toBe(false);
+  await act(async () => mockOnCode('3000000000014'));
+  await settle();
+  expect(up(s)).toBe(true);
   await s.unmount();
 });

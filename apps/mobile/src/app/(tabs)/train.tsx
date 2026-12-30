@@ -13,7 +13,7 @@ import {
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Appear } from '@/components/Appear';
@@ -60,12 +60,22 @@ export default function Train() {
 
   // A finished session still waiting for "keep it?", for instance after the app was closed on it.
   const [ask, setAsk] = useState(loadAsk);
-  useFocusEffect(useCallback(() => setAsk(loadAsk()), []));
+  // A second press before the page has opened would start another session on top of the first.
+  const leaving = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      leaving.current = false;
+      setAsk(loadAsk());
+    }, []),
+  );
   const unanswered = ask && events.some((e) => e.type === 'workout_finish' && e.payload.workoutId === ask.workoutId) ? ask.workoutId : null;
   const missing = missingSessions(routines);
 
-  const open = (id: string, routineId?: string | null) =>
+  const open = (id: string, routineId?: string | null) => {
+    if (leaving.current) return;
+    leaving.current = true;
     router.push({ pathname: '/workout/[id]', params: { id, ...(routineId ? { routineId } : {}) } });
+  };
   const start = (routineId?: string) => open(randomUUID(), routineId);
   const editRoutine = (id: string) => router.push({ pathname: '/routine/[id]', params: { id } });
 

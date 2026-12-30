@@ -111,7 +111,9 @@ export function ScanSheet({ code, onClose }: { code: string; onClose: () => void
         >
           <View onLayout={(e) => (full ? undefined : measure('content')(e.nativeEvent.layout.height))} style={{ gap: space.md, paddingBottom: space.md }}>
             {top}
-            {full && details ? <View style={{ paddingTop: space.md }}>{details}</View> : peek}
+            {full && details ? <View style={{ paddingTop: space.md }}>{details}</View> : null}
+            {/* Kept while the finger is down: it may have started here, and a phone forgets the touch of what is removed. */}
+            {open && details ? null : <View style={full && details ? { display: 'none' } : null}>{peek}</View>}
           </View>
         </ScrollView>
         {footer ? (

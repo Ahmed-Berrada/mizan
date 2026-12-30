@@ -25,6 +25,14 @@ export class ApiError extends Error {
   }
 }
 
+const lockedListeners = new Set<() => void>();
+
+/** Told whenever any request is answered \"locked\" (423). */
+export function onServerLocked(listener: () => void): () => void {
+  lockedListeners.add(listener);
+  return () => void lockedListeners.delete(listener);
+}
+
 export interface Connection {
   serverUrl: string;
   token?: string;
@@ -127,6 +135,7 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
     }
+    if (res.status === 423) lockedListeners.forEach((listener) => listener());
     if (!res.ok) throw new ApiError(res.status, body.error ?? 'error');
     return body as T;
   }

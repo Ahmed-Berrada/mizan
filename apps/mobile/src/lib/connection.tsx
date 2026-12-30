@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { ApiError, createApi, type Api, type Connection } from './api';
+import { ApiError, createApi, onServerLocked, type Api, type Connection } from './api';
 import { importFromHealth } from './health/sync';
 import { localEvents, onLocalChange, syncCounts, wipeLocal } from './localdb';
+import { serverState, type ServerState } from './serverState';
 import { clearConnection, loadConnection, saveConnection } from './settings';
 import { syncOnce, SyncRunner, type SyncResult } from './sync';
 
@@ -25,6 +26,9 @@ interface ConnectionState {
   pending: number;
   /** Events the server refused. They stay on the phone and are retried after a server update. */
   rejected: number;
+  /** How the server answered last; null until it has been asked. */
+  server: ServerState | null;
+  checkServer: () => Promise<void>;
   connect: (conn: Required<Connection>) => Promise<void>;
   /** Pair again (a revoked phone, a new address) and keep everything on the phone. */
   reconnect: (conn: Required<Connection>) => Promise<void>;
@@ -63,6 +67,41 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   );
 
   const api = useMemo(() => (conn ? createApi(conn) : null), [conn]);
+
+  // Asked at opening, on return to the app and when a request says "locked": never in a loop of its own.
+  const [answer, setAnswer] = useState<{ api: Api; state: ServerState } | null>(null);
+  const asked = useRef(0);
+  const answered = useRef<ServerState | null>(null);
+  const checkServer = useCallback(async () => {
+    if (!api) return;
+    const mine = ++asked.current;
+    const state = await serverState(api);
+    // A later question has the fresher answer.
+    if (mine !== asked.current) return;
+    answered.current = state;
+    setAnswer({ api, state });
+  }, [api]);
+  const server = answer && answer.api === api ? answer.state : null;
+
+  useEffect(() => {
+    void checkServer();
+    const unlisten = onServerLocked(() => void checkServer());
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void checkServer();
+    });
+    return () => {
+      unlisten();
+      sub.remove();
+    };
+  }, [checkServer]);
+
+  // The regular sync also shows when the server went away or came back: ask again only then.
+  useEffect(() => {
+    if (!lastSync) return;
+    const last = answered.current;
+    const changed = lastSync.ok ? last === 'locked' || last === 'unreachable' : lastSync.reason === 'offline' && last === 'ready';
+    if (changed) void checkServer();
+  }, [lastSync, checkServer]);
 
   const runner = useMemo(
     () =>
@@ -123,6 +162,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       api,
       lastSync,
       ...counts,
+      server,
+      checkServer,
       sync,
       connect: switchTo,
       reconnect: switchTo,
@@ -144,7 +185,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         setConn(null);
       },
     };
-  }, [ready, conn, api, lastSync, counts, sync, runner, refreshCounts]);
+  }, [ready, conn, api, lastSync, counts, server, checkServer, sync, runner, refreshCounts]);
 
   // Screens never see the moment before the saved connection is read.
   return <Ctx.Provider value={value}>{ready ? children : null}</Ctx.Provider>;

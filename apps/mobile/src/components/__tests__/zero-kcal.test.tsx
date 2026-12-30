@@ -143,6 +143,14 @@ describe('the journal', () => {
     await screen.unmount();
   });
 
+  it('leaves the calories I typed myself and the sum of a recipe', async () => {
+    eat(food('Sauce piquante', null, 4, { brand: null }));
+    eat(food('Bouillon piquante', null, 1.5, { brand: 'Recipe' }));
+    const screen = await mount(<Today />);
+    expect(screen.has(REPAIR)).toBe(false);
+    await screen.unmount();
+  });
+
   it('leaves water alone', async () => {
     eat(food('Source des Bois', WATER, 0));
     eat(food('Thé vert', null, 0));

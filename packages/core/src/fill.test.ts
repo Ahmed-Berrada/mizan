@@ -81,6 +81,23 @@ describe('filling', () => {
   });
 });
 
+describe('next to nothing on a label', () => {
+  const label = (name: string, category: string, kcal: number) => makeProduct({ name, category, categories: [category], per100g: { kcal, protein: null, carbs: null, fat: null, sugars: null, satFat: null, fiber: null, salt: null } });
+
+  it('is right for a sugar-free drink, whose other values are missing', () => {
+    for (const p of [label('Monster Ultra', 'energy-drinks', 2), label('Red Bull Sugarfree', 'artificially-sweetened-beverages', 3), label('Perrier pamplemousse', 'eau-minerale-gazeuse', 1)]) {
+      expect(energyGap(p), p.name).toBe('none');
+      expect(energyDoubt(p, 45), p.name).toBeNull();
+    }
+  });
+
+  it('says nothing for a food, nor when it is exactly 0', () => {
+    expect(energyGap(label('Chips', 'crisps', 2))).toBe('unknown');
+    expect(energyGap(label('Boulettes', 'plant-based-foods-and-beverages', 2))).toBe('unknown');
+    expect(energyGap(label('Limonade', 'sodas', 0))).toBe('unknown');
+  });
+});
+
 describe('a brand product is refused', () => {
   const sauce = (per100g: Partial<Per100g> = {}, over = {}) => makeProduct({ name: 'Sauce Sriracha', brand: 'Carrefour', category: 'sriracha-sauces', per100g: { kcal: 139, protein: 0.9, carbs: 32, sugars: 30, fat: 0.5, satFat: 0.1, fiber: 0, salt: 5, ...per100g }, ...over });
 
@@ -132,8 +149,10 @@ describe('my usual brand', () => {
   });
 
   it('is the same food when its name says little more', () => {
-    const beyond = (asked: string, name: string) => wordsBeyond([asked], { name, brand: 'Carrefour' });
-    expect(beyond('sriracha', 'Sauce Sriracha')).toBe(0);
+    const beyond = (asked: string, name: string, isSauce = false) => wordsBeyond([asked], { name, brand: 'Carrefour' }, isSauce);
+    expect(beyond('sriracha', 'Sauce Sriracha', true)).toBe(0);
+    expect(beyond('nem', 'Sauce Nems')).toBe(Infinity);
+    expect([beyond('gaufre', 'Gaufrettes'), beyond('macaron', 'Macaroni'), beyond('colin', 'Colines')]).toEqual([Infinity, Infinity, Infinity]);
     expect(beyond('yaourt', 'Yaourt nature Carrefour')).toBe(0);
     expect(beyond('moutarde', 'Moutarde de Dijon')).toBe(1);
     expect(beyond('moutarde', 'Porc moutarde')).toBe(Infinity);

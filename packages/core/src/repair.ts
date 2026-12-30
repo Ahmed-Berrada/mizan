@@ -6,6 +6,9 @@ import { currentRecipes, recipeAsFood } from './recipes';
 
 /** Foods kept at 0 kcal by mistake, wherever they are: the journal, the favourites and the recipes. */
 
+/** How many logged dishes a repair changes, beyond the foods it names. */
+export const dishesIn = (repairs: Repair[]): number => repairs.filter((r) => r.type === 'food_entry' && isRecipe(r.payload.food)).length;
+
 const isRecipe = (food: LoggedFood) => food.code === null && food.brand === 'Recipe';
 
 /** Each food to look into, once. A recipe is only as wrong as its ingredients, so those are listed instead. */
@@ -18,11 +21,11 @@ export function zerosToCheck(events: MizanEvent[]): LoggedFood[] {
   return [...new Map(foods.map((f) => [foodKey(f), f])).values()];
 }
 
-type Repair = Extract<MizanEvent, { type: 'food_entry' | 'favourite' | 'recipe' }> extends infer E ? (E extends { type: infer T; payload: infer P } ? { type: T; payload: P } : never) : never;
+export type Repair = Extract<MizanEvent, { type: 'food_entry' | 'favourite' | 'recipe' }> extends infer E ? (E extends { type: infer T; payload: infer P } ? { type: T; payload: P } : never) : never;
 
 /**
  * The edits that put real values (`real`, by `foodKey`) in place of those zeros, amounts and days
- * unchanged. A dish logged from a recipe follows it only when it was logged from it as it is now.
+ * unchanged. A dish logged from a recipe follows the version of it that it was logged from.
  */
 export function repairZeros(events: MizanEvent[], real: ReadonlyMap<string, LoggedFood>): Repair[] {
   const repairs: Repair[] = [];
@@ -30,10 +33,12 @@ export function repairZeros(events: MizanEvent[], real: ReadonlyMap<string, Logg
 
   const dishes = new Map<string, LoggedFood>();
   const dishKey = (food: LoggedFood) => `${food.name}:${food.per100g.kcal}`;
-  for (const recipe of currentRecipes(events)) {
-    if (!recipe.ingredients.some((i) => direct(i.food))) continue;
+  const current = new Set(currentRecipes(events));
+  for (const event of events) {
+    if (event.type !== 'recipe' || !event.payload.ingredients.some((i) => direct(i.food))) continue;
+    const recipe = event.payload;
     const fixed = { ...recipe, ingredients: recipe.ingredients.map((i) => ({ ...i, food: direct(i.food) ?? i.food })) };
-    repairs.push({ type: 'recipe', payload: fixed });
+    if (current.has(recipe)) repairs.push({ type: 'recipe', payload: fixed });
     dishes.set(dishKey(recipeAsFood(recipe)), recipeAsFood(fixed));
   }
   const repaired = (food: LoggedFood) => (isRecipe(food) ? (dishes.get(dishKey(food)) ?? null) : direct(food));

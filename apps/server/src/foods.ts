@@ -203,10 +203,23 @@ const DEFAULTS_READ = 120;
 const MAX_DEFAULTS = 3;
 /** A name may say this much more than what was typed and still be the same food. */
 const MAX_BEYOND = 2;
+/** From this share of its labels saying "sauce", what was asked is one. */
+const SAUCE_SHARE = 0.3;
 /** Listed after the same food as it is eaten. */
-const NOT_AS_EATEN = new Set(['cru', 'crue', 'raw', 'seche', 'sechee', 'dried', 'poudre', 'powder', 'surgele', 'surgelee', 'frozen']);
+const NOT_AS_EATEN = new Set(['cru', 'crue', 'raw', 'seche', 'sechee', 'dried', 'poudre', 'powder', 'fume', 'fumee', 'smoked', 'surgele', 'surgelee', 'frozen']);
 
 const farApart = (a: Product, b: Product) => Math.abs((a.per100g.kcal ?? 0) - (b.per100g.kcal ?? 0)) > 0.4 * (b.per100g.kcal ?? 0);
+
+/**
+ * Where a reference name says one of the words first: 0 as the food itself ("Poulet, haut de
+ * cuisse", "Bette ou blette"), 1 as a cut of it ("Porc, filet mignon cuit"), null elsewhere.
+ */
+function placeIn(name: string, wanted: string[]): 0 | 1 | null {
+  const [food = '', ...cuts] = name.split(/[,(]/);
+  const says = (part: string) => wanted.includes(genderless(foodWords(part)[0] ?? ''));
+  if (food.split(/ ou | or /).some(says)) return 0;
+  return cuts.slice(0, 1).some(says) ? 1 : null;
+}
 
 /** One opened food pack file. */
 class FoodPack {
@@ -309,13 +322,13 @@ class FoodPack {
         const w = foodWords(product.name);
         // "Crème, 30 % MG" is cream, "Crème de cassis" isn't.
         const other = foodWords(product.name.split(/[,(]/)[0] as string).some((x) => !wanted.includes(genderless(x)) && !/^(\d+|mg)$/.test(x));
-        return { product, words: w.map(genderless), length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) };
+        return { product, words: w.map(genderless), place: placeIn(product.name, wanted), length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) };
       })
-      .filter(({ product, words: w }) => product.code !== code && wanted.every((x) => w.includes(x)))
-      // "Poulet, haut de cuisse" for "haut de cuisse de poulet": any word I said may come first.
-      .filter(({ words: w }) => wanted.includes(w[0] as string))
+      .filter(({ product, place, words: w }) => product.code !== code && place !== null && wanted.every((x) => w.includes(x)))
       .sort((a, b) => Number(a.words[0] !== wanted[0]) - Number(b.words[0] !== wanted[0]) || a.length - b.length);
-    return [...(first ? [first] : []), ...found.map((f) => f.product)].slice(0, MAX_GENERIC);
+    // "Mouton, gigot cru" is a gigot, as long as nothing is called so first.
+    const best = Math.min(...found.map((f) => f.place ?? 0));
+    return [...(first ? [first] : []), ...found.filter((f) => f.place === best).map((f) => f.product)].slice(0, MAX_GENERIC);
   }
 
   /**
@@ -342,7 +355,10 @@ class FoodPack {
     const seen = new Set(references.map((p) => p.code));
     const products = read(query, limit).filter((p) => !seen.has(p.code));
     const asked = terms.flatMap((t) => [t.typed, ...t.slips]).flatMap(foodWords);
-    const beyond = (p: Product) => wordsBeyond(asked, p);
+    // "sriracha" is mostly said of sauces, "nems" isn't, nor anything the reference tables know by that name.
+    const named = `name : (${groups.join(' AND ')})`;
+    const sauces = !references.length && (this.countStmt.get(`${named} AND name : (sauce OR sauces)`, MAX_WEIGHED) ?? 0) >= SAUCE_SHARE * (this.countStmt.get(named, MAX_WEIGHED) ?? 0);
+    const beyond = (p: Product) => wordsBeyond(asked, p, sauces);
 
     // What similar products agree on, to tell a wrong label from a right one.
     const typical = agreedKcal([...products.filter((p) => !p.filled && beyond(p) <= MAX_BEYOND && energyDoubt(p) === null), ...references]);
@@ -362,8 +378,8 @@ class FoodPack {
     };
     const mine = branded
       ? []
-      : read(`brand : carrefour AND name : (${groups.join(' AND ')})`, DEFAULTS_READ)
-          .filter((p) => isDefaultBrand(p) && !seen.has(p.code) && beyond(p) <= (packed ? MAX_BEYOND : 0) && fits(p))
+      : read(`brand : carrefour AND ${named}`, DEFAULTS_READ)
+          .filter((p) => isDefaultBrand(p) && !seen.has(p.code) && beyond(p) <= (packed && reference ? MAX_BEYOND : 0) && fits(p))
           .sort((a, b) => beyond(a) - beyond(b) || b.popularity - a.popularity)
           .slice(0, MAX_DEFAULTS);
     // Said "yaourt", a plain one is meant: of an everyday food only the same one takes the place of the reference.

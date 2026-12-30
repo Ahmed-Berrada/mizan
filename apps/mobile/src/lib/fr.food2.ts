@@ -44,6 +44,8 @@ export const FR: Record<string, string> = {
   // Foods that were logged with an empty label
   '{n} food was counted as 0 kcal because its label was empty.': '{n} aliment était compté à 0 kcal, car son étiquette était vide.',
   '{n} foods were counted as 0 kcal because their label was empty.': '{n} aliments étaient comptés à 0 kcal, car leur étiquette était vide.',
+  'Also corrects {n} dish logged from my recipes.': 'Corrige aussi {n} plat noté depuis mes recettes.',
+  'Also corrects {n} dishes logged from my recipes.': 'Corrige aussi {n} plats notés depuis mes recettes.',
   'like {name}': 'comme {name}',
   'Leave {name} as it is': 'Laisser {name} tel quel',
   'calories unknown': 'calories inconnues',

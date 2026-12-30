@@ -1,4 +1,4 @@
-import { foodKey, repairZeros, zerosToCheck, type LoggedFood, type MizanEvent } from '@mizan/core';
+import { dishesIn, foodKey, repairZeros, zerosToCheck, type LoggedFood, type MizanEvent } from '@mizan/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -50,6 +50,8 @@ function Offer({ events, suspects }: { events: MizanEvent[]; suspects: LoggedFoo
     },
   });
   if (!found.length) return null;
+  const repairs = repairZeros(events, new Map(found.map(({ was, food }) => [foodKey(was), food])));
+  const dishes = dishesIn(repairs);
   const leave = async (food: LoggedFood) => {
     await setSetting(LEFT_KEY, JSON.stringify([...new Set([...(left ?? []), foodKey(food)])]));
     await queryClient.invalidateQueries({ queryKey: [LEFT_KEY] });
@@ -78,10 +80,11 @@ function Offer({ events, suspects }: { events: MizanEvent[]; suspects: LoggedFoo
           );
         })}
       </View>
+      {dishes > 0 && <Body muted>{tn(dishes, 'Also corrects {n} dish logged from my recipes.', 'Also corrects {n} dishes logged from my recipes.')}</Body>}
       <Button
         label={t('Put the real values')}
         onPress={async () => {
-          await recordAll(repairZeros(events, new Map(found.map(({ was, food }) => [foodKey(was), food]))));
+          await recordAll(repairs);
           await queryClient.invalidateQueries({ queryKey: ['events'] });
           notify(t('Values corrected'));
         }}

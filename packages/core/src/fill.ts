@@ -34,6 +34,11 @@ const macrosSayNothing = (p: Pick<Product, 'name' | 'category' | 'categories'>) 
 /** Zero, or nearly, is what this kind of product has: similar products with calories say nothing about it. */
 export const mayHaveNoEnergy = (p: Pick<Product, 'name' | 'category' | 'categories'>): boolean => macrosSayNothing(p) || matches(p, ZERO_DRINK, ZERO_DRINK_NAME);
 
+/** Any drink: a sugar-free soda really has 2 kcal, whatever its label leaves out. */
+const DRINK = /(^|-)(beverages?|drinks?|sodas?|colas?|lemonades?|waters?|eaux?|boissons?|juices?|teas?|coffees?|beers?|kombuchas?)(-|$)/;
+const isDrink = (p: Pick<Product, 'category' | 'categories'>): boolean =>
+  [p.category ?? '', ...p.categories].some((c) => !/-in-|foods-and-beverages/.test(c) && DRINK.test(c));
+
 /** Under this, "0" and "1" are what people type to get past a form. */
 const TINY_KCAL = 5;
 /** Macros worth at least this many kcal contradict a zero. */
@@ -52,8 +57,9 @@ export function energyGap(p: Pick<Product, 'name' | 'category' | 'categories' | 
   const macros = [protein, carbs, fat];
   const blank = kcal === 0 && macros.every((v) => v === null || v === 0);
   const ones = kcal > 0 && macros.every((v) => v === kcal);
-  // Next to nothing, and nothing to check it against.
-  return blank || ones || macros.includes(null) ? 'unknown' : 'none';
+  if (blank || ones) return 'unknown';
+  // Next to nothing, and nothing to check it against: believed of a drink that says so, not of crisps.
+  return macros.includes(null) && (kcal === 0 || !isDrink(p)) ? 'unknown' : 'none';
 }
 
 const median = (values: number[]): number => {
@@ -122,6 +128,8 @@ const unlabelled = ({ name, per100g }: LoggedFood) => ({ name, category: null, c
  * server can tell.
  */
 export function zeroToCheck(food: LoggedFood): boolean {
+  // Calories I typed myself, or the sum of a recipe: nobody knows better. An empty label leaves exactly 0.
+  if (food.code === null && (food.brand === 'Recipe' || food.per100g.kcal > 0)) return false;
   return food.per100g.kcal < TINY_KCAL && (energyGap(unlabelled(food)) !== 'none' || !mayHaveNoEnergy(unlabelled(food)));
 }
 
@@ -154,7 +162,7 @@ export const farFrom = (kcal: number, typical: number): boolean => Math.abs(kcal
 export function energyDoubt(p: Product, typical: number | null = null): 'none' | 'macros' | 'similar' | null {
   if (p.corrected?.includes('kcal')) return null;
   const { kcal, issues } = checkProduct(p);
-  const nothing = mayHaveNoEnergy(p);
+  const nothing = mayHaveNoEnergy(p) || (isDrink(p) && energyGap(p) === 'none');
   if (kcal === null || (kcal < TINY_KCAL && !nothing)) return 'none';
   if (issues.some((i) => NOT_BELIEVED.has(i.code))) return 'macros';
   return typical !== null && !nothing && farFrom(kcal, typical) ? 'similar' : null;
@@ -171,14 +179,19 @@ export const isPackedReference = ({ code, name }: Pick<Product, 'code' | 'name'>
   !/\b(faite? maison|crue?s?|frais|fraiches?)\b/.test(plain(name)) && (/preemball/.test(plain(name)) || PACKED_GROUPS.test(code));
 
 /** Said of a food, it leaves it what it is. */
-const SAYS_LITTLE = new Set(['nature', 'plain', 'bio', 'organic', 'classic', 'classique', 'original', 'extra', 'sauce', 'aliment', 'moyen', 'france', 'francai', 'francaise'].map(genderless));
+const SAYS_LITTLE = new Set(['nature', 'plain', 'bio', 'organic', 'classic', 'classique', 'original', 'extra', 'aliment', 'moyen', 'france', 'francai', 'francaise'].map(genderless));
 
-/** How many words of a product's name say more than what was asked, its brand aside; Infinity when it starts as another food. */
-export function wordsBeyond(asked: string[], p: Pick<Product, 'name' | 'brand'>): number {
+/**
+ * How many words of a product's name say more than what was asked, its brand aside; Infinity when
+ * it starts as another food. Whole words only: "gaufrettes" aren't "gaufres". `isSauce`: what was
+ * asked is a sauce, so the word adds nothing; "Sauce nems" isn't a nem.
+ */
+export function wordsBeyond(asked: string[], p: Pick<Product, 'name' | 'brand'>, isSauce = false): number {
   const wanted = asked.map(genderless);
   const brand = new Set(foodWords(p.brand ?? ''));
-  const said = foodWords(p.name).filter((w) => !brand.has(w) && /[a-z]{2}/.test(w)).map(genderless);
-  const telling = said.filter((w) => !SAYS_LITTLE.has(w) || wanted.includes(w));
-  if (!telling.length || !wanted.some((w) => (telling[0] as string).startsWith(w))) return Infinity;
-  return telling.filter((w) => !wanted.some((x) => w.startsWith(x))).length;
+  const said = foodWords(p.name).filter((w) => !brand.has(w) && /[a-z]{2}/.test(w));
+  const telling = said.filter((w) => asked.includes(w) || !(SAYS_LITTLE.has(genderless(w)) || (isSauce && w === 'sauce')));
+  // Gender is only forgiven further on: "colines" are candies, "colin" is a fish.
+  if (!telling.length || !asked.includes(telling[0] as string)) return Infinity;
+  return telling.filter((w) => !wanted.includes(genderless(w))).length;
 }

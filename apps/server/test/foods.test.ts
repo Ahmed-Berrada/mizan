@@ -134,7 +134,7 @@ describe('search', () => {
     const add = db.prepare("INSERT INTO products (code, name, brand, kcal, protein, carbs, fat, category, popularity, countries) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'france')");
     for (const [code, name, brand, kcal, protein = 0, carbs = 0, fat = 0, category = null, popularity = 0] of rows) add.run(code, name, brand, kcal, protein, carbs, fat, category, popularity);
     common.forEach((word, w) => {
-      for (let i = 0; i < 60; i++) add.run(`21${w}${String(i).padStart(10, '0')}`, `Plat préparé au ${word} numéro ${i}`, 'Filler', 100, 5, 10, 4, null, 0);
+      for (let i = 0; i < 60; i++) add.run(`21${w}${String(i).padStart(10, '0')}`, `Plat préparé ${word === 'sriracha' && i % 2 ? 'sauce' : 'au'} ${word} numéro ${i}`, 'Filler', 100, 5, 10, 4, null, 0);
     });
     db.exec("INSERT INTO products_fts (products_fts) VALUES ('rebuild')");
     db.close();
@@ -206,6 +206,26 @@ describe('search', () => {
     for (const q of ['hautes cuisses de poulet', 'haut cuisse poulet', 'hautes cuisses de poulets']) {
       expect(foods.search(q, 20, 'fr').map((p) => p.per100g.kcal), q).toEqual([171, 212]);
     }
+  });
+
+  it('never puts another food in the place of the one I said', () => {
+    const foods = pack([
+      ['2000000001080', 'Colines', 'Carrefour', 369, 1, 90, 1, 'candies', 50],
+      ['990100026129', 'Lieu jaune ou colin, cru', 'CIQUAL', 75.5, 17, 0, 0.8],
+      ['990100026192', 'Lieu jaune ou colin, cuit', 'CIQUAL', 97.8, 22, 0, 1],
+      ['2000000001081', 'Gaufrettes', 'Carrefour', 533, 5, 60, 30, 'wafers', 50],
+      ['990100023850', 'Gaufre bruxelloise ou liégeoise nature, artisanale', 'CIQUAL', 301, 6, 37, 14],
+      ['2000000001082', 'Sauce Nems', 'Carrefour', 123, 1, 29, 0.1, 'sauces', 50],
+      ['990100025674', 'Nem ou pâté impérial, préemballé, cuit (aliment moyen)', 'CIQUAL', 216, 8, 21, 11],
+      ['2000000001083', 'Gigot de mouton moutarde', 'Carrefour', 136, 18, 1, 6.7, null, 50],
+      ['990100021006', 'Mouton, gigot cru', 'CIQUAL', 225, 18, 0, 17],
+    ]);
+    expect(['colin', 'gaufre', 'nems', 'gigot'].map((q) => first(foods, q)?.slice(1))).toEqual([
+      ['CIQUAL', 97.8, true],
+      ['CIQUAL', 301, true],
+      ['CIQUAL', 216, true],
+      ['CIQUAL', 225, true],
+    ]);
   });
 
   it('does not correct a word that labels do use', () => {

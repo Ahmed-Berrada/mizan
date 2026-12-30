@@ -4,7 +4,7 @@ import type { LoggedFood, MizanEvent, Recipe } from './events';
 import { buildDays } from './nutrition';
 import { currentFavourites, foodKey } from './personal';
 import { currentRecipes, recipeAsFood } from './recipes';
-import { repairZeros, zerosToCheck } from './repair';
+import { dishesIn, repairZeros, zerosToCheck } from './repair';
 
 let n = 0;
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -30,6 +30,11 @@ describe('zerosToCheck', () => {
   it('finds each one once, wherever it is, and leaves water, tea and real values', () => {
     const events = [eat(food('Sauce', 0, '30000014')), eat(food('Sauce', 0, '30000014')), eat(food('Thé vert', 0)), eat(food('Eau minérale', 0)), eat(food('Coca zéro', 0.3)), eat(food('Riz', 150)), event('favourite', { food: food('Bouillie', 0), grams: 100, on: true }), event('recipe', recipe({ ingredients: [{ food: food('Farce', 0), grams: 10 }] }))];
     expect(zerosToCheck(events).map((f) => f.name)).toEqual(['Sauce', 'Bouillie', 'Farce']);
+  });
+
+  it('leaves the calories I typed myself, and the sum of a recipe', () => {
+    const dish = { ...food('Detox du matin', 1.5), brand: 'Recipe' };
+    expect(zerosToCheck([eat(food('Quick add', 4, null, null)), eat(food('Tomate', 4, null, null)), eat(dish)])).toEqual([]);
   });
 
   it('lists what is in a dish, not the dish', () => {
@@ -60,6 +65,15 @@ describe('repairZeros', () => {
     const events = after([event('recipe', now), eat(recipeAsFood(now), 200), eat(old, 200)]);
     expect(currentRecipes(events)[0]?.ingredients.map((i) => i.food.per100g.kcal)).toEqual([139, 150]);
     expect(eaten(events).map((e) => e[2]).sort()).toEqual([147.3, 90].sort());
+  });
+
+  it('repairs a dish logged before the recipe changed, and says how many dishes it changes', () => {
+    const before = recipe();
+    const now = { ...before, ingredients: [...before.ingredients, { food: food('Oeuf', 140), grams: 50 }] };
+    const events = [event('recipe', before), eat(recipeAsFood(before), 200), event('recipe', now), eat(recipeAsFood(now), 200)];
+    expect(dishesIn(repairZeros(events, real))).toBe(2);
+    expect(repairZeros(events, real).filter((r) => r.type === 'recipe')).toHaveLength(1);
+    expect(eaten(after(events)).map((e) => e[2])).toEqual([147.3, 145.8]);
   });
 
   it('repairs favourites in their order, without a second star', () => {

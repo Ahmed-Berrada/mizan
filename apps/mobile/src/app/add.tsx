@@ -146,7 +146,8 @@ function AddFood() {
       Keyboard.dismiss();
       const there = again ? undefined : inMeal(chosen, grams);
       if (there) return setPicked({ id: there.entryId, servingG });
-      const real = isSuspect(chosen) ? await realFood(api, chosen).catch(() => null) : null;
+      // `again`: calories I have just typed, never replaced.
+      const real = !again && isSuspect(chosen) ? await realFood(api, chosen).catch(() => null) : null;
       if (real?.state === 'unknown') {
         // Foods like it are one search away; its own page takes the label's values.
         if (searching && chosen.code) router.push({ pathname: '/product/[code]', params: { code: chosen.code } });

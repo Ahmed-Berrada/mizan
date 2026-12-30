@@ -5,11 +5,9 @@ import { Text, View } from 'react-native';
 
 import { BodyMap } from '@/components/BodyMap';
 import { Body, Card, Row, Section } from '@/components/ui';
-import { figureOf, FIGURES, mapOf, type Level } from '@/lib/figures';
-import { language, msg, t } from '@/lib/i18n';
+import { figureOf, mapOf } from '@/lib/figures';
+import { language, t } from '@/lib/i18n';
 import { space, usePalette } from '@/lib/theme';
-
-const LEVEL_TEXT: Record<Level, string> = { 3: msg('works most'), 2: msg('works'), 1: msg('helps') };
 
 async function load(id: string): Promise<{ steps: Steps | null; original: string[] | null }> {
   const { instructionsFor, originalSteps } = await import('@mizan/core/instructions');
@@ -43,7 +41,7 @@ function Part({ title, lines, from }: { title: string; lines: string[]; from: nu
   );
 }
 
-/** How to do the exercise, then the muscles it works. */
+/** How to do the exercise, then where it works on the body. */
 export function Instructions({ exerciseId }: { exerciseId: string }) {
   const p = usePalette();
   const exercise = exerciseById(exerciseId);
@@ -82,29 +80,11 @@ export function Instructions({ exerciseId }: { exerciseId: string }) {
         <Body muted>{t('No instructions for this exercise yet.')}</Body>
       ) : null}
 
-      <Section title={t('Muscles')}>
+      {exercise ? (
         <Card>
-          {figure
-            ? FIGURES[figure].muscles.map(([name, level]) => (
-                <Row key={name}>
-                  <View style={{ width: 84 }}>
-                    <View style={{ width: 28 * level, height: 10, backgroundColor: p.muscle[level] }} />
-                  </View>
-                  <Body style={{ flex: 1 }}>{t(name)}</Body>
-                  <Body muted>{t(LEVEL_TEXT[level])}</Body>
-                </Row>
-              ))
-            : null}
-          {exercise && !figure ? (
-            <Body muted>
-              {t(exercise.equipment)} · {exercise.primary.map((m) => t(m)).join(', ')}
-              {exercise.secondary.length ? ` (+ ${exercise.secondary.map((m) => t(m)).join(', ')})` : ''}
-            </Body>
-          ) : null}
-          {exercise ? <BodyMap {...(figure ? mapOf(figure) : exercise)} /> : null}
-          <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('How hard each muscle works is an estimate.')}</Body>
+          <BodyMap {...(figure ? mapOf(figure) : exercise)} />
         </Card>
-      </Section>
+      ) : null}
     </View>
   );
 }

@@ -12,6 +12,7 @@ export const FR_EXO: Readonly<Record<string, string>> = {
   'Not translated or reworked yet: the exercise library’s own English text.': 'Pas encore traduit ni retravaillé\u00a0: voici le texte anglais de la bibliothèque d’exercices.',
   'No instructions for this exercise yet.': 'Pas encore d’instructions pour cet exercice.',
   'Muscles': 'Muscles',
+  'Records': 'Records',
   'over 1 week': 'sur 1 semaine',
   'over 1 month': 'sur 1 mois',
   'over 3 months': 'sur 3 mois',

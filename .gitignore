@@ -59,3 +59,6 @@ apps/mobile/dist/
 *.keystore
 *.jks
 dist-web/
+
+# --- browser tests ---
+e2e/test-results/

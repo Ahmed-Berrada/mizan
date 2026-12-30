@@ -58,7 +58,7 @@ afterEach(() => jest.useRealTimers());
 
 it.each([
   ['en-GB', 'What did you have for lunch?', 'Tap to answer.'],
-  ['fr-FR', 'Qu’as-tu mangé au déjeuner ?', 'Touche pour répondre.'],
+  ['fr-FR', 'Qu’as-tu mangé au déjeuner\u00a0?', 'Touche pour répondre.'],
 ])('shows the question in the language of the phone (%s)', async (language, title, body) => {
   const w = worker(language);
   await w.push({ question: 'lunch', date: '2026-12-30' });

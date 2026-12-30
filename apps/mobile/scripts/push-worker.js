@@ -1,10 +1,10 @@
 // Part of sw.js (see build-web.mjs): shows the questions sent by the server, and opens the page
 // that takes the answer. The message only says which question and which day.
 const ASKED = {
-  breakfast: { en: 'What did you have for breakfast?', fr: 'Qu’as-tu mangé au petit-déjeuner ?' },
-  lunch: { en: 'What did you have for lunch?', fr: 'Qu’as-tu mangé au déjeuner ?' },
-  dinner: { en: 'What did you have for dinner?', fr: 'Qu’as-tu mangé au dîner ?' },
-  training: { en: 'Are you training today?', fr: 'Tu t’entraînes aujourd’hui ?' },
+  breakfast: { en: 'What did you have for breakfast?', fr: 'Qu’as-tu mangé au petit-déjeuner ?' },
+  lunch: { en: 'What did you have for lunch?', fr: 'Qu’as-tu mangé au déjeuner ?' },
+  dinner: { en: 'What did you have for dinner?', fr: 'Qu’as-tu mangé au dîner ?' },
+  training: { en: 'Are you training today?', fr: 'Tu t’entraînes aujourd’hui ?' },
 };
 const ASKED_MORE = { en: 'Tap to answer.', fr: 'Touche pour répondre.' };
 /** How long an open page may take to say it shows the question. */

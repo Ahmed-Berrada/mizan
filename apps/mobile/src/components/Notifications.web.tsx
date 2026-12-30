@@ -9,7 +9,7 @@ import { useApi } from '@/lib/connection';
 import { describeError } from '@/lib/errors';
 import { notify } from '@/lib/notify';
 import { phoneZone, pushObstacle, readPush, turnOffPush, turnOnPush, type PushView } from '@/lib/push';
-import { radius, space, usePalette } from '@/lib/theme';
+import { chartFont, radius, space, usePalette } from '@/lib/theme';
 import { useSaveOnLeave } from '@/lib/useSaveOnLeave';
 import { msg, t } from '@/lib/i18n';
 
@@ -119,7 +119,7 @@ function QuestionRow({ question, settings }: { question: Question; settings: Pus
           // Empty while a time is being typed.
           if (QUESTION_TIME.test(e.target.value)) change({ ...setting, time: e.target.value });
         }}
-        style={{ font: 'inherit', fontSize: 16, minHeight: 44, minWidth: 96, padding: `0 ${space.sm}px`, boxSizing: 'border-box', color: p.text, backgroundColor: p.bg, border: `1px solid ${p.border}`, borderRadius: radius.sm, opacity: setting.on ? 1 : 0.5 }}
+        style={{ fontFamily: chartFont, fontSize: 16, minHeight: 44, minWidth: 96, padding: `0 ${space.sm}px`, boxSizing: 'border-box', color: p.text, backgroundColor: p.bg, border: `1px solid ${p.border}`, borderRadius: radius.sm, opacity: setting.on ? 1 : 0.5 }}
       />
     </Row>
   );

@@ -2,7 +2,7 @@ import { buildDays, currentFavourites, currentRecipes, foodKey, foodWords, learn
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, TextInput, View } from 'react-native';
 
 import { Fold } from '@/components/Fold';
@@ -13,7 +13,8 @@ import { Paired } from '@/components/Paired';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Tap } from '@/components/Tap';
 import { Body, Button, Field, Row, Screen, Section } from '@/components/ui';
-import { useApi } from '@/lib/connection';
+import { useApi, useConnection } from '@/lib/connection';
+import { dictationProblem } from '@/lib/dictation';
 import { describeError } from '@/lib/errors';
 import { foodOfHit, isQuick, isReference, isSuspect, MEAL_NAME, portionsOf } from '@/lib/food';
 import { num, t } from '@/lib/i18n';
@@ -76,7 +77,7 @@ const MAX_MINE = 25;
 const NO_QUICK = { name: '', kcal: '', protein: '', carbs: '', fat: '' };
 
 function AddFood() {
-  const params = useLocalSearchParams<{ meal?: Meal; date?: string }>();
+  const params = useLocalSearchParams<{ meal?: Meal; date?: string; /** Set when I chose to type rather than dictate; new each time. */ type?: string; why?: string }>();
   const [meal, setMeal] = useState<Meal>(params.meal ?? mealForTime(new Date()));
   const [date] = useState(params.date ?? localDate(new Date()));
   const mealName = t(MEAL_NAME[meal]);
@@ -90,6 +91,14 @@ function AddFood() {
     return () => clearTimeout(timer);
   }, [q]);
   const searching = q.trim().length >= 2;
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
+  // This screen may already be open under the dictation: `autoFocus` alone would miss it.
+  useEffect(() => {
+    if (params.type) field.current?.focus();
+  }, [params.type]);
+  const { server } = useConnection();
+  // Once the server is unlocked, saying it is locked would be wrong.
+  const problem = params.why === 'locked' && server === 'ready' ? null : dictationProblem(params.why);
 
   const search = useQuery({ queryKey: ['search', debounced], queryFn: () => api.search(debounced), enabled: debounced.length >= 2, placeholderData: keepPreviousData });
   const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete', 'favourite']);
@@ -207,8 +216,11 @@ function AddFood() {
     >
       <Stack.Screen options={{ title: mealName }} />
       <View style={{ gap: space.md }}>
+        {problem ? <Body>{t(problem)}</Body> : null}
         <Row style={{ gap: space.sm }}>
           <TextInput
+            ref={field}
+            autoFocus={Boolean(params.type)}
             accessibilityLabel={t('Search foods')}
             placeholder={t('Search foods')}
             placeholderTextColor={p.muted}

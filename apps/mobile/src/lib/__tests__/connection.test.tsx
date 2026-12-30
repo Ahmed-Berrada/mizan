@@ -1,14 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
-import { Text } from 'react-native';
+import { AppState, Text } from 'react-native';
 
 import type { Connection } from '../api';
 import { ConnectionProvider, UnsyncedEventsError, useApi, useConnection } from '../connection';
 import { createTestRoot } from '../testing';
 
 const mockStore = { conn: null as Connection | null, load: null as Promise<Connection | null> | null, pending: 0, rejected: 0, wiped: 0 };
+const mockStatus = { unlocked: true, down: false, asked: 0, code: 200 };
 let mockChange: (c: 'write' | 'sync' | 'wipe') => void = () => undefined;
-const mockSync = jest.fn(async () => ({ ok: true, pushed: 0, pulled: 0 }));
+// Like the real one: a locked server refuses the sync too.
+const mockSync = jest.fn(async () =>
+  mockStatus.unlocked ? { ok: true, pushed: 0, pulled: 0 } : { ok: false, reason: 'locked', pushed: 0, pulled: 0 },
+);
 
 jest.mock('../settings', () => ({
   loadConnection: () => mockStore.load ?? Promise.resolve(mockStore.conn),
@@ -61,7 +65,17 @@ async function mount() {
   return root;
 }
 
+globalThis.fetch = jest.fn(async (url: string | URL | Request) => {
+  if (mockStatus.down) throw new TypeError('down');
+  if (String(url).endsWith('/api/status')) {
+    mockStatus.asked += 1;
+    return new Response(JSON.stringify({ unlocked: mockStatus.unlocked }));
+  }
+  return new Response('{}', { status: mockStatus.code });
+}) as typeof fetch;
+
 beforeEach(() => {
+  Object.assign(mockStatus, { unlocked: true, down: false, asked: 0, code: 200 });
   Object.assign(mockStore, { conn: CONN, load: null, pending: 0, rejected: 0, wiped: 0 });
   mockSync.mockClear();
   renders = 0;
@@ -121,5 +135,63 @@ it('reconnect changes the pairing without erasing anything', async () => {
   const next = { serverUrl: 'https://box', token: 'mzn_new' };
   await act(async () => state.reconnect(next));
   expect([mockStore.wiped, mockStore.conn, state.conn]).toEqual([0, next, next]);
+  await act(async () => root.unmount());
+});
+
+it('asks the server how it is at opening, and only then', async () => {
+  mockStatus.unlocked = false;
+  const root = await mount();
+  expect([state.server, mockStatus.asked]).toEqual(['locked', 1]);
+  await act(async () => root.unmount());
+});
+
+it('asks again on return to the app', async () => {
+  const listen = jest.mocked(AppState.addEventListener);
+  listen.mockClear();
+  const root = await mount();
+  expect(state.server).toBe('ready');
+  mockStatus.down = true;
+  await act(async () => listen.mock.calls.forEach(([, on]) => on('active')));
+  expect(state.server).toBe('unreachable');
+  await act(async () => root.unmount());
+});
+
+it('asks again as soon as a request is answered 423, and not for another refusal', async () => {
+  const root = await mount();
+  mockStatus.unlocked = false;
+  mockStatus.code = 401;
+  await act(async () => void (await api.search('oats').catch(() => undefined)));
+  expect([state.server, mockStatus.asked]).toEqual(['ready', 1]);
+  mockStatus.code = 423;
+  await act(async () => void (await api.search('oats').catch(() => undefined)));
+  expect([state.server, mockStatus.asked]).toEqual(['locked', 2]);
+  await act(async () => root.unmount());
+});
+
+it('is ready again once checked after an unlock', async () => {
+  mockStatus.unlocked = false;
+  const root = await mount();
+  mockStatus.unlocked = true;
+  await act(async () => state.checkServer());
+  expect(state.server).toBe('ready');
+  await act(async () => root.unmount());
+});
+
+it('asks nothing without a pairing', async () => {
+  mockStore.conn = null;
+  const root = await mount();
+  expect([state.server, mockStatus.asked]).toEqual([null, 0]);
+  await act(async () => root.unmount());
+});
+
+it('asks again when the regular sync shows the server went away, then came back', async () => {
+  const root = await mount();
+  mockStatus.down = true;
+  mockSync.mockResolvedValueOnce({ ok: false, reason: 'offline', pushed: 0, pulled: 0 } as never);
+  await act(async () => void (await state.sync()));
+  expect(state.server).toBe('unreachable');
+  mockStatus.down = false;
+  await act(async () => void (await state.sync()));
+  expect(state.server).toBe('ready');
   await act(async () => root.unmount());
 });

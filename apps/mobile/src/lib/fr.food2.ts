@@ -63,7 +63,6 @@ export const FR: Record<string, string> = {
   // Dictation
   'Dictate: {meal}': 'Dictée : {meal}',
   'For example: “200 g of chicken, a banana and two eggs”.': 'Par exemple : « 200 g de poulet, une banane et deux œufs ».',
-  '200 g of chicken, a banana and two eggs': '200 g de poulet, une banane et deux œufs',
   'Listening…': 'J’écoute…',
   'The ring follows your voice. Tap again when you’ve finished.': 'Le cercle suit ta voix. Touche à nouveau quand tu as fini.',
   'Writing down what you said…': 'J’écris ce que tu as dit…',
@@ -72,6 +71,8 @@ export const FR: Record<string, string> = {
   'Stop listening': 'Arrêter l’écoute',
   'Your voice goes to your server only, and isn’t kept.': 'Ta voix va seulement sur ton serveur, et n’est pas gardée.',
   'Type instead': 'Écrire à la place',
+  'This device can’t record sound for Milon.': 'Cet appareil ne peut pas enregistrer de son pour Milon.',
+  'No food understood. Try again, or type it.': 'Aucun aliment compris. Recommence ou écris-le.',
   'The microphone is blocked. Allow it for this site in the settings, then open Milon again.':
     'Le micro est bloqué. Autorise-le pour ce site dans les réglages, puis rouvre Milon.',
   'The microphone didn’t start. Close the other apps that use it, then try again.':
@@ -81,13 +82,7 @@ export const FR: Record<string, string> = {
   'Dictation needs the server, and it can’t be reached.': 'La dictée a besoin du serveur, et il est injoignable.',
   'The server couldn’t read what you said.': 'Le serveur n’a pas pu lire ce que tu as dit.',
   'I didn’t hear any words. Speak closer to the phone.': 'Je n’ai entendu aucun mot. Parle plus près du téléphone.',
-  'What did you eat?': 'Qu’as-tu mangé ?',
-  'To dictate, tap the microphone on your keyboard.': 'Pour dicter, touche le micro de ton clavier.',
-  'Find these foods': 'Trouver les aliments',
-  'Try the microphone': 'Essayer le micro',
   '“{text}”': '« {text} »',
-  'Correct the text': 'Corriger le texte',
-  'No food understood. Correct the text, or try again.': 'Aucun aliment compris. Corrige le texte ou recommence.',
   'Not found': 'Introuvable',
   '“{name}”, usual amount': '« {name} », quantité habituelle',
   'Change': 'Changer',

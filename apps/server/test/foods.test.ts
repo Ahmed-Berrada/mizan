@@ -124,3 +124,97 @@ describe('empty labels', () => {
     expect(foods.search('haut cuisse poulet', 10, 'fr', mine).find((p) => p.brand === 'Casino')).toMatchObject({ per100g: { kcal: 180 } });
   });
 });
+
+describe('search', () => {
+  type Row = [code: string, name: string, brand: string | null, kcal: number | null, protein?: number | null, carbs?: number | null, fat?: number | null, category?: string | null, popularity?: number];
+  /** Made-up products, and enough labels saying a word for its spelling to be known. */
+  const pack = (rows: Row[], common: string[] = []) => {
+    const path = makeFoodsDb(mkdtempSync(join(tmpdir(), 'mizan-foods-')));
+    const db = new Database(path);
+    const add = db.prepare("INSERT INTO products (code, name, brand, kcal, protein, carbs, fat, category, popularity, countries) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'france')");
+    for (const [code, name, brand, kcal, protein = 0, carbs = 0, fat = 0, category = null, popularity = 0] of rows) add.run(code, name, brand, kcal, protein, carbs, fat, category, popularity);
+    common.forEach((word, w) => {
+      for (let i = 0; i < 60; i++) add.run(`21${w}${String(i).padStart(10, '0')}`, `Plat préparé au ${word} numéro ${i}`, 'Filler', 100, 5, 10, 4, null, 0);
+    });
+    db.exec("INSERT INTO products_fts (products_fts) VALUES ('rebuild')");
+    db.close();
+    return new FoodDb(path);
+  };
+  const sauces: Row[] = [
+    ['2000000001001', 'Sriracha', 'A', 125, 0, 31, 0, 'sriracha-sauces', 90],
+    ['2000000001002', 'Sauce sriracha', 'B', 130, 1.2, 29, 0.6, 'sriracha-sauces', 40],
+    ['2000000001003', 'Sauce Sriracha', 'C', 120, 1, 28, 0.5, 'sriracha-sauces', 30],
+    ['2000000001010', 'Sauce Sriracha', 'Carrefour', 139, 0.9, 32, 0.5, 'sriracha-sauces', 1],
+  ];
+  const first = (foods: FoodDb, q: string) => {
+    const [top] = foods.search(q, 20, 'fr');
+    return top && [top.name, top.brand, top.per100g.kcal, top.preferred ?? false];
+  };
+
+  it('puts my usual brand first for what is sold in packs', () => {
+    const foods = pack([...sauces, ['990100011008', 'Ketchup, préemballé', 'CIQUAL', 108, 1.2, 23.7, 0.2], ['2000000001020', 'Ketchup', 'Carrefour', 103, 1.1, 24, 0.5], ['2000000001021', 'Ketchup', 'Known', 102, 1.2, 23, 0.1, null, 500]]);
+    expect(first(foods, 'sriracha')).toEqual(['Sauce Sriracha', 'Carrefour', 139, true]);
+    expect(foods.search('ketchup', 20, 'fr').map((p) => p.brand)).toEqual(['Carrefour', 'CIQUAL', 'Known']);
+  });
+
+  it('keeps the reference tables for fresh and plain foods', () => {
+    const foods = pack([['990100025996', 'Saumon, cuit, sans précision (aliment moyen)', 'CIQUAL', 205, 23.2, 0.6, 12.2], ['2000000001030', 'Saumon', 'Carrefour', 233, 21, 1, 16, 'salmon-steaks', 50]]);
+    expect(first(foods, 'saumon')).toEqual(['Saumon, cuit, sans précision (aliment moyen)', 'CIQUAL', 205, true]);
+  });
+
+  it.each([
+    ['next to no energy', 2, 0, 0.5, 0],
+    ['energy its macros do not give', 400, 0.9, 32, 0.5],
+    ['energy far from similar sauces', 300, 1, 73, 0.4],
+    ['no macros', 139, null, null, null],
+  ] as const)('refuses my usual brand with %s', (_, kcal, protein, carbs, fat) => {
+    const foods = pack([...sauces.slice(0, 3), ['2000000001010', 'Sauce Sriracha', 'Carrefour', kcal, protein, carbs, fat, 'sriracha-sauces', 1]]);
+    const found = foods.search('sriracha', 20, 'fr');
+    expect(found[0]?.brand).toBe('A');
+    expect(found.some((p) => p.preferred)).toBe(false);
+  });
+
+  it('lists wrong labels last and says so, whatever the brand', () => {
+    const foods = pack([...sauces, ['2000000001004', 'Sriracha', 'Wrong', 700, 1, 30, 0, 'sriracha-sauces', 900]]);
+    expect(foods.search('sriracha', 20, 'fr').at(-1)).toMatchObject({ brand: 'Wrong', doubtful: true });
+  });
+
+  it('leaves another brand alone when its name was typed', () => {
+    const foods = pack([['2000000001040', 'Tartinella', 'Tartinella', 539, 6, 57, 31, null, 800], ['2000000001041', 'Tartinella muffin', 'Carrefour', 400, 6, 50, 20]]);
+    expect(first(foods, 'tartinella')?.[1]).toBe('Tartinella');
+  });
+
+  it('keeps water, tea and diet cola at 0, neither unknown nor doubtful', () => {
+    const foods = pack([
+      ['990100018066', 'Eau du robinet', 'CIQUAL', 0],
+      ['990100018020', 'Thé infusé, sans sucres ajoutés', 'CIQUAL', 0.4, 0.1],
+      ['990100018060', 'Cola, sans sucres ajoutés, avec édulcorants', 'CIQUAL', 1, 0, 0.25],
+      ['2000000001050', 'Cola zéro', 'Carrefour', 0, 0, 0, 0, 'diet-cola-soft-drink'],
+      ['2000000001051', 'Eau de source', 'Carrefour', 0, 0, 0, 0, 'spring-waters'],
+    ]);
+    for (const q of ['eau', 'eau de source', 'thé', 'coca zéro', 'cola zéro']) {
+      const found = foods.search(q, 20, 'fr');
+      expect(found.length, q).toBeGreaterThan(0);
+      expect(found.filter((p) => p.doubtful || (p.per100g.kcal ?? 9) > 1), q).toEqual([]);
+    }
+  });
+
+  it('forgives one slip, the plural, the gender and small words', () => {
+    const foods = pack([...sauces, ['990100036006', 'Poulet, cuisse, viande rôtie/cuite au four', 'CIQUAL', 171, 24.8, 0, 8], ['2000000001060', 'Hauts de cuisse de poulet', 'A', 212, 17, 0, 16], ['2000000001061', 'Filet de cabillaud', 'A', 78, 18, 0.5, 0.6]], ['sriracha', 'cabillaud']);
+    expect(first(foods, 'siracha')?.slice(1)).toEqual(['Carrefour', 139, true]);
+    expect(foods.search('filets cabilaud', 20, 'fr').map((p) => p.name)).toEqual(['Filet de cabillaud']);
+    for (const q of ['hautes cuisses de poulet', 'haut cuisse poulet', 'hautes cuisses de poulets']) {
+      expect(foods.search(q, 20, 'fr').map((p) => p.per100g.kcal), q).toEqual([171, 212]);
+    }
+  });
+
+  it('does not correct a word that labels do use', () => {
+    const foods = pack([['2000000001070', 'Cabriou', 'A', 300, 20, 1, 24]], ['cabrioux']);
+    expect(foods.search('cabriou', 5, 'fr')[0]?.name).toBe('Cabriou');
+  });
+
+  it('survives anything typed', () => {
+    const foods = pack(sauces);
+    for (const q of ['', '"', '*', 'a', 'de la', 'NEAR(sriracha)', 'name:sriracha OR', "l'", '^', '🍅', 'sauce-', '(((']) expect(() => foods.search(q, 5, 'fr'), q).not.toThrow();
+  });
+});

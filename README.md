@@ -21,7 +21,7 @@
   <img src="docs/screenshots/product.png" width="260" alt="Product page: a health score with every deduction explained">
 </p>
 
-> **Status: in use and growing, December 2026.** The server and the iPhone web app run on my home server. Next steps, slice by slice: [docs/superpowers/specs](docs/superpowers/specs/2026-12-28-bulk-body-care.md).
+> **Status: in use and growing, December 2026.** The server and the iPhone web app run on a home server. The business rules are in [docs/RULES.md](docs/RULES.md).
 
 ## How it works
 - `pipeline/` turns the full [Open Food Facts](https://world.openfoodfacts.org) dump into one SQLite file with full-text search ([docs/DATA.md](docs/DATA.md)).
@@ -42,6 +42,8 @@ pnpm --filter @mizan/mobile start   # phone app (development build)
 
 cd pipeline && uv sync --dev && uv run pytest
 ```
+
+Conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Data and licence
 Code: © 2026 Ahmed Berrada. All rights reserved. Food data © Open Food Facts contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); product photos CC BY-SA. Anatomical figures: adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan), shared under CC BY-SA 4.0 ([details](apps/mobile/assets/figures/LICENSE.md)). Scores are information, not medical advice.

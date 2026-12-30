@@ -14,7 +14,7 @@ secrets/
 credentials*.json
 .npmrc
 .netrc
-.claude/settings.local.json
+*.local.json
 
 # --- dependencies / build output ---
 node_modules/
@@ -51,8 +51,8 @@ pipeline/out/
 *.sqlite.zst
 *.parquet
 
-# --- local agent notes ---
-CLAUDE.local.md
+# --- local notes ---
+*.local.md
 
 # --- release builds ---
 apps/mobile/dist/

@@ -4,7 +4,7 @@ Mizan stores health data (meals, weight, training), so it's handled as sensitive
 
 ## Assets
 - My database: scans, meals, weights, workouts, habits, sleep, progress photos.
-- The server host (it runs other services too).
+- The server host.
 - Device tokens.
 
 ## Threats and controls

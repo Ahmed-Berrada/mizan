@@ -254,6 +254,7 @@ describe('a dish whose ingredients are all unknown', () => {
   it('says so on every page, and is not logged', async () => {
     const dish = made('Plat mystère', food('Mystère', MYSTERY, 0));
     let screen = await mount(<AddFood />);
+    await screen.press('Recipes');
     expect(screen.text()).toContain('100 g · calories unknown · 1 serving');
     await screen.press('Add Plat mystère');
     expect(journal()).toEqual([]);
@@ -273,6 +274,7 @@ describe('a dish whose ingredients are all unknown', () => {
   it('asks the server about a water whose name says nothing', async () => {
     made('Verre du matin', food('Source des Bois', WATER, 0));
     const screen = await mount(<AddFood />);
+    await screen.press('Recipes');
     expect(screen.text()).toContain('100 g · 0 kcal · 1 serving');
     await screen.press('Add Verre du matin');
     expect(journal()).toEqual(['Verre du matin 100 g 0']);
@@ -282,6 +284,7 @@ describe('a dish whose ingredients are all unknown', () => {
   it('still shows and logs a tea at 0', async () => {
     made('Boisson du soir', food('Thé vert', null, 0));
     const screen = await mount(<AddFood />);
+    await screen.press('Recipes');
     expect(screen.text()).toContain('100 g · 0 kcal · 1 serving');
     await screen.press('Add Boisson du soir');
     expect(journal()).toEqual(['Boisson du soir 100 g 0']);

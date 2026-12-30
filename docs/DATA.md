@@ -74,19 +74,21 @@ Known limits: the quantity in the product is never printed, so "limited" does no
 curl -L -o ~/.cache/mizan/raw/food.parquet \
   https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/food.parquet
 cd pipeline && uv sync --dev
-uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet --out ~/.cache/mizan/out/foods.sqlite
+uv run python -m mizan_pipeline.build --parquet ~/.cache/mizan/raw/food.parquet \
+  --usda ~/.cache/mizan/raw/sr.zip --ciqual ~/.cache/mizan/raw/ciqual --out ~/.cache/mizan/out/foods.sqlite
 ```
 
-## Current build (2026-11-29)
+## Current build (2026-12-30)
 | | |
 |---|---|
-| Products | 4,527,038 |
-| With calories | 3.43M |
-| With Nutri-Score | 1.36M |
+| Products | 4,599,952 (7,793 USDA and 3,341 CIQUAL foods included) |
+| With calories | 3.49M |
+| With Nutri-Score | 1.46M |
 | With NOVA group | 1.11M |
-| With a photo | 3.24M |
+| With a photo | 3.28M |
 | Linked to a store | 260k (Lidl 63k, Carrefour 46k, Aldi 34k, U 29k, Auchan 22k, Leclerc 21k, …) |
-| Size | 1.18 GB SQLite · 389 MB compressed (zstd -12) |
+| With an ingredient list | 338k (sold in France only) |
+| Size | 1.38 GB SQLite |
 | Build time | ~8 min on the home-lab server |
 
 ## Speech model

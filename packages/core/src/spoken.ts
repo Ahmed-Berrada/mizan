@@ -207,9 +207,14 @@ const R = '(?![\\p{L}\\d])';
 const FILLER = new RegExp(
   `${L}(?:(?:au|pour le|pour mon|à mon|for|at|as a) (?:petit[ -]déjeuner|petit[ -]déj|déjeuner|dîner|goûter|breakfast|lunch|dinner|snack)|en collation|à midi|ce matin|ce midi|ce soir|this morning|tonight|` +
     `j'ai (?:aussi |ensuite )?(?:mangé|pris|bu)|j'ai|je viens de (?:manger|boire|prendre)|i (?:also |just )?(?:had|ate|drank)|i've had|` +
-    `et puis|and then|puis|ensuite|then|aussi|also|alors|donc|voilà|euh|um|uh)${R}`,
+    `aussi|also|alors|donc|voilà|euh|um|uh)${R}`,
   'gu',
 );
+/** Starts something new, like "plus": what was said before doesn't go with what follows. */
+const THEN = new RegExp(`${L}(?:et puis|and then|puis|ensuite|then)${R}`, 'gu');
+/** A pause, and the longer one at the end of a sentence. */
+const PAUSE = '|';
+const STOP = '||';
 
 function words(text: string): string[] {
   return (
@@ -218,6 +223,7 @@ function words(text: string): string[] {
       .replace(/[’‘]/g, "'")
       .replace(/œ/g, 'oe')
       .replace(FILLER, ' | ')
+      .replace(THEN, ' plus ')
       .replace(/(\d),(\d)/g, '$1.$2')
       // "1 000 g" is one number, when a weight follows.
       .replace(/(?<![\d.])(\d{1,3})\s(\d{3})(?=\s*(?:g|gr|gramm?es?|grams?|ml|millilit(?:re|er)s?)(?![\p{L}\d]))/gu, '$1$2')
@@ -228,7 +234,8 @@ function words(text: string): string[] {
       .replace(/(\d+(?:\.\d+)?)\s*(?:%|pour ?cents?(?![\p{L}])|percent)/gu, ' $1% ')
       .replace(/(\d)(?=\p{L})/gu, '$1 ')
       .replace(/(?<=\p{L})(?=\d)/gu, ' ')
-      .replace(/[,;:!?\n+()]|\.(?!\d)/g, ' | ')
+      .replace(/[!?\n]|\.(?!\d)/g, ` ${STOP} `)
+      .replace(/[,;:+()]/g, ` ${PAUSE} `)
       .replace(/&/g, ' et ')
       .replace(/(?<![\p{L}])([dl])'/gu, '$1 ')
       .split(/\s+/)
@@ -245,11 +252,11 @@ const startsAmount = (w: string[], i: number) => !isHalfWord(w, i) && readNumber
 
 /** Does what starts here name an everyday food? */
 function startsFood(w: string[], i: number): boolean {
-  for (let end = i + 1; end <= Math.min(w.length, i + 4); end++) if (w[end - 1] !== '|' && commonFood(w.slice(i, end).join(' '))) return true;
+  for (let end = i + 1; end <= Math.min(w.length, i + 4); end++) if (w[end - 1] !== PAUSE && w[end - 1] !== STOP && commonFood(w.slice(i, end).join(' '))) return true;
   return false;
 }
 
-const EDGE = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'of', 'the', 'some', 'a', 'an', 'et', 'and', 'avec', 'with', 'plus', 'quelques', 'my', 'mes', 'mon', 'ma', 'peu', 'environ', 'about']);
+const EDGE = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'of', 'the', 'some', 'a', 'an', 'et', 'and', 'avec', 'with', 'plus', 'à', 'quelques', 'my', 'mes', 'mon', 'ma', 'peu', 'environ', 'about']);
 
 /** Foods that take another one as their flavour or filling: "pizza jambon", "yaourt fraise". */
 const HOSTS = new Set(
@@ -258,7 +265,7 @@ const HOSTS = new Set(
     .filter((f) => f !== null),
 );
 /** In English the flavour comes first: "chicken salad", "almond milk". */
-const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|crepes?|burgers?|hamburger|cheeseburger|kebab|salad|milk|yogh?urt|cream|butter|oil|chocolate|jam|bread|cereals?|tea|coffee|fries|ham)$/;
+const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|crepes?|burgers?|hamburger|cheeseburger|kebab|salad|milk|yogh?urt|cream|butter|oil|chocolate|jam|bread|cereals?|tea|coffee|fries)$/;
 /** The same, for words French also uses for a food of its own: "tuna steak" is one, "poulet chips" two. */
 const SHARED_HOSTS = /^(?:steaks?|chips|pasta|spaghetti)$/;
 const ENGLISH = new Set(COMMON_FOODS.flatMap((f) => f.en.map((a) => foodWords(a).join(' '))));
@@ -266,21 +273,27 @@ for (const f of COMMON_FOODS) for (const a of f.fr) ENGLISH.delete(foodWords(a).
 /** One food, though each word is another: fried potatoes, small ones, cream cheese, the ham and butter sandwich. One "frite" is always "fried". */
 const ONE_FOOD = /^(?:pommes?|patates?(?: douces?)?) (?:noisettes?|frites?)$|(?:^| )frite$|^cream cheese$|^jambon beurre$/;
 
+/** In words, longer than any everyday food. */
+const LONGEST_NAME = 8;
+
 /** Foods said in a row without a pause, "thon cabillaud calamar", or null when it may be one dish. */
 function foodsInARow(words: string[]): string[] | null {
   if (words.length < 2 || words.some((w) => SMALL.has(w)) || commonFood(words.join(' ')) || ONE_FOOD.test(words.join(' '))) return null;
   const found: string[] = [];
   for (let i = 0; i < words.length; ) {
     let end = words.length;
+    end = Math.min(end, i + LONGEST_NAME);
     while (end > i && !commonFood(words.slice(i, end).join(' '))) end--;
     if (end === i) return null;
     const name = words.slice(i, end).join(' ');
     const last = end === words.length;
     if (last ? ENGLISH_HOSTS.test(name) || (SHARED_HOSTS.test(name) && found.some((f) => ENGLISH.has(foodWords(f).join(' ')))) : HOSTS.has(commonFood(name) as CommonFood)) return null;
-    found.push(name);
+    // "turkey ham" is one food, "eggs ham" two.
+    if (name === 'ham' && /^(?:turkey|chicken)$/.test(found.at(-1) ?? '')) found.push(`${found.pop()} ham`);
+    else found.push(name);
     i = end;
   }
-  return found;
+  return found.length > 1 ? found : null;
 }
 
 /** What was said, in order: foods and amounts, before knowing which goes with which. */
@@ -289,9 +302,9 @@ interface Part {
   food: string | null;
   count: number | null;
   unit: SpokenUnit | null;
-  /** A pause comes before it. */
-  paused: boolean;
-  /** "et", "avec" or "plus" comes before it: nothing said earlier goes with it. */
+  /** A pause comes before it: a short one, or the end of a sentence. */
+  paused: false | 'short' | 'long';
+  /** "et", "avec", "plus" or "puis" comes before it: nothing said earlier goes with it. */
   joined: boolean;
   /** For a food, "de" or "of" before it, or "du", "des", "some". For an amount, the "de" of "un steak de 125 g". */
   lead: 'of' | 'some' | null;
@@ -299,20 +312,23 @@ interface Part {
 
 const isWeight = (p: Part) => p.count !== null && (p.unit === 'g' || p.unit === 'ml');
 
+/** The cost of an amount given to no food. */
+const LOST = 1000;
+
 /** The cost of giving an amount to the food just before it. */
 function backCost(food: Part, amount: Part, next: Part | undefined): number {
   if (amount.lead === 'of') return 0;
-  const taken = next?.food != null && next.lead === 'of' && !next.joined ? 20 : 0;
+  // "200 g de riz" is never undone, not even to keep another amount.
+  const taken = next?.food != null && next.lead === 'of' && !next.joined ? 2 * LOST : 0;
   return 3 + taken + (amount.paused ? 5 : 0) + (amount.joined ? 50 : 0) + (food.count === null ? 0 : 3);
 }
 
 /** The cost of giving an amount to the food just after it, the usual order. */
 function onCost(amount: Part, food: Part): number {
-  const some = food.lead === 'some' ? (food.paused ? 10 : 1) : 0;
+  // "un steak, 150 g, du riz" ends with a new food; after a full stop, "des" says nothing.
+  const some = food.lead === 'some' ? { short: 10, long: 1, none: 5 }[food.paused || 'none'] : 0;
   return 1 + some + (food.paused ? 5 : 0) + (food.joined ? 50 : 0) + (amount.lead === 'of' ? 30 : 0);
 }
-
-const LOST = 1000;
 
 /**
  * Gives each amount to the food before or after it. The whole sentence decides: first no amount
@@ -341,7 +357,7 @@ function giveAmounts(parts: Part[]): SpokenItem[] {
         const cost = way.cost + backCost({ ...before, count: held?.count ?? null }, amount, after);
         // "un steak de 125 g", "deux yaourts 125 g": the weight of each.
         if (!held || held.count === null) keep(1, { cost, foods: new Map(way.foods).set(i - 1, { count, unit }) });
-        else if (isWeight(amount) && held.unit !== 'g' && held.unit !== 'ml') keep(1, { cost, foods: new Map(way.foods).set(i - 1, { count: held.count * (count as number), unit }) });
+        else if (isWeight(amount) && held.unit !== 'g' && held.unit !== 'ml' && !(held.unit === null && held.count >= SURELY_GRAMS)) keep(1, { cost, foods: new Map(way.foods).set(i - 1, { count: held.count * (count as number), unit }) });
       }
       if (after && after.food !== null) keep(2, { cost: way.cost + onCost(amount, after), foods: new Map(way.foods).set(i + 1, { count, unit }) });
     }
@@ -358,7 +374,7 @@ export function parseMeal(text: string): SpokenItem[] {
   const w = words(text);
   const parts: Part[] = [];
   let name: string[] = [];
-  let paused = false;
+  let paused: Part['paused'] = false;
   let joined = false;
 
   const hasName = () => name.some((n) => !EDGE.has(n));
@@ -379,9 +395,9 @@ export function parseMeal(text: string): SpokenItem[] {
 
   for (let i = 0; i < w.length; ) {
     const word = w[i] as string;
-    if (word === '|' || word === 'plus') {
+    if (word === PAUSE || word === STOP || word === 'plus') {
       endFood();
-      paused = true;
+      paused = word === STOP || (paused as Part['paused']) === 'long' ? 'long' : 'short';
       joined ||= word === 'plus';
       i++;
       continue;
@@ -406,7 +422,8 @@ export function parseMeal(text: string): SpokenItem[] {
       continue;
     }
     const number = isHalfWord(w, i) ? null : readNumber(w, i);
-    if (number) {
+    // The zero of "coca zero" is part of its name.
+    if (number && !(number.value === 0 && hasName() && !readUnit(w, number.next))) {
       // "un quart de litre"
       const part = number.value !== null && number.value < 1 && w[number.next] === 'de' ? readUnit(w, number.next + 1) : null;
       const measure = part ?? readUnit(w, number.next);

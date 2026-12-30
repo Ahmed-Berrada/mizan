@@ -283,3 +283,32 @@ describe('a real meal, as the speech reader writes it', () => {
     expect(foodWords('pates a la carbonara')).toEqual(foodWords('pâtes carbonara'));
   });
 });
+
+describe('an amount with no food of its own', () => {
+  const said = (text: string) => parseMeal(text).map((i) => `${i.name}: ${i.count ?? '-'}${i.unit ? ` ${i.unit}` : ''}`);
+  it.each([
+    ['Un steak, 200 g de frites et un coca zero', ['steak: 1', 'frites: 200 g', 'coca zero: 1']],
+    ['a steak, 200 g of fries and a coke zero', ['steak: 1', 'fries: 200 g', 'coke zero: 1']],
+    ['Une banane, 200 g de riz, 150 g de poulet, 100 g', ['banane: 1', 'riz: 200 g', 'poulet: 150 g']],
+    ['Une pomme. 800 grammes. Des crevettes. 200 grammes. Des sardines.', ['pomme: 1', 'crevettes: 800 g', 'sardines: 200 g']],
+    ['Un steak, 150 g, du riz', ['steak: 150 g', 'riz: -']],
+    ['200 quenelles, 150 grammes, du riz', ['quenelles: 200', 'riz: 150 g']],
+    ['Poulet, 200 grammes puis riz', ['poulet: 200 g', 'riz: -']],
+    ['poulet 200 g du riz', ['poulet: 200 g', 'riz: -']],
+    ['skyr 200 g quelques amandes', ['skyr: 200 g', 'amandes: -']],
+    ['200 g du riz', ['riz: 200 g']],
+    ['eggs ham', ['eggs: -', 'ham: -']],
+    ['rice chicken ham', ['rice: -', 'chicken ham: -']],
+    ['100 g turkey ham', ['turkey ham: 100 g']],
+  ])('never moves the others: %s', (text, foods) => expect(said(text)).toEqual(foods));
+
+  it('keeps the rice of a sentence that says the time', () => {
+    expect(said('Un steak et 200 g de riz à 13 h 30').slice(0, 2)).toEqual(['steak: 1', 'riz: 200 g']);
+  });
+
+  it('reads a very long text at once', () => {
+    const start = performance.now();
+    parseMeal('thon riz '.repeat(600));
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});

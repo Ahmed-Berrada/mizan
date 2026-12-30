@@ -1,5 +1,5 @@
 import type { Confidence, ScoreLabel } from '@mizan/core';
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -19,8 +19,12 @@ import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme'
 import { useAction } from '@/lib/useAction';
 import { msg, t } from '@/lib/i18n';
 
+/** Shown above every screen under it: the tabs put the server banner there. */
+export const ScreenBanner = createContext<ReactNode>(null);
+
 export function Screen({ children, scroll = true, tight, footer }: { children: ReactNode; scroll?: boolean; /** Narrow margins, for a screen full of tables. */ tight?: boolean; footer?: ReactNode }) {
   const p = usePalette();
+  const banner = useContext(ScreenBanner);
   const body = scroll ? (
     <ScrollView contentContainerStyle={[styles.screenBody, tight ? styles.tight : null]} keyboardShouldPersistTaps="handled">
       {children}
@@ -30,6 +34,7 @@ export function Screen({ children, scroll = true, tight, footer }: { children: R
   );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top', 'left', 'right']}>
+      {banner}
       <View style={{ flex: 1 }}>
         <Appear style={{ flex: 1 }}>{body}</Appear>
         <Notices />

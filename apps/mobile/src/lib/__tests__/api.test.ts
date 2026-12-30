@@ -1,4 +1,4 @@
-import { ApiError, createApi, normalizeServerUrl, type Fetch } from '../api';
+import { ApiError, createApi, onServerLocked, normalizeServerUrl, type Fetch } from '../api';
 
 const json = (status: number, body: unknown) =>
   ({ ok: status < 400, status, json: async () => body }) as unknown as Response;
@@ -65,4 +65,17 @@ describe('createApi', () => {
     controller.abort();
     await expect(call).rejects.toMatchObject({ offline: true });
   });
+});
+
+it('tells of every locked answer, and of nothing else, until unsubscribed', async () => {
+  const heard = jest.fn();
+  const stop = onServerLocked(heard);
+  const answering = (status: number) => createApi({ serverUrl: 'https://box' }, async () => new Response('{}', { status }));
+  for (const status of [200, 401, 500]) await answering(status).me().catch(() => undefined);
+  expect(heard).not.toHaveBeenCalled();
+  await answering(423).me().catch(() => undefined);
+  expect(heard).toHaveBeenCalledTimes(1);
+  stop();
+  await answering(423).me().catch(() => undefined);
+  expect(heard).toHaveBeenCalledTimes(1);
 });

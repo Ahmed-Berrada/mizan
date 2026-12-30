@@ -99,7 +99,7 @@ function Form({ mine, found, code }: { mine: CareProduct | null; found: CareResp
         <View style={{ gap: space.xs }}>
           <Image
             source={offImageUrl(found.code, listImage.key, listImage.rev, 'full', 'beauty')}
-            style={{ width: '100%', aspectRatio: 1.4, borderRadius: 10, backgroundColor: p.card }}
+            style={{ width: '100%', aspectRatio: 1.4, borderRadius: 2, backgroundColor: p.card }}
             contentFit="contain"
             accessibilityLabel={t('Photo of the ingredient list')}
           />

@@ -42,6 +42,12 @@ export const FR_SESSION: Record<string, string> = {
   'Drop set (last set)': 'Drop set (dernière série)',
   'Undo the superset': 'Défaire le superset',
   'Close': 'Fermer',
+  '{n} exercise, about {time}': '{n} exercice, environ {time}',
+  '{n} exercises, about {time}': '{n} exercices, environ {time}',
+  '{n} set of {total}': '{n} série sur {total}',
+  '{n} sets of {total}': '{n} séries sur {total}',
+  'Options': 'Options',
+  'of rest': 'de repos',
   'Keep the screen on': 'Garder l’écran allumé',
   'Note the effort (RPE)': 'Noter l’effort (RPE)',
 };

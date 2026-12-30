@@ -37,7 +37,7 @@ export function ExerciseMemo({ exerciseId }: { exerciseId: string }) {
         onChangeText={setDraft}
         onBlur={leave}
         onSubmitEditing={leave}
-        style={{ minHeight: 48, borderWidth: 1, borderColor: p.border, backgroundColor: p.card, borderRadius: radius.sm, paddingHorizontal: space.md, color: p.text, fontSize: 16 }}
+        style={{ minHeight: 48, borderWidth: 1, borderColor: p.line, backgroundColor: p.card, borderRadius: radius.sm, paddingHorizontal: space.md, color: p.text, fontSize: 16 }}
       />
     </View>
   );

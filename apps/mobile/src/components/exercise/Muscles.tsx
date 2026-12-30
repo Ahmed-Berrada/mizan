@@ -1,8 +1,9 @@
 import { exerciseById } from '@mizan/core';
 import { View } from 'react-native';
 
+import { BodyMap } from '@/components/BodyMap';
 import { Body, Card, Row, Section } from '@/components/ui';
-import { figureOf, FIGURES, type Level } from '@/lib/figures';
+import { figureOf, FIGURES, mapOf, type Level } from '@/lib/figures';
 import { msg, t } from '@/lib/i18n';
 import { usePalette } from '@/lib/theme';
 
@@ -21,7 +22,7 @@ export function Muscles({ exerciseId }: { exerciseId: string }) {
           ? FIGURES[figure].muscles.map(([name, level]) => (
               <Row key={name}>
                 <View style={{ width: 84 }}>
-                  <View style={{ width: 28 * level, height: 10, borderRadius: 5, backgroundColor: p.muscle[level] }} />
+                  <View style={{ width: 28 * level, height: 10, backgroundColor: p.muscle[level] }} />
                 </View>
                 <Body style={{ flex: 1 }}>{t(name)}</Body>
                 <Body muted>{t(LEVEL_TEXT[level])}</Body>
@@ -35,6 +36,7 @@ export function Muscles({ exerciseId }: { exerciseId: string }) {
           </Body>
         ) : null}
         <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('How hard each muscle works is an estimate.')}</Body>
+        {exercise ? <BodyMap {...(figure ? mapOf(figure) : exercise)} /> : null}
       </Card>
     </Section>
   );

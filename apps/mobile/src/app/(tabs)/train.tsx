@@ -9,27 +9,27 @@ import {
   programme,
   weeklyVolume,
   workoutSummary,
-  type Routine,
   type Workout,
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { hours } from '@/components/SessionSummary';
-import { Tap } from '@/components/Tap';
+import { Appear } from '@/components/Appear';
 import { TextAction } from '@/components/TextAction';
+import { RoutineCard } from '@/components/exercise/RoutineCard';
+import { hours } from '@/components/SessionSummary';
 import { Thumb } from '@/components/Thumb';
-import { Body, Button, Card, Row, Screen, Section, Title } from '@/components/ui';
+import { Body, Button, Card, Row, Screen, Section, TapCard, TextLink, Title } from '@/components/ui';
 import { figureOf } from '@/lib/figures';
 import { loadAsk } from '@/lib/live';
-import { space, usePalette } from '@/lib/theme';
+import { space } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
 import { locale, num, t, tn } from '@/lib/i18n';
-import { nameOfExercise, routineName } from '@/lib/names';
+import { routineName } from '@/lib/names';
 
 
 /** "52 min · 4,200 kg · 18 sets" */
@@ -39,7 +39,6 @@ function recap(w: Workout): string {
 }
 
 export default function Train() {
-  const p = usePalette();
   const save = useRecord();
   const { data: events = [], isPending } = useEvents(TRAINING_TYPES);
   const today = useToday();
@@ -76,51 +75,33 @@ export default function Train() {
     for (const [i, session] of missing.entries()) await save({ type: 'routine', payload: { routineId: randomUUID(), ...session } }, new Date(now + i));
   };
 
-  const lines = (r: Routine) =>
-    r.exercises.map((x, i) => (
-      <Row key={x.exerciseId} style={{ justifyContent: 'space-between' }}>
-        <Body numberOfLines={1} style={{ flex: 1 }}>
-          {x.superset || r.exercises[i - 1]?.superset ? (x.superset ? '┌ ' : '└ ') : ''}
-          {nameOfExercise(x.exerciseId)}
-        </Body>
-        <Body muted>
-          {x.sets} × {x.repMin}–{x.repMax}
-        </Body>
-      </Row>
-    ));
-
   return (
     <Screen>
-      <Title>{t('Train')}</Title>
+      <View>
+        <View style={{ alignSelf: 'flex-end' }}>
+          <TextLink label={t('New routine')} onPress={() => editRoutine('new')} />
+        </View>
+        <Title>{t('Train')}</Title>
+      </View>
       {unanswered ? <Button label={t('Keep your last session?')} kind="secondary" onPress={() => open(unanswered)} /> : null}
       {active ? <Button label={tn(active.sets, 'Continue workout ({n} set)', 'Continue workout ({n} sets)')} onPress={() => open(active.workoutId, active.routineId)} /> : null}
 
-      {/* One card per routine, the next one first. */}
-      {[...(next ? [next] : []), ...routines.filter((r) => r.routineId !== next?.routineId)].map((r) => {
-        const isNext = r.routineId === next?.routineId;
+      {/* One card per routine, the next one first. Editing sits under its card, never in it. */}
+      {[...(next ? [next] : []), ...routines.filter((r) => r.routineId !== next?.routineId)].map((r, i) => {
         const name = routineName(r.name);
         return (
-          <Card key={r.routineId}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}>
-                {isNext ? <Body muted>{t('Next session')}</Body> : null}
-                <Text accessibilityRole="header" style={{ color: p.text, fontSize: isNext ? 28 : 20, fontWeight: '600', letterSpacing: -0.5 }}>{name}</Text>
-              </View>
+          <Appear key={r.routineId} delay={Math.min(i, 6) * 60} ms={300}>
+            <RoutineCard routine={r} name={name} next={r.routineId === next?.routineId} filled={!active} onStart={() => start(r.routineId)} />
+            <View style={{ alignSelf: 'flex-end' }}>
               <TextAction label={t('Edit {name}', { name })} text={t('Edit')} onPress={() => editRoutine(r.routineId)} />
-            </Row>
-            {isNext ? (
-              <View style={{ gap: space.xs }}>{lines(r)}</View>
-            ) : (
-              <Body muted numberOfLines={2}>{r.exercises.map((x) => nameOfExercise(x.exerciseId)).join(' · ')}</Body>
-            )}
-            <Button label={t('Start {name}', { name })} kind={active ? 'secondary' : 'primary'} onPress={() => start(r.routineId)} />
-          </Card>
+            </View>
+          </Appear>
         );
       })}
       {!next && !isPending ? (
         <View style={{ gap: space.sm }}>
           <Body>{t('Upper and lower body, four sessions a week, to build muscle. Full gym. You can change everything.')}</Body>
-          <Button label={t('Add the upper/lower programme')} onPress={addProgramme} />
+          <Button label={t('Add the upper/lower programme')} kind={active ? 'secondary' : 'primary'} onPress={addProgramme} />
         </View>
       ) : null}
 
@@ -136,7 +117,6 @@ export default function Train() {
 
       <View style={{ gap: space.sm }}>
         <Button label={t('Empty workout')} kind="secondary" onPress={() => start()} />
-        <Button label={t('New routine')} kind="secondary" onPress={() => editRoutine('new')} />
         {next && missing.length > 0 ? <TextAction label={t('Add the upper/lower programme')} onPress={addProgramme} /> : null}
       </View>
 
@@ -156,19 +136,22 @@ export default function Train() {
 
       {workouts.length > 0 ? (
         <Section title={t('Recent')}>
-          <Card>
-            {workouts.slice(0, 10).map((w) => (
-              <Tap key={w.workoutId} onPress={() => open(w.workoutId, w.routineId)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 }}>
-                <Thumb id={(w.sets.find((x) => figureOf(x.exerciseId)) ?? w.sets[0])?.exerciseId ?? ''} />
-                <View style={{ flex: 1 }}>
-                  <Body>{w.name ? routineName(w.name) : t('Workout in progress')}</Body>
-                  <Body muted>
-                    {new Date(w.startedAt).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · {recap(w)}
-                  </Body>
-                </View>
-              </Tap>
-            ))}
-          </Card>
+          {workouts.slice(0, 10).map((w) => {
+            const name = w.name ? routineName(w.name) : t('Workout in progress');
+            const when = `${new Date(w.startedAt).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · ${recap(w)}`;
+            return (
+              <TapCard key={w.workoutId} label={`${name}, ${when}`} onPress={() => open(w.workoutId, w.routineId)}>
+                <Row>
+                  <Thumb id={(w.sets.find((x) => figureOf(x.exerciseId)) ?? w.sets[0])?.exerciseId ?? ''} />
+                  <View style={{ flex: 1 }}>
+                    <Body>{name}</Body>
+                    <Body muted style={{ fontSize: 14 }}>{when}</Body>
+                  </View>
+                  <Body>→</Body>
+                </Row>
+              </TapCard>
+            );
+          })}
         </Section>
       ) : null}
     </Screen>

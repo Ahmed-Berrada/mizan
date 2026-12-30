@@ -60,7 +60,7 @@ function Care() {
         {found && image ? (
           <Image
             source={offImageUrl(found.code, image.key, image.rev, 200, 'beauty')}
-            style={{ width: 64, height: 64, borderRadius: 10, backgroundColor: p.card }}
+            style={{ width: 64, height: 64, borderRadius: 2, backgroundColor: p.card }}
             contentFit="contain"
             accessibilityLabel={product.name}
           />

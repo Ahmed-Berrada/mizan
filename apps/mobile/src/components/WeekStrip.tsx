@@ -58,7 +58,7 @@ export function WeekStrip({ events, days, date, today, onPick }: Props) {
       : tn(streak.current, '{n} day in a row', '{n} days in a row');
 
   const arrow = (label: string, symbol: string, weeks: number, off: boolean) => (
-    <Tap accessibilityLabel={label} onPress={() => turn(weeks)} disabled={off} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap accessibilityLabel={label} onPress={() => turn(weeks)} disabled={off} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.sm, borderColor: off ? p.border : p.line, backgroundColor: p.bg }}>
       <Body style={{ color: off ? p.border : p.accentInk, fontSize: 24, lineHeight: 28 }}>{symbol}</Body>
     </Tap>
   );
@@ -70,9 +70,9 @@ export function WeekStrip({ events, days, date, today, onPick }: Props) {
           <DayCell key={d} date={d} today={today} selected={d === date} kcal={days.get(d)?.totals.kcal ?? 0} logged={Boolean(days.get(d)?.entries.length)} target={targetsAsOf(events, d)?.kcal ?? null} onPick={onPick} />
         ))}
       </View>
-      <Row style={{ gap: 0 }}>
+      <Row style={{ gap: space.sm }}>
         <Tap accessibilityLabel={shown} onPress={() => setShowBest((v) => !v)} disabled={!streak.best} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
-          <Body muted style={{ fontSize: 14 }}>{shown}</Body>
+          <Body muted style={{ fontSize: 14, textDecorationLine: streak.best ? 'underline' : 'none' }}>{shown}</Body>
         </Tap>
         {arrow(t('Previous week'), '‹', -1, false)}
         {arrow(t('Next week'), '›', 1, current)}
@@ -110,17 +110,20 @@ function DayCell({ date, today, selected, kcal, logged, target, onPick }: { date
       <View
         style={{
           alignItems: 'center',
-          paddingVertical: space.sm,
+          paddingTop: space.sm,
+          paddingBottom: selected ? space.sm - 2 : space.sm,
           gap: 2,
           borderRadius: radius.md,
+          // The edge says it can be pressed; a heavier one, which day is shown.
           borderWidth: 1,
-          borderColor: date === today ? p.accent : 'transparent',
-          backgroundColor: selected ? p.border : 'transparent',
+          borderBottomWidth: selected ? 3 : 1,
+          borderColor: selected ? p.accent : future ? 'transparent' : p.line,
+          backgroundColor: selected ? p.card : p.bg,
           opacity: future ? 0.35 : 1,
         }}
       >
-        <Body muted style={{ fontSize: 12, lineHeight: 16 }}>{day.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '')}</Body>
-        <Body style={{ fontSize: 16, lineHeight: 20, fontWeight: selected ? '700' : '500' }}>{day.getDate()}</Body>
+        <Body muted style={{ fontSize: 13, lineHeight: 16 }}>{day.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '')}</Body>
+        <Body style={{ fontSize: 16, lineHeight: 20, fontWeight: selected || date === today ? '700' : '500', textDecorationLine: date === today ? 'underline' : 'none' }}>{day.getDate()}</Body>
         <Svg width={SIZE} height={SIZE} viewBox="0 0 28 28">
           <Circle cx={14} cy={14} r={R} stroke={p.line} strokeOpacity={0.45} strokeWidth={3} fill="none" />
           {drawn > 0 ? (

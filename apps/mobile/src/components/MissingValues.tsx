@@ -12,7 +12,7 @@ import { realFood, type RealFood } from '@/lib/match';
 import { foodName } from '@/lib/names';
 import { notify } from '@/lib/notify';
 import { recordAll } from '@/lib/record';
-import { space, usePalette } from '@/lib/theme';
+import { radius, space, usePalette } from '@/lib/theme';
 
 const MAX_FOODS = 30;
 /** Foods I said to leave at 0, on this phone. */
@@ -73,7 +73,7 @@ function Offer({ events, suspects }: { events: MizanEvent[]; suspects: LoggedFoo
                   ].filter(Boolean).join(' · ')}
                 </Body>
               </View>
-              <Tap accessibilityLabel={t('Leave {name} as it is', { name })} onPress={() => leave(was)} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Tap accessibilityLabel={t('Leave {name} as it is', { name })} onPress={() => leave(was)} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: p.line, borderRadius: radius.sm }}>
                 <Body muted>✕</Body>
               </Tap>
             </Row>
@@ -82,6 +82,7 @@ function Offer({ events, suspects }: { events: MizanEvent[]; suspects: LoggedFoo
       </View>
       {dishes > 0 && <Body muted>{tn(dishes, 'Also corrects {n} dish logged from my recipes.', 'Also corrects {n} dishes logged from my recipes.')}</Body>}
       <Button
+        kind="secondary"
         label={t('Put the real values')}
         onPress={async () => {
           await recordAll(repairs);

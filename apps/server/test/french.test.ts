@@ -81,8 +81,8 @@ describe('French dictionaries', async () => {
   });
 
   it('has every word shown by its value', () => {
-    const figures = readFileSync(new URL('../../../figures/export.py', import.meta.url), 'utf8');
-    const labels = [.../^NAMES = \{(.*)\}$/m.exec(figures)![1]!.matchAll(/: '([^']+)'/g)].map((m) => m[1]!);
+    const figures = readFileSync(new URL('../../mobile/src/lib/figures.data.ts', import.meta.url), 'utf8');
+    const labels = [...new Set([...figures.matchAll(/\['([^']+)', [123]\]/g)].map((m) => m[1]!))];
     expect(labels.length).toBeGreaterThan(10);
     const words = [
       ...EXERCISES.flatMap((e) => [e.equipment, ...e.primary, ...e.secondary]),

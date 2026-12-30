@@ -2,11 +2,12 @@ import { currentFavourites, entryTotals, foodKey, learnedPortions, localDate, me
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 
 import { Paired } from '@/components/Paired';
 import { Chips } from '@/components/Chips';
 import { NumberField } from '@/components/NumberField';
-import { Body, Button, Card, Screen, Spinner, Title } from '@/components/ui';
+import { Body, Button, Screen, Spinner, Title } from '@/components/ui';
 import { defaultGrams, MEAL_NAME, toLoggedFood } from '@/lib/food';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
@@ -14,6 +15,7 @@ import { checkNumber } from '@/lib/number';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { useProduct } from '@/lib/useProduct';
 import { num, t } from '@/lib/i18n';
+import { space } from '@/lib/theme';
 
 export function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
   return <Chips options={MEALS.map((m) => ({ value: m, label: t(MEAL_NAME[m]) }))} value={value} onChange={onChange} />;
@@ -61,7 +63,7 @@ function LogProduct() {
               : t('The server couldn’t load this product.')}
         </Body>
         {error.locked ? <Button label={t('Unlock')} onPress={() => router.push('/unlock')} /> : null}
-        <Button label={t('Retry')} onPress={() => refetch()} />
+        <Button label={t('Retry')} kind={error.locked ? 'secondary' : 'primary'} onPress={() => refetch()} />
         {elsewhere}
       </Screen>
     );
@@ -99,8 +101,8 @@ function LogProduct() {
     <Screen>
       <Title>{food.name}</Title>
       {food.brand ? <Body muted>{food.brand}</Body> : null}
-      <Card>
-        <NumberField label={t('Amount (g or ml)')} rules={LIMITS.grams} value={grams} onChangeText={setGrams} autoFocus />
+      <View style={{ gap: space.md }}>
+        <NumberField label={t('Amount (g or ml)')} rules={LIMITS.grams} value={grams} onChangeText={setGrams} autoFocus style={{ fontSize: 32, fontWeight: '700' }} />
         <MealPicker value={meal} onChange={setMeal} />
         {totals ? (
           <Body muted>
@@ -116,7 +118,7 @@ function LogProduct() {
             if (amount !== null) await save({ type: 'favourite', payload: { food, grams: amount, on: !starred } });
           }}
         />
-      </Card>
+      </View>
     </Screen>
   );
 }

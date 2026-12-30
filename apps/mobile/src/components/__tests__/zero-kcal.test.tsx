@@ -33,7 +33,6 @@ jest.mock('@/lib/settings', () => ({ loadAppearance: () => 'dark' }));
 jest.mock('@/lib/health/sync', () => ({ exportToHealth: async () => undefined }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID() }));
 jest.mock('@/lib/useToday', () => ({ useToday: () => '2026-03-29' }));
-jest.mock('@/components/BodyToday', () => ({ BodyToday: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual<object>('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};

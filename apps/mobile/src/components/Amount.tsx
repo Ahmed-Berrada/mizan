@@ -34,7 +34,7 @@ export function Stepper({ name, value, onChange }: Props) {
     </Tap>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.sm, borderColor: grams === null ? p.danger : p.border }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.sm, borderColor: grams === null ? p.danger : p.line, backgroundColor: p.bg }}>
       {side(t('Less {name}', { name }), '−', -STEP)}
       <TextInput
         accessibilityLabel={t('Grams of {name}', { name })}

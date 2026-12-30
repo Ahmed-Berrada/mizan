@@ -33,7 +33,7 @@ export function Sessions({ history, names, notes }: { history: ExerciseSession[]
                 if (!x.dropOf) number++;
                 return (
                   <Row key={x.setId}>
-                    <Text style={{ width: 40, color: p.muted, fontSize: x.dropOf ? 12 : 14 }}>{x.dropOf ? t('drop') : number}</Text>
+                    <Text style={{ width: 40, color: p.muted, fontSize: x.dropOf ? 13 : 14 }}>{x.dropOf ? t('drop') : number}</Text>
                     <Body style={{ flex: 1 }}>{t('{kg} kg × {reps}', { kg: num(x.weightKg), reps: x.reps })}</Body>
                     {x.rir === null ? null : <Body muted>{t('RPE {value}', { value: num(Math.max(0, 10 - x.rir)) })}</Body>}
                   </Row>

@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Tap } from './Tap';
-import { space, usePalette } from '@/lib/theme';
+import { useTween } from '@/lib/motion';
+import { radius, space, usePalette } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -40,26 +41,33 @@ export function RestBar({ endsAt, seconds, onShift, onDone }: Props) {
     return () => clearTimeout(timer);
   }, [endsAt, onDone]);
 
+  const fraction = useTween(Math.min(1, left / Math.max(seconds, 1)));
   const action = (label: string, text: string, onPress: () => void) => (
     <Tap accessibilityLabel={label} onPress={onPress} style={styles.action}>
-      <Text style={{ color: p.accentInk, fontSize: 16, fontWeight: '600' }}>{text}</Text>
+      <Text style={{ color: p.accentInk, fontSize: 16, fontWeight: '600', textDecorationLine: 'underline' }}>{text}</Text>
     </Tap>
   );
   return (
-    <View style={{ backgroundColor: p.card, paddingBottom: bottom }}>
-      <View style={{ height: 2, backgroundColor: p.accent, width: `${Math.min(100, (left / Math.max(seconds, 1)) * 100)}%` }} />
+    <View style={{ backgroundColor: p.bg, paddingBottom: bottom, borderTopWidth: 1, borderTopColor: p.border }}>
+      <View style={{ height: 4, backgroundColor: p.accent, width: `${fraction * 100}%` }} />
       <View style={styles.bar}>
-        <Text accessibilityRole="timer" numberOfLines={1} style={[styles.time, { color: p.text }]}>{t('Rest {time}', { time: clock(left) })}</Text>
-        {action(t('15 seconds less rest'), '−15', () => onShift(-15))}
-        {action(t('15 seconds more rest'), '+15', () => onShift(15))}
-        {action(t('Skip rest'), t('Skip'), onDone)}
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
+          <Text accessibilityRole="timer" accessibilityLabel={t('Rest {time}', { time: clock(left) })} style={[styles.time, { color: p.text }]}>{clock(left)}</Text>
+          <Text style={{ color: p.muted, fontSize: 15 }}>{t('of rest')}</Text>
+        </View>
+        {action(t('15 seconds less rest'), '−15 s', () => onShift(-15))}
+        {action(t('15 seconds more rest'), '+15 s', () => onShift(15))}
+        <Tap accessibilityLabel={t('Skip rest')} onPress={onDone} style={[styles.skip, { backgroundColor: p.accent }]}>
+          <Text style={{ color: p.accentText, fontSize: 16, fontWeight: '600' }}>{t('Skip')}</Text>
+        </Tap>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { width: '100%', maxWidth: 480, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm },
-  time: { flex: 1, fontSize: 22, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  bar: { width: '100%', maxWidth: 480, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md },
+  time: { fontSize: 32, fontWeight: '600', fontVariant: ['tabular-nums'] },
   action: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  skip: { minHeight: 48, minWidth: 72, paddingHorizontal: space.md, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
 });

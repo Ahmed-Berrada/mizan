@@ -3,28 +3,28 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, TextInput, View } from 'react-native';
+import { Keyboard, Text, TextInput, View } from 'react-native';
 
+import { AddMark } from '@/components/AddMark';
 import { Fold } from '@/components/Fold';
-import { Icon, type FoodIcon } from '@/components/FoodIcons';
 import { MealTray } from '@/components/MealTray';
 import { NumberField } from '@/components/NumberField';
 import { Paired } from '@/components/Paired';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Tap } from '@/components/Tap';
-import { Body, Button, Field, Row, Screen, Section } from '@/components/ui';
+import { Body, Button, Field, Row, Screen, TextLink, Title } from '@/components/ui';
 import { useApi, useConnection } from '@/lib/connection';
 import { dictationProblem } from '@/lib/dictation';
 import { describeError } from '@/lib/errors';
 import { foodOfHit, isQuick, isReference, isSuspect, MEAL_NAME, portionsOf } from '@/lib/food';
-import { num, t } from '@/lib/i18n';
+import { msg, num, t } from '@/lib/i18n';
 import { LIMITS } from '@/lib/limits';
 import { realFood } from '@/lib/match';
 import { foodName } from '@/lib/names';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
 import { asLastLogged, recentFoods, withoutShown } from '@/lib/recent';
-import { radius, space, usePalette } from '@/lib/theme';
+import { space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 import { useEvents, useRecord } from '@/lib/useEvents';
 import { kcalText, useRealFood } from '@/lib/useRealFood';
@@ -64,11 +64,7 @@ function FoodRow({ food, grams, detail, starred, estimated, entry, onPress }: Fo
           <Body numberOfLines={1}>{starred ? '★ ' : ''}{name}</Body>
           <Body muted numberOfLines={1} style={{ fontSize: 14 }}>{[isQuick(food) ? null : `${num(shown)} g`, kcal, detail].filter(Boolean).join(' · ')}</Body>
         </View>
-        <View
-          style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: entry ? p.done : p.accent, backgroundColor: entry ? p.done : 'transparent', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Body style={{ color: entry ? p.bg : p.accentInk, fontWeight: '700', fontSize: 18, lineHeight: 22 }}>{entry ? '✓' : '+'}</Body>
-        </View>
+        <AddMark done={Boolean(entry)} />
       </Row>
     </Tap>
   );
@@ -79,7 +75,7 @@ function UnknownRow({ product }: { product: Pick<Product, 'code' | 'name' | 'bra
   const p = usePalette();
   return (
     <Tap accessibilityLabel={t('Details of {name}', { name: product.name })} onPress={() => router.push({ pathname: '/product/[code]', params: { code: product.code } })} style={{ minHeight: 60, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: p.border }}>
-      <Body numberOfLines={1}>{product.name}</Body>
+      <Body numberOfLines={1} style={{ textDecorationLine: 'underline' }}>{product.name}</Body>
       <Body muted numberOfLines={1} style={{ fontSize: 14 }}>{[t('calories unknown'), product.brand].filter(Boolean).join(' · ')}</Body>
     </Tap>
   );
@@ -87,6 +83,12 @@ function UnknownRow({ product }: { product: Pick<Product, 'code' | 'name' | 'bra
 
 const MAX_MINE = 25;
 const NO_QUICK = { name: '', kcal: '', protein: '', carbs: '', fat: '' };
+
+const LISTS = [
+  ['recent', msg('Recent foods')],
+  ['favourites', msg('Favourites')],
+  ['recipes', msg('Recipes')],
+] as const;
 
 function AddFood() {
   const params = useLocalSearchParams<{ meal?: Meal; date?: string; /** Set when I chose to type rather than dictate; new each time. */ type?: string; why?: string }>();
@@ -207,10 +209,13 @@ function AddFood() {
   };
 
   const [editing, setEditing] = useState(false);
+  const [list, setList] = useState<(typeof LISTS)[number][0]>('recent');
+  const listed = list === 'favourites' ? mine.filter((f) => f.starred) : mine.slice(0, MAX_MINE);
 
-  const icon = (name: FoodIcon, label: string, to: '/meal-scan' | '/voice') => (
-    <Tap accessibilityLabel={label} onPress={() => router.push({ pathname: to, params: { meal, date } })} style={{ width: 52, height: 52, borderWidth: 1, borderColor: p.border, borderRadius: radius.sm, backgroundColor: p.card, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={name} color={p.accentInk} />
+  /** Another way in, as a word: what a screen reader says names the meal. */
+  const way = (label: string, spoken: string, to: '/meal-scan' | '/voice') => (
+    <Tap accessibilityLabel={spoken} onPress={() => router.push({ pathname: to, params: { meal, date } })} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
+      <Text style={{ color: p.accentInk, fontSize: 16, fontWeight: '500', textDecorationLine: 'underline' }}>{label}</Text>
     </Tap>
   );
 
@@ -225,31 +230,35 @@ function AddFood() {
           onPick={(id) => setPicked(id ? { id, servingG: null } : null)}
           onGrams={setGrams}
           onRemove={remove}
-          onDone={done}
         />
       }
     >
-      <Stack.Screen options={{ title: mealName }} />
-      <View style={{ gap: space.md }}>
+      <Stack.Screen options={{ title: mealName, headerShown: false }} />
+      <View style={{ gap: space.sm }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <TextLink label={t('Back')} onPress={done} />
+          <TextLink label={t('Done')} onPress={done} />
+        </Row>
+        <Title>{mealName}</Title>
         {problem ? <Body>{t(problem)}</Body> : null}
-        <Row style={{ gap: space.sm }}>
-          <TextInput
-            ref={field}
-            autoFocus={Boolean(params.type)}
-            accessibilityLabel={t('Search foods')}
-            placeholder={t('Search foods')}
-            placeholderTextColor={p.muted}
-            value={q}
-            onChangeText={setQ}
-            selectTextOnFocus
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="search"
-            clearButtonMode="while-editing"
-            style={{ flex: 1, minWidth: 0, height: 52, borderWidth: 1, borderRadius: radius.sm, borderColor: p.border, backgroundColor: p.card, color: p.text, paddingHorizontal: space.md, fontSize: 17 }}
-          />
-          {icon('scan', t('Scan a barcode for {meal}', { meal: mealName }), '/meal-scan')}
-          {icon('mic', t('Dictate {meal}', { meal: mealName }), '/voice')}
+        <TextInput
+          ref={field}
+          autoFocus={Boolean(params.type)}
+          accessibilityLabel={t('Search foods')}
+          placeholder={t('Search foods')}
+          placeholderTextColor={p.muted}
+          value={q}
+          onChangeText={setQ}
+          selectTextOnFocus
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          style={{ height: 52, borderBottomWidth: 1.5, borderBottomColor: p.text, color: p.text, fontSize: 19 }}
+        />
+        <Row style={{ gap: space.lg }}>
+          {way(t('Scan'), t('Scan a barcode for {meal}', { meal: mealName }), '/meal-scan')}
+          {way(t('Dictate'), t('Dictate {meal}', { meal: mealName }), '/voice')}
         </Row>
         <MealPicker value={meal} onChange={(next) => { setPicked(null); setMeal(next); }} />
       </View>
@@ -283,20 +292,26 @@ function AddFood() {
           </View>
         </View>
       ) : (
-        <>
-          {mine.length ? (
-            <Section title={t('My foods')}>
-              <View>
-                {mine.slice(0, MAX_MINE).map(({ food, grams, starred }) => (
-                  <FoodRow key={`${foodKey(food)}:${grams}`} food={food} grams={grams} starred={starred} entry={inMeal(food, grams)} onPress={() => add(food, grams)} />
-                ))}
-              </View>
-            </Section>
+        <View>
+          <View accessibilityRole="tablist" accessibilityLabel={t('My foods')} style={{ flexDirection: 'row', gap: space.lg, borderBottomWidth: 1, borderBottomColor: p.border }}>
+            {LISTS.map(([key, title]) => (
+              <Tap key={key} accessibilityRole="tab" accessibilityLabel={t(title)} accessibilityState={{ selected: list === key }} aria-selected={list === key} onPress={() => setList(key)} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: list === key ? p.text : 'transparent' }}>
+                <Text style={{ color: list === key ? p.text : p.muted, fontSize: 16, fontWeight: list === key ? '700' : '400' }}>{t(title)}</Text>
+              </Tap>
+            ))}
+          </View>
+          {list !== 'recipes' ? (
+            listed.length ? (
+              listed.map(({ food, grams, starred }) => (
+                <FoodRow key={`${foodKey(food)}:${grams}`} food={food} grams={grams} starred={starred} entry={inMeal(food, grams)} onPress={() => add(food, grams)} />
+              ))
+            ) : (
+              <Body muted style={{ paddingTop: space.md }}>
+                {list === 'favourites' ? t('No favourite yet: add one from the page of a product.') : t('Search a food, touch it, and it’s in your meal. The ones you eat will wait for you here.')}
+              </Body>
+            )
           ) : (
-            <Body muted>{t('Search a food, touch it, and it’s in your meal. The ones you eat will wait for you here.')}</Body>
-          )}
-          <Section title={t('Recipes')}>
-            <View>
+            <>
               {recipes.map((r) => {
                 const food = recipeAsFood(r);
                 const grams = servingGrams(r);
@@ -305,23 +320,23 @@ function AddFood() {
               <Row style={{ gap: space.xl }}>
                 {recipes.length ? (
                   <Tap onPress={() => setEditing(!editing)} aria-expanded={editing} style={{ minHeight: 44, justifyContent: 'center' }}>
-                    <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('Edit a recipe')}</Body>
+                    <Body style={{ color: p.accentInk, fontWeight: '600', textDecorationLine: 'underline' }}>{t('Edit a recipe')}</Body>
                   </Tap>
                 ) : null}
                 <Tap onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: 'new' } })} style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('+ New recipe')}</Body>
+                  <Body style={{ color: p.accentInk, fontWeight: '600', textDecorationLine: 'underline' }}>{t('+ New recipe')}</Body>
                 </Tap>
               </Row>
               {editing
                 ? recipes.map((r) => (
                     <Tap key={r.recipeId} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.recipeId } })} style={{ minHeight: 44, justifyContent: 'center' }}>
-                      <Body numberOfLines={1}>{`${r.name} ›`}</Body>
+                      <Body numberOfLines={1} style={{ textDecorationLine: 'underline' }}>{`${r.name} ›`}</Body>
                     </Tap>
                   ))
                 : null}
-            </View>
-          </Section>
-        </>
+            </>
+          )}
+        </View>
       )}
 
       {!searching || search.error || search.data?.products.length === 0 ? (

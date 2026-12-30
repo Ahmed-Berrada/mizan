@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Tap } from './Tap';
-import { Body, Button, Card, Row } from './ui';
+import { Body, Button, Row } from './ui';
 import { useCopy } from '@/lib/copy';
 import { dayName } from '@/lib/days';
 import { MEAL_NAME } from '@/lib/food';
-import { space, usePalette } from '@/lib/theme';
+import { radius, space, usePalette } from '@/lib/theme';
 import { useToday } from '@/lib/useToday';
 
 import { MealPicker } from '@/app/log/[code]';
@@ -33,13 +33,13 @@ export function CopyEntry({ entry, grams, meal: chosen }: { entry: Entry; grams:
     else router.replace('/');
   };
   const arrow = (label: string, sign: string, next: string, disabled: boolean) => (
-    <Tap accessibilityLabel={label} onPress={() => setDate(next)} disabled={disabled} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap accessibilityLabel={label} onPress={() => setDate(next)} disabled={disabled} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.sm, borderColor: disabled ? p.border : p.line }}>
       <Body style={{ color: disabled ? p.border : p.accentInk, fontSize: 24 }}>{sign}</Body>
     </Tap>
   );
 
   return (
-    <Card>
+    <View style={{ gap: space.md, borderTopWidth: 1, borderTopColor: p.border, paddingTop: space.lg }}>
       {entry.date !== today ? <Button kind="secondary" label={t('Copy to today')} disabled={grams === null} onPress={() => send({ date: today, meal: chosen })} /> : null}
       {open ? (
         <View style={{ gap: space.md }}>
@@ -57,6 +57,6 @@ export function CopyEntry({ entry, grams, meal: chosen }: { entry: Entry; grams:
       ) : (
         <Button kind="secondary" label={t('Copy to another meal or day')} onPress={() => setOpen(true)} />
       )}
-    </Card>
+    </View>
   );
 }

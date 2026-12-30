@@ -54,7 +54,7 @@ function Tile({ tile, selected, onPress }: { tile: TileData; selected: boolean; 
         flexGrow: 1,
         borderWidth: 1,
         borderRadius: radius.md,
-        borderColor: selected ? p.accent : p.border,
+        borderColor: selected ? p.accent : p.line,
         backgroundColor: p.card,
         padding: space.md,
         gap: 2,
@@ -125,7 +125,7 @@ export function Progress({ history }: { history: ExerciseSession[] }) {
               accessibilityState={{ selected: m === measure }}
               aria-selected={m === measure}
               onPress={() => choose({ measure: m })}
-              style={{ flexGrow: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1, borderColor: m === measure ? p.accent : p.border }}
+              style={{ flexGrow: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1, borderColor: m === measure ? p.accent : p.line }}
             >
               <Text style={{ color: m === measure ? p.accentInk : p.text, fontSize: 14, fontWeight: '600' }}>{t(MEASURE_NAME[m])}</Text>
             </Pressable>

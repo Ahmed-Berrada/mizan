@@ -23,7 +23,7 @@ export function NutrientTable({ per100g, kcal }: { per100g: Per100g; kcal: numbe
         return (
           <Row key={key} style={{ justifyContent: 'space-between' }}>
             <Body muted={sub}>{t(label)}</Body>
-            <Body>{value === null ? '—' : `${num(Math.round(value * 10) / 10)} ${unit}`}</Body>
+            <Body>{value === null ? t('no data') : `${num(Math.round(value * 10) / 10)} ${unit}`}</Body>
           </Row>
         );
       })}

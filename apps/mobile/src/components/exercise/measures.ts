@@ -1,3 +1,4 @@
+import { REST_SECONDS } from '@mizan/core';
 import type { CurveMeasure, CurvePeriod } from '@mizan/core';
 
 import { locale, msg, t, tn } from '@/lib/i18n';
@@ -25,4 +26,10 @@ export const measured = (measure: CurveMeasure, value: number): string =>
 export function dayText(date: string): string {
   const day = new Date(`${date}T12:00:00`);
   return day.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: day.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+
+/** How long a session takes: 45 s of work a set, then its rest, rounded to 5 minutes. */
+export function aboutMinutes(exercises: readonly { sets: number; restSeconds?: number }[]): number {
+  const seconds = exercises.reduce((sum, x) => sum + x.sets * (45 + (x.restSeconds ?? REST_SECONDS)), 0);
+  return Math.max(5, Math.round(seconds / 300) * 5);
 }

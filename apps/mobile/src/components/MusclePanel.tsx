@@ -25,7 +25,7 @@ export function MusclePanel({ muscle, workouts, from, to, onClose }: { muscle: s
             <Body muted>{week.sets ? t('{sets} in 7 days', { sets: sets(week.sets) }) : t('nothing in 7 days')}</Body>
           </View>
           <Tap onPress={onClose} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }}>
-            <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('Close')}</Body>
+            <Body style={{ color: p.accentInk, fontWeight: '600', textDecorationLine: 'underline' }}>{t('Close')}</Body>
           </Tap>
         </Row>
         {week.exercises.slice(0, SHOWN).map((x) => (

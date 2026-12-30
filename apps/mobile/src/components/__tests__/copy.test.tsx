@@ -17,7 +17,6 @@ jest.mock('@/lib/settings', () => ({ loadAppearance: () => 'dark' }));
 jest.mock('@/lib/health/sync', () => ({ exportToHealth: async () => undefined }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID() }));
 jest.mock('@/lib/useToday', () => ({ useToday: () => '2026-03-29' }));
-jest.mock('@/components/BodyToday', () => ({ BodyToday: () => null }));
 const mockParams: { id?: string } = {};
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({

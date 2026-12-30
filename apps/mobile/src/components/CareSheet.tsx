@@ -31,7 +31,7 @@ export function Fold({ title, open: startOpen = false, children }: { title: stri
       <Tap onPress={() => setOpen(!open)} aria-expanded={open} style={{ minHeight: 48, justifyContent: 'center' }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Body style={{ fontWeight: '600', flexShrink: 1 }}>{title}</Body>
-          <Body style={{ color: p.accentInk }}>{open ? t('Hide') : t('Show')}</Body>
+          <Body style={{ color: p.accentInk, textDecorationLine: 'underline' }}>{open ? t('Hide') : t('Show')}</Body>
         </Row>
       </Tap>
       {open ? <View style={{ gap: space.md, paddingBottom: space.md }}>{children}</View> : null}
@@ -44,7 +44,7 @@ export function Source({ url, on, label }: { url: string; on: string | null; lab
   const p = usePalette();
   return (
     <Tap accessibilityRole="link" onPress={() => openSource(url)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-      <Text style={{ color: p.accentInk, fontSize: 14 }}>
+      <Text style={{ color: p.accentInk, fontSize: 14, textDecorationLine: 'underline' }}>
         {label ?? t('Source')}
         {on ? <Text style={{ color: p.muted }}> · {on}</Text> : null}
       </Text>

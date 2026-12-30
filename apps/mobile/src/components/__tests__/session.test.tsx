@@ -137,6 +137,7 @@ it('brings the drop set back when its last step is unticked', async () => {
 it('asks again after the app closed on the question, and the order goes on', async () => {
   const id = open();
   const s = await mount('workout');
+  await s.press(`Options for ${BENCH}`);
   await s.press(/^Rest of Barbell Bench Press - Medium Grip/);
   await s.press('3:00');
   await s.type(KG(1), '60');
@@ -259,5 +260,60 @@ it('starts the clock when the session opens, and shows what it adds up to at the
   const finish = mockEvents.flatMap((e) => (e.type === 'workout_finish' && e.payload.workoutId === id ? [e.payload] : []))[0];
   // Never later than the opening: sets here carry the real clock, a few seconds behind the test's.
   expect(Date.parse(finish?.startedAt ?? '')).toBeLessThanOrEqual(opened);
+  expect(s.all('Hide the muscles worked')).not.toHaveLength(0);
+});
+
+it('folds the rest, the note and the options of an exercise until asked', async () => {
+  open();
+  const s = await mount('workout');
+  expect(s.all(/^(Rest of|Add a note|Move up)/)).toHaveLength(0);
+  await s.press(`Options for ${BENCH}`);
+  expect(s.all(new RegExp(`^Rest of ${BENCH}`))).not.toHaveLength(0);
+  expect(s.all(`Add a note, ${BENCH}`)).not.toHaveLength(0);
+  await s.press(`Options for ${BENCH}`);
+  expect(s.all(/^(Rest of|Add a note|Move up)/)).toHaveLength(0);
+});
+
+it('keeps a written note in sight with the options closed', async () => {
+  const id = open();
+  mockEvents.push({ id: uuid(), occurredAt: at(10), type: 'exercise_note', payload: { workoutId: id, exerciseId: 'Barbell_Bench_Press_-_Medium_Grip', text: 'elbows in' } });
+  const s = await mount('workout');
+  expect(s.value(`Note, ${BENCH}`)).toBe('elbows in');
+});
+
+it('offers Finish in the header once a set is logged, and counts sets and kilos there', async () => {
+  open();
+  const s = await mount('workout');
+  const shows = (text: string) => s.root.container.queryAll((n) => n.props.children === text).length > 0;
+  expect(s.all('Finish workout')).toHaveLength(0);
+  expect(shows('0 sets of 20')).toBe(true);
+  await s.type(KG(1), '60');
+  await s.type(`Reps, set 1, ${BENCH}`, '8');
+  await s.press(`Log set 1, ${BENCH}`);
+  expect(shows('1 set of 20')).toBe(true);
+  expect(shows('480 kg')).toBe(true);
+  expect(s.all('Finish workout')).not.toHaveLength(0);
+});
+
+it('shortens, lengthens and skips the rest from its bar', async () => {
+  open();
+  const s = await mount('workout');
+  await s.type(KG(1), '60');
+  await s.press(`Log set 1, ${BENCH}`);
+  const ends = () => (JSON.parse(mockStore.get('mizan.live') ?? '{}') as { rest: { endsAt: number } | null }).rest?.endsAt;
+  const first = ends()!;
+  await s.press('15 seconds more rest', false);
+  expect(ends()).toBe(first + 15_000);
+  await s.press('15 seconds less rest', false);
+  expect(ends()).toBe(first);
+  await s.press('Skip rest', false);
+  expect(ends()).toBeUndefined();
+  expect(s.all('Skip rest')).toHaveLength(0);
+});
+
+it('keeps the muscles worked one tap away during a session', async () => {
+  open();
+  const s = await mount('workout');
+  await s.press('Show the muscles worked');
   expect(s.all('Hide the muscles worked')).not.toHaveLength(0);
 });

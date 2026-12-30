@@ -23,7 +23,7 @@ function Tick({ done, on, strong, at }: { done: boolean; on: boolean; strong: bo
   // Swells and settles as it fills.
   const swell = 1 + 0.18 * Math.sin(Math.PI * fill);
   return (
-    <View style={[styles.tick, { borderColor: color, backgroundColor: done ? p.done : 'transparent', opacity: done || on ? 1 : 0.45, transform: [{ scale: swell }] }]}>
+    <View style={[styles.tick, { borderColor: color, backgroundColor: done ? p.done : 'transparent', opacity: done || on ? 1 : 0.6, transform: [{ scale: swell }] }]}>
       <Text style={{ color: done ? p.bg : color, fontSize: 16, lineHeight: 20, fontWeight: '700' }}>✓</Text>
     </View>
   );
@@ -34,7 +34,7 @@ export function SetHeader({ rpe, all }: { rpe: boolean; all?: { label: string; d
   const narrow = useWindowDimensions().width < NARROW;
   const head = (text: string, style: object) => (
     <Cell style={style}>
-      <Text style={{ color: p.muted, fontSize: 12, fontWeight: '600' }}>{text}</Text>
+      <Text style={{ color: p.muted, fontSize: 13, fontWeight: '600' }}>{text}</Text>
     </Cell>
   );
   return (
@@ -89,7 +89,7 @@ export function SetRow({ number, onNumber, numberLabel, numberOpen, previous, kg
   const p = usePalette();
   const narrow = useWindowDimensions().width < NARROW;
   const [focus, setFocus] = useState<'kg' | 'reps' | null>(null);
-  const frame = { borderColor: p.border, backgroundColor: p.bg };
+  const frame = { borderColor: p.line, backgroundColor: 'transparent' };
   const input = (field: 'kg' | 'reps', { value, label, error, onChange, onEnd }: Typed) => (
     <TextInput
       accessibilityLabel={label}
@@ -105,13 +105,13 @@ export function SetRow({ number, onNumber, numberLabel, numberOpen, previous, kg
       selectTextOnFocus
       placeholder="–"
       placeholderTextColor={p.muted}
-      style={[styles.input, { color: done || next ? p.text : p.muted }, frame, { borderColor: error ? p.danger : focus === field ? p.accent : done ? p.done : p.border }]}
+      style={[styles.input, { color: done || next ? p.text : p.muted }, frame, { borderBottomColor: error ? p.danger : focus === field ? p.accent : p.line, borderBottomWidth: error || focus === field ? 2 : 1 }]}
     />
   );
   return (
     <View style={styles.row}>
       <Tap accessibilityLabel={numberLabel} accessibilityState={{ expanded: numberOpen }} disabled={!onNumber} onPress={() => onNumber?.()} style={styles.numberTap}>
-        <View style={[styles.box, frame, { borderColor: numberOpen || next ? p.accent : done ? p.done : p.border }]}>
+        <View style={[styles.box, frame, { borderColor: numberOpen || next ? p.accent : p.line }]}>
           <Text style={{ color: done || next ? p.text : p.muted, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{number}</Text>
         </View>
       </Tap>
@@ -125,7 +125,7 @@ export function SetRow({ number, onNumber, numberLabel, numberOpen, previous, kg
       <Cell style={styles.kg}>{input('kg', kg)}</Cell>
       <Cell style={styles.reps}>{input('reps', reps)}</Cell>
       {rpe ? (
-        <Tap accessibilityLabel={rpe.label} accessibilityState={{ expanded: rpe.open }} disabled={!rpe.onPress} onPress={() => rpe.onPress?.()} style={[styles.rpe, styles.box, frame, { borderColor: rpe.open ? p.accent : p.border }]}>
+        <Tap accessibilityLabel={rpe.label} accessibilityState={{ expanded: rpe.open }} disabled={!rpe.onPress} onPress={() => rpe.onPress?.()} style={[styles.rpe, styles.box, frame, { borderColor: rpe.open ? p.accent : p.line }]}>
           <Text style={{ color: rpe.text ? p.text : p.muted, fontSize: 15, fontVariant: ['tabular-nums'] }}>{rpe.text || '–'}</Text>
         </Tap>
       ) : null}
@@ -139,14 +139,14 @@ export function SetRow({ number, onNumber, numberLabel, numberOpen, previous, kg
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cell: { justifyContent: 'center', alignItems: 'center' },
-  number: { width: 32 },
-  numberTap: { width: 32, minHeight: 48, justifyContent: 'center' },
+  number: { width: 36 },
+  numberTap: { width: 36, minHeight: 48, justifyContent: 'center' },
   box: { height: 40, borderWidth: 1, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   previous: { flex: 1, minWidth: 0 },
   kg: { width: 60 },
   reps: { width: 46 },
   rpe: { width: 42 },
-  input: { width: '100%', height: 40, borderWidth: 1, borderRadius: radius.sm, textAlign: 'center', fontSize: 16, padding: 0, fontVariant: ['tabular-nums'] },
-  tickCell: { width: 40, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -space.xs },
-  tick: { width: 30, height: 30, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  input: { width: '100%', height: 40, textAlign: 'center', fontSize: 16, padding: 0, fontVariant: ['tabular-nums'] },
+  tickCell: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -space.xs },
+  tick: { width: 30, height: 30, borderRadius: radius.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

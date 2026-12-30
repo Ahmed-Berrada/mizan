@@ -69,7 +69,7 @@ function OptionRow({ option, first }: { option: Option; first: boolean }) {
       style={{ minHeight: 64, justifyContent: 'center', paddingVertical: space.sm, borderTopWidth: first ? 0 : 1, borderTopColor: p.border }}
     >
       <Row>
-        <View style={{ width: 48, height: 48, borderRadius: 8, overflow: 'hidden', backgroundColor: p.bg }}>
+        <View style={{ width: 48, height: 48, borderRadius: 2, overflow: 'hidden', backgroundColor: p.bg }}>
           {image ? (
             <Image source={offImageUrl(option.code, image.key, image.rev, 200, 'beauty')} style={{ width: 48, height: 48 }} contentFit="contain" accessibilityLabel="" />
           ) : null}

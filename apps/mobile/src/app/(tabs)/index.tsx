@@ -1,14 +1,12 @@
 import { addDays, buildDays, dayStatusFor, lastMeal, mealForTime, MEALS, targetsAsOf, type Entry, type PastMeal, type Meal } from '@mizan/core';
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { BodyToday } from '@/components/BodyToday';
+import { Appear } from '@/components/Appear';
 import { DaySummary } from '@/components/DaySummary';
 import { MealCard } from '@/components/MealCard';
 import { MissingValues } from '@/components/MissingValues';
-import { Tap } from '@/components/Tap';
-import { Body, Button, Card, Row, Screen, Title } from '@/components/ui';
+import { Body, Button, Row, Screen, TextLink, Title } from '@/components/ui';
 import { WeekStrip } from '@/components/WeekStrip';
 import { confirm } from '@/lib/confirm';
 import { useCopy } from '@/lib/copy';
@@ -18,17 +16,15 @@ import { space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { LOG_TYPES, useEvents, useRecord } from '@/lib/useEvents';
 import { useToday } from '@/lib/useToday';
-import { locale, msg, t } from '@/lib/i18n';
+import { locale, t } from '@/lib/i18n';
 
 /** The profile and weigh-ins give the expected intake before any target is set; favourites and recipes may hold empty labels too. */
 const DAY_TYPES = [...LOG_TYPES, ...TRAINING_TYPES, 'profile', 'weight', 'health_day', 'favourite', 'recipe', 'recipe_delete'] as const;
 
-const ADD_MEAL = { breakfast: msg('Add breakfast'), lunch: msg('Add lunch'), dinner: msg('Add dinner'), snack: msg('Add a snack') };
-
 function dayTitle(date: string, today: string): string {
   if (date === today) return t('Today');
   if (date === addDays(today, -1)) return t('Yesterday');
-  const title = new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const title = new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
   return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
@@ -73,60 +69,56 @@ export default function Today() {
   return (
     <Screen backdrop>
       <View style={{ gap: space.md }}>
-        <Row>
-          <View style={{ flex: 1 }}>
-            <Title>{dayTitle(date, today)}</Title>
-          </View>
-          {date === today ? null : (
-            <Tap onPress={() => setPicked(null)} hitSlop={14}>
-              <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('Today')}</Body>
-            </Tap>
-          )}
-        </Row>
-        <WeekStrip events={events} days={days} date={date} today={today} onPick={setDate} />
+        <View>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <Title>{dayTitle(date, today)}</Title>
+            </View>
+            {date === today ? null : <TextLink label={t('Today')} onPress={() => setPicked(null)} />}
+          </Row>
+        </View>
+        <Appear delay={60}>
+          <WeekStrip events={events} days={days} date={date} today={today} onPick={setDate} />
+        </Appear>
+        <Appear delay={120}>
+          <DaySummary totals={day.totals} targets={targets} loading={isPending} />
+        </Appear>
       </View>
 
-      <BodyToday events={events} date={date} totals={day.totals} targets={targets} loading={isPending} />
-      <DaySummary totals={day.totals} targets={targets} />
-
       <MissingValues events={events} />
-      {targets ? null : <Button label={t('Set my goal')} onPress={() => router.push('/profile')} />}
-      {date === today ? (
-        <Button label={t(ADD_MEAL[nextMeal])} kind={targets ? 'primary' : 'secondary'} onPress={() => router.push({ pathname: '/add', params: { meal: nextMeal, date } })} />
-      ) : day.entries.length ? (
-        <Button label={t('Copy this day to today')} kind="secondary" onPress={() => copyToToday(day.entries)} />
-      ) : null}
+      {date !== today && day.entries.length ? <Button label={t('Copy this day to today')} kind="secondary" onPress={() => copyToToday(day.entries)} /> : null}
 
       <View style={{ gap: space.md }}>
-        {MEALS.map((meal) => {
+        {MEALS.map((meal, i) => {
           const entries = day.entries.filter((e) => e.meal === meal);
           return (
-            <MealCard
-              key={meal}
-              meal={meal}
-              date={date}
-              today={today}
-              entries={entries}
-              before={entries.length ? null : lastMeal(days, meal, date)}
-              onSame={same(meal)}
-              onCopyToToday={copyToToday}
-            />
+            <Appear key={meal} delay={240 + i * 60}>
+              <MealCard
+                meal={meal}
+                date={date}
+                today={today}
+                entries={entries}
+                before={entries.length ? null : lastMeal(days, meal, date)}
+                // One filled mark at most: with no target, "Set my goal" is the filled one.
+                next={date === today && meal === nextMeal && targets !== null}
+                onSame={same(meal)}
+                onCopyToToday={copyToToday}
+              />
+            </Appear>
           );
         })}
       </View>
 
-      <Card>
-        <Body muted>
-          {status === 'complete'
-            ? t('This day counts in your expenditure estimate.')
-            : t('This day looks incomplete, so it’s left out of your expenditure estimate.')}
-        </Body>
-        <Button
-          kind="secondary"
-          label={status === 'complete' ? t('Mark as incomplete') : day.entries.length === 0 ? t('I ate nothing') : t('I logged everything')}
-          onPress={toggleStatus}
-        />
-      </Card>
+      <Appear delay={480}>
+        <View style={{ backgroundColor: p.bg, borderTopWidth: 1, borderTopColor: p.border, paddingTop: space.sm }}>
+          <Body muted style={{ fontSize: 14 }}>
+            {status === 'complete'
+              ? t('This day counts in your expenditure estimate.')
+              : t('This day looks incomplete, so it’s left out of your expenditure estimate.')}
+          </Body>
+          <TextLink label={status === 'complete' ? t('Mark as incomplete') : day.entries.length === 0 ? t('I ate nothing') : t('I logged everything')} onPress={toggleStatus} />
+        </View>
+      </Appear>
     </Screen>
   );
 }

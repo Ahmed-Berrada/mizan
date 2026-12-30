@@ -1,9 +1,10 @@
 import { muscleSplit, splitOnMap, workoutSummary, type Workout, type WorkoutHealth } from '@mizan/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Appear } from './Appear';
 import { BodyMap } from './BodyMap';
+import { TextAction } from '@/components/TextAction';
 import { Tap } from './Tap';
 import { Body, Card, Row } from './ui';
 import { locale, num, t, tn } from '@/lib/i18n';
@@ -12,24 +13,15 @@ import { space, usePalette } from '@/lib/theme';
 
 export const hours = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`);
 
-/** Minutes since a moment, kept up to date. */
-function useMinutesSince(from: number | null): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (from === null) return;
-    const timer = setInterval(() => setNow(Date.now()), 10_000);
-    return () => clearInterval(timer);
-  }, [from]);
-  return from === null ? 0 : Math.max(0, Math.floor((now - from) / 60_000));
-}
-
-/** Time, kilos and sets of a session, and the body with the muscles it worked. */
-export function SessionSummary({ workout, runningSince, health }: { workout: Workout | null; runningSince: number | null; health: WorkoutHealth | null }) {
+/**
+ * The body with the muscles a session worked. A finished one also gets its time, kilos and sets:
+ * a running one shows them in its header.
+ */
+export function SessionSummary({ workout, running, health }: { workout: Workout | null; running: boolean; health: WorkoutHealth | null }) {
   const p = usePalette();
-  const [open, setOpen] = useState(runningSince === null);
-  const running = useMinutesSince(runningSince);
+  const [open, setOpen] = useState(!running);
   const { summary, split } = useMemo(() => ({ summary: workout ? workoutSummary(workout) : null, split: workout ? muscleSplit(workout) : [] }), [workout]);
-  const minutes = runningSince === null ? (summary?.minutes ?? null) : running;
+  const minutes = summary?.minutes ?? null;
   const volume = useTween(summary?.volumeKg ?? 0);
   const map = splitOnMap(split);
   const top = split[0]?.sets ?? 1;
@@ -41,20 +33,28 @@ export function SessionSummary({ workout, runningSince, health }: { workout: Wor
     </View>
   );
 
+  const label = open ? t('Hide the muscles worked') : t('Show the muscles worked');
   return (
     <Card>
-      <Tap accessibilityLabel={open ? t('Hide the muscles worked') : t('Show the muscles worked')} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}>
-        <Row style={{ gap: space.lg }}>
-          <View style={{ flex: 1, gap: space.sm }}>
-            {figure(minutes === null ? '–' : hours(minutes), t('Duration'))}
-            {figure(`${Math.round(volume).toLocaleString(locale())} kg`, t('Volume'))}
-            {figure(String(summary?.sets ?? 0), tn(summary?.sets ?? 0, 'set', 'sets'))}
-          </View>
-          <View style={{ width: '56%' }}>
-            <BodyMap primary={map.primary} secondary={map.secondary} />
-          </View>
-        </Row>
-      </Tap>
+      {running ? (
+        <View style={{ alignSelf: 'flex-start' }}>
+          <TextAction label={label} expanded={open} onPress={() => setOpen(!open)} />
+        </View>
+      ) : (
+        <Tap accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}>
+          <Row style={{ gap: space.lg }}>
+            <View style={{ flex: 1, gap: space.sm }}>
+              {figure(minutes === null ? '–' : hours(minutes), t('Duration'))}
+              {figure(`${Math.round(volume).toLocaleString(locale())} kg`, t('Volume'))}
+              {figure(String(summary?.sets ?? 0), tn(summary?.sets ?? 0, 'set', 'sets'))}
+            </View>
+            <View style={{ width: '56%' }}>
+              <BodyMap primary={map.primary} secondary={map.secondary} />
+            </View>
+          </Row>
+        </Tap>
+      )}
+      {running && open ? <BodyMap primary={map.primary} secondary={map.secondary} /> : null}
       {health ? (
         <Row style={{ gap: space.xl, flexWrap: 'wrap' }}>
           {health.averageHr === null ? null : figure(String(Math.round(health.averageHr)), t('Average heart rate'))}
@@ -72,8 +72,8 @@ export function SessionSummary({ workout, runningSince, health }: { workout: Wor
                 <Body style={{ fontSize: 15 }}>{t(x.muscle)}</Body>
                 <Body muted style={{ fontSize: 14 }}>{Math.round(x.share * 100)} %</Body>
               </Row>
-              <View style={{ height: 5, borderRadius: 3, backgroundColor: p.border }}>
-                <View style={{ height: 5, borderRadius: 3, width: `${(x.sets / top) * 100}%`, backgroundColor: p.muscle[x.sets >= top / 2 ? 3 : 2] }} />
+              <View style={{ height: 5, backgroundColor: p.border }}>
+                <View style={{ height: 5, width: `${(x.sets / top) * 100}%`, backgroundColor: p.muscle[x.sets >= top / 2 ? 3 : 2] }} />
               </View>
             </View>
           ))}

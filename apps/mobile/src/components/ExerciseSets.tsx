@@ -21,7 +21,7 @@ import { Appear } from './Appear';
 import { Chip } from './Chips';
 import { SetHeader, SetRow, type Typed } from './SetRow';
 import { Tap } from './Tap';
-import { TextAction } from './TextAction';
+import { TextAction } from '@/components/TextAction';
 import { Body, Row } from './ui';
 import { describeError } from '@/lib/errors';
 import { num, t } from '@/lib/i18n';
@@ -311,7 +311,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
           accessibilityLabel={t('Add set, {name}', { name })}
           disabled={Math.max(plan.sets, hard.length) >= MAX_SETS}
           onPress={() => onSets(Math.min(MAX_SETS, Math.max(plan.sets, hard.length) + 1))}
-          style={{ minHeight: 44, marginTop: space.xs, borderRadius: radius.sm, borderWidth: 1, borderColor: p.border, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center' }}
+          style={{ minHeight: 44, marginTop: space.xs, borderRadius: radius.sm, borderWidth: 1, borderColor: p.line, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center' }}
         >
           <Text style={{ color: p.accentInk, fontSize: 16, fontWeight: '600' }}>+ {t('Add a set')}</Text>
         </Tap>

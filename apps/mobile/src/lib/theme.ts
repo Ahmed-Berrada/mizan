@@ -21,8 +21,6 @@ const light = {
   accentInk: '#0A0A0A',
   /** An unselected choice. */
   chip: '#EBEBEB',
-  /** Behind the figures. */
-  paper: '#FFFFFF',
   danger: '#B3261E',
   warning: '#0A0A0A',
   warningText: '#FFFFFF',
@@ -45,7 +43,6 @@ const dark: typeof light = {
   accentText: '#0A0A0A',
   accentInk: '#FFFFFF',
   chip: '#2A2A2A',
-  paper: '#0A0A0A',
   danger: '#FF9A90',
   warning: '#FFFFFF',
   warningText: '#0A0A0A',

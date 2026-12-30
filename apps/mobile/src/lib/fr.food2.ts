@@ -11,16 +11,11 @@ export const FR: Record<string, string> = {
   'nothing logged': 'rien de noté',
   '{kcal} of {target} kcal': '{kcal} kcal sur {target}',
   '{n} kcal': '{n} kcal',
-  'eaten': 'mangé',
-  'target': 'objectif',
-  'left': 'restant',
-  'over': 'en trop',
   'P {protein} g · C {carbs} g · F {fat} g': 'P {protein} g · G {carbs} g · L {fat} g',
   // The three ways into a meal
   'Dictate': 'Dicter',
   'Dictate {meal}': 'Dicter : {meal}',
   'Scan a barcode for {meal}': 'Scanner un code-barres : {meal}',
-  '+ Add': '+ Ajouter',
   // One meal on one screen
   'My foods': 'Mes aliments',
   'already eaten': 'déjà mangé',

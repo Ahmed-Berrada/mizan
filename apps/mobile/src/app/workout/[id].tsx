@@ -25,27 +25,29 @@ import {
   type PlannedExercise,
   type Routine,
   workoutHealthOf,
+  workoutSummary,
 } from '@mizan/core';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { ExerciseSets, type Draft, type SetInput } from '@/components/ExerciseSets';
 import { KeepSession } from '@/components/KeepSession';
 import { Appear } from '@/components/Appear';
 import { Memo } from '@/components/exercise/ExerciseMemo';
+import { TextAction } from '@/components/TextAction';
+import { SessionHeader } from '@/components/exercise/SessionHeader';
 import { NoteField } from '@/components/NoteField';
-import { RestBar } from '@/components/RestBar';
+import { clock, RestBar } from '@/components/RestBar';
 import { RestPicker } from '@/components/RestPicker';
 import { SessionSummary } from '@/components/SessionSummary';
 import { Tap } from '@/components/Tap';
-import { TextAction } from '@/components/TextAction';
 import { Thumb } from '@/components/Thumb';
 import { WatchData } from '@/components/WatchData';
 import { Toggle } from '@/components/Toggle';
-import { Body, Button, Card, Row, Screen, Spinner } from '@/components/ui';
+import { Body, Button, Row, Screen, Spinner } from '@/components/ui';
 import { KeepAwake } from '@/lib/awake';
 import { confirm } from '@/lib/confirm';
 import { loadAsk, loadLive, loadPrefs, saveAsk, saveLive, savePrefs } from '@/lib/live';
@@ -302,14 +304,14 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
               {mark ? <Text style={{ color: p.accentInk }}>{mark} </Text> : null}
               {name}
             </Text>
-            <Body muted style={{ fontSize: 13, lineHeight: 18 }}>{t('{min} to {max} reps', { min: x.repMin, max: x.repMax })}{x.dropSet ? ` · ${t('drop set')}` : ''}</Body>
+            <Body muted style={{ fontSize: 13, lineHeight: 18 }}>
+              {finished ? '' : `${x.restSeconds === 0 ? t('No rest') : t('Rest {time}', { time: clock(x.restSeconds ?? REST_SECONDS) })} · `}
+              {t('{min} to {max} reps', { min: x.repMin, max: x.repMax })}
+              {x.dropSet ? ` · ${t('drop set')}` : ''}
+            </Body>
           </View>
         </Tap>
-        {finished ? null : (
-          <Tap accessibilityLabel={t('Options for {name}', { name })} accessibilityState={{ expanded: menu === x.exerciseId }} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm }}>
-            <Text style={{ color: p.accentInk, fontSize: 24, fontWeight: '700' }}>⋯</Text>
-          </Tap>
-        )}
+        {finished ? null : <TextAction label={t('Options for {name}', { name })} text={t('Options')} expanded={menu === x.exerciseId} onPress={() => setMenu(menu === x.exerciseId ? null : x.exerciseId)} />}
       </Row>
     );
   };
@@ -347,17 +349,20 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
 
   const exerciseBlock = (x: PlannedExercise, mark: string | null) => {
     const name = nameOfExercise(x.exerciseId);
+    const unfolded = menu === x.exerciseId;
+    const saved = notes[x.exerciseId] ?? '';
     return (
       <View key={x.exerciseId} style={{ gap: space.xs }}>
         {header(x, mark)}
         <Memo exerciseId={x.exerciseId} />
-        {menu === x.exerciseId ? <Appear>{options(x)}</Appear> : null}
-        <Row style={{ alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }}>
-          {finished ? null : <RestPicker name={name} seconds={x.restSeconds ?? REST_SECONDS} onChange={(restSeconds) => change(x.exerciseId, { restSeconds })} />}
-          <View style={{ flexGrow: 1, minWidth: 120 }}>
-            <NoteField name={name} saved={notes[x.exerciseId] ?? ''} onSave={async (text) => void (await save({ type: 'exercise_note', payload: { workoutId: id, exerciseId: x.exerciseId, text: text.trim() } }))} />
-          </View>
-        </Row>
+        {unfolded ? (
+          <Appear>
+            <RestPicker name={name} seconds={x.restSeconds ?? REST_SECONDS} onChange={(restSeconds) => change(x.exerciseId, { restSeconds })} />
+            {options(x)}
+          </Appear>
+        ) : null}
+        {/* A written note stays in sight; an empty one waits in the options. */}
+        {saved || unfolded || finished ? <NoteField name={name} saved={saved} onSave={async (text) => void (await save({ type: 'exercise_note', payload: { workoutId: id, exerciseId: x.exerciseId, text: text.trim() } }))} /> : null}
         <ExerciseSets
           plan={x}
           routineSets={routine?.exercises.find((y) => y.exerciseId === x.exerciseId)?.sets}
@@ -383,37 +388,44 @@ function LiveWorkout({ id, routineId, events }: { id: string; routineId: string 
     );
   };
 
+  const planned = plan.reduce((sum, x) => sum + x.sets, 0);
   return (
-    <Screen tight footer={live.rest && !finished ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
+    <Screen scroll={false} footer={live.rest && !finished ? <RestBar endsAt={live.rest.endsAt} seconds={live.rest.seconds} onDone={stopRest} onShift={(s) => live.rest && patch({ rest: { endsAt: live.rest.endsAt + s * 1000, seconds: Math.max(1, live.rest.seconds + s) } })} /> : null}>
       <Stack.Screen options={{ title: routineName(routine?.name ?? workout?.name ?? 'Workout') }} />
       {prefs.awake && !finished ? <KeepAwake /> : null}
-      <SessionSummary key={String(finished)} workout={workout} runningSince={finished ? null : startedAt} health={health} />
-      {prefs.watch && !finished && !workout ? <Body muted>{t('Start Strength Training on your watch: its heart rate will join this session.')}</Body> : null}
-      {prefs.watch && finished && !health && recent ? <WatchData /> : null}
-      {plan.length === 0 ? <Body muted>{t('Add your first exercise.')}</Body> : null}
-      {planUnits(plan).map((group) => {
-        const members = group.flatMap((i) => plan[i] ?? []);
-        const [first, second] = members;
-        if (!first) return null;
-        return (
-          <Card key={first.exerciseId} style={members.some((x) => x.exerciseId === active) && !finished ? { borderColor: p.line } : undefined}>
-            {second ? <Body style={{ color: p.accentInk, fontSize: 13, lineHeight: 18, fontWeight: '600' }}>{t('Superset: A then B')}</Body> : null}
-            {exerciseBlock(first, second ? 'A' : null)}
-            {second ? <View style={{ height: 1, backgroundColor: p.border }} /> : null}
-            {second ? exerciseBlock(second, 'B') : null}
-          </Card>
-        );
-      })}
-      {plan.length >= MAX_LIVE_EXERCISES ? null : <Button label={t('Add exercise')} kind="secondary" onPress={() => setPicking({ replace: null })} />}
-      {finished ? <Button label={t('Close')} onPress={leave} /> : null}
-      {workout && !finished ? <Button label={t('Finish workout')} onPress={finish} /> : null}
-      {finished ? null : (
-        <View>
-          <Toggle label={t('Keep the screen on')} value={prefs.awake} onChange={(awake) => changePrefs({ awake })} />
-          <Toggle label={t('Note the effort (RPE)')} value={prefs.rpe} onChange={(rpe) => changePrefs({ rpe })} />
-        </View>
-      )}
-      {!finished && (workout || plan.length > 0) ? <TextAction label={t('Discard workout')} danger onPress={discard} /> : null}
+      {/* Edge to edge, so the header stays on top while the exercises scroll under it. */}
+      <View style={{ flex: 1, margin: -space.lg, marginBottom: -48 }}>
+        {finished ? null : <SessionHeader since={startedAt} done={plan.reduce((sum, x) => sum + done(x.exerciseId), 0)} total={planned} volumeKg={workout ? workoutSummary(workout).volumeKg : 0} onFinish={workout ? finish : undefined} />}
+        <ScrollView contentContainerStyle={{ width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.md, gap: space.lg, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+          {finished ? <SessionSummary key="finished" workout={workout} running={false} health={health} /> : null}
+          {prefs.watch && !finished && !workout ? <Body muted>{t('Start Strength Training on your watch: its heart rate will join this session.')}</Body> : null}
+          {prefs.watch && finished && !health && recent ? <WatchData /> : null}
+          {plan.length === 0 ? <Body muted>{t('Add your first exercise.')}</Body> : null}
+          {planUnits(plan).map((group, i) => {
+            const members = group.flatMap((j) => plan[j] ?? []);
+            const [first, second] = members;
+            if (!first) return null;
+            const current = !finished && members.some((x) => x.exerciseId === active);
+            return (
+              <View key={first.exerciseId} style={{ gap: space.md, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: current ? p.line : p.border, paddingTop: i === 0 ? 0 : space.lg }}>
+                {second ? <Body style={{ color: p.accentInk, fontSize: 13, lineHeight: 18, fontWeight: '600' }}>{t('Superset: A then B')}</Body> : null}
+                {exerciseBlock(first, second ? 'A' : null)}
+                {second ? <View style={{ height: 1, backgroundColor: p.border }} /> : null}
+                {second ? exerciseBlock(second, 'B') : null}
+              </View>
+            );
+          })}
+          {plan.length >= MAX_LIVE_EXERCISES ? null : <Button label={t('Add exercise')} kind="secondary" onPress={() => setPicking({ replace: null })} />}
+          {finished ? <Button label={t('Close')} onPress={leave} /> : <SessionSummary key="running" workout={workout} running health={health} />}
+          {finished ? null : (
+            <View>
+              <Toggle label={t('Keep the screen on')} value={prefs.awake} onChange={(awake) => changePrefs({ awake })} />
+              <Toggle label={t('Note the effort (RPE)')} value={prefs.rpe} onChange={(rpe) => changePrefs({ rpe })} />
+            </View>
+          )}
+          {!finished && (workout || plan.length > 0) ? <TextAction label={t('Discard workout')} danger onPress={discard} /> : null}
+        </ScrollView>
+      </View>
     </Screen>
   );
 }

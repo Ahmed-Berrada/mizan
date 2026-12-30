@@ -1,11 +1,12 @@
 import { buildDays, entryTotals, type Entry, type Meal } from '@mizan/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 
 import { CopyEntry } from '@/components/CopyEntry';
 import { EntryKcal } from '@/components/EntryKcal';
 import { NumberField } from '@/components/NumberField';
-import { Body, Button, Card, Screen, Spinner, Title } from '@/components/ui';
+import { Body, Button, Screen, Spinner, Title } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { isSuspect } from '@/lib/food';
 import { LIMITS } from '@/lib/limits';
@@ -16,6 +17,9 @@ import { num, t } from '@/lib/i18n';
 import { foodName } from '@/lib/names';
 
 import { MealPicker } from '../log/[code]';
+import { space } from '@/lib/theme';
+
+const AMOUNT = { fontSize: 32, fontWeight: '700' } as const;
 
 /** Edit or delete a journal entry. Edits are new events with the same entryId. */
 export default function EditEntry() {
@@ -51,8 +55,8 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
   return (
     <Screen>
       <Title>{foodName(entry.food.name)}</Title>
-      <Card>
-        <NumberField label={t('Amount (g or ml)')} rules={LIMITS.grams} value={grams} onChangeText={setGrams} />
+      <View style={{ gap: space.md }}>
+        <NumberField label={t('Amount (g or ml)')} rules={LIMITS.grams} value={grams} onChangeText={setGrams} style={AMOUNT} />
         <MealPicker value={meal} onChange={setMeal} />
         {isSuspect(entry.food) && amount !== null ? <EntryKcal entry={{ grams: amount, food: entry.food }} /> : totals ? <Body muted>{t('{kcal} kcal · P {protein} g · C {carbs} g · F {fat} g', { kcal: totals.kcal, protein: num(totals.protein), carbs: num(totals.carbs), fat: num(totals.fat) })}</Body> : null}
         <Button
@@ -74,7 +78,7 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
             router.back();
           }}
         />
-      </Card>
+      </View>
       <CopyEntry entry={entry} grams={amount} meal={meal} />
     </Screen>
   );

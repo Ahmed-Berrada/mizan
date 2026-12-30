@@ -235,7 +235,7 @@ function ReviewLine({ line, onType, onRemove, onPick }: LineProps) {
   const name = line.food ? foodName(line.food.name) : line.item.name;
   const link = (label: string, spoken: string, onPress: () => void) => (
     <Tap accessibilityLabel={spoken} onPress={onPress} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
-      <Body style={{ color: p.accentInk, fontWeight: '600', fontSize: 15 }}>{label}</Body>
+      <Body style={{ color: p.accentInk, fontWeight: '600', fontSize: 15, textDecorationLine: 'underline' }}>{label}</Body>
     </Tap>
   );
   return (

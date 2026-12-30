@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Notices } from '@/components/Notices';
+import { ScanSheet } from '@/components/ScanSheet';
 import { Scanner } from '@/components/Scanner';
 import { ServerBanner } from '@/components/ServerBanner';
 import { Body, Button, Row, Screen, Title } from '@/components/ui';
@@ -23,6 +24,14 @@ export default function Scan() {
   const { unread } = useWatch();
   const myProducts = unread.length > 0 ? t('My products ({n})', { n: unread.length }) : t('My products');
   const lastCode = useRef<{ code: string; at: number } | null>(null);
+  const [sheet, setSheet] = useState<string | null>(null);
+  const sheetOpen = useRef(false);
+  const closeSheet = useCallback(() => {
+    // The pack is probably still in view: it must leave before the same code opens again.
+    if (lastCode.current) lastCode.current.at = Date.now();
+    sheetOpen.current = false;
+    setSheet(null);
+  }, []);
 
   // The camera only runs while this tab is visible.
   useFocusEffect(
@@ -37,16 +46,19 @@ export default function Scan() {
   const onScanned = useCallback(async (data: string) => {
     if (!BARCODE.test(data)) return;
     const now = Date.now();
-    if (lastCode.current && lastCode.current.code === data && now - lastCode.current.at < 3000) return;
+    const same = lastCode.current?.code === data && now - lastCode.current.at < 3000;
+    if (same && lastCode.current) lastCode.current.at = now;
+    // The camera stays on behind the sheet; nothing else is read until it is closed.
+    if (same || sheetOpen.current) return;
     lastCode.current = { code: data, at: now };
-    setActive(false);
+    sheetOpen.current = true;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       await record({ type: 'scan', payload: { code: data, source: 'camera' } });
     } catch {
       notify(t('Couldn’t save this scan in your history.'), 'error');
     }
-    router.push({ pathname: '/product/[code]', params: { code: data } });
+    setSheet(data);
   }, []);
 
   // On the web the scanner asks for the camera itself and explains a refusal.
@@ -78,23 +90,27 @@ export default function Scan() {
       {active ? (
         <Scanner onCode={(code) => void onScanned(code)} />
       ) : null}
-      <View style={styles.overlay} pointerEvents="box-none">
-        <View style={styles.frame} />
-        <Text style={styles.hint}>{t('Point at a barcode')}</Text>
-        <View style={[styles.bottom, { backgroundColor: p.card }]}>
-          {/* Down here: at the top it would hide what the camera says. */}
-          <ServerBanner />
-          <Button label={t('Search or type a code')} kind="secondary" onPress={() => router.push('/search')} />
-          <Row style={{ gap: space.sm }}>
-            <View style={{ flex: 1 }}>
-              <Button label={myProducts} kind="secondary" onPress={() => router.push('/care')} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button label={t('Scan history')} kind="secondary" onPress={() => router.push('/history')} />
-            </View>
-          </Row>
+      {sheet ? (
+        <ScanSheet key={sheet} code={sheet} onClose={closeSheet} />
+      ) : (
+        <View style={styles.overlay} pointerEvents="box-none">
+          <View style={styles.frame} />
+          <Text style={styles.hint}>{t('Point at a barcode')}</Text>
+          <View style={[styles.bottom, { backgroundColor: p.card }]}>
+            {/* Down here: at the top it would hide what the camera says. */}
+            <ServerBanner />
+            <Button label={t('Search or type a code')} kind="secondary" onPress={() => router.push('/search')} />
+            <Row style={{ gap: space.sm }}>
+              <View style={{ flex: 1 }}>
+                <Button label={myProducts} kind="secondary" onPress={() => router.push('/care')} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button label={t('Scan history')} kind="secondary" onPress={() => router.push('/history')} />
+              </View>
+            </Row>
+          </View>
         </View>
-      </View>
+      )}
       <Notices />
     </View>
   );

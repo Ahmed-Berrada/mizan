@@ -1,6 +1,7 @@
 /** French of the exercise page. */
 export const FR_EXO: Readonly<Record<string, string>> = {
-  'How to': 'Technique',
+  'How to': 'Comment faire',
+  'Best set': 'Meilleure série',
   'No working sets yet. Your records and curve start with your first one.': 'Pas encore de série de travail. Tes records et ta courbe commencent à la première.',
   'My note': 'Ma note',
   'Seat height, grip, cue…': 'Hauteur du siège, prise, repère…',
@@ -8,7 +9,6 @@ export const FR_EXO: Readonly<Record<string, string>> = {
   'Movement': 'Mouvement',
   'Breathing and tempo': 'Respiration et rythme',
   'Common mistakes': 'Erreurs fréquentes',
-  'Steps': 'Étapes',
   'Not translated or reworked yet: the exercise library’s own English text.': 'Pas encore traduit ni retravaillé\u00a0: voici le texte anglais de la bibliothèque d’exercices.',
   'No instructions for this exercise yet.': 'Pas encore d’instructions pour cet exercice.',
   'Muscles': 'Muscles',

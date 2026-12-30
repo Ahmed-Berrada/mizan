@@ -28,7 +28,7 @@ export function Notices() {
           }}
           style={{ minHeight: 48, minWidth: 64, paddingHorizontal: space.md, justifyContent: 'center', alignItems: 'center' }}
         >
-          <Text style={{ color: p.accentInk, fontWeight: '700' }}>{action.label}</Text>
+          <Text style={{ color: p.accentInk, fontWeight: '700', textDecorationLine: 'underline' }}>{action.label}</Text>
         </Tap>
       </View>
     );

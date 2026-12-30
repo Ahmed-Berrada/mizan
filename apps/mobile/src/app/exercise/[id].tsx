@@ -15,7 +15,7 @@ import { FIGURE_CREDIT, figureOf, isExactFigure } from '@/lib/figures';
 import { t } from '@/lib/i18n';
 import { useTween } from '@/lib/motion';
 import { nameOfExercise } from '@/lib/names';
-import { radius, usePalette } from '@/lib/theme';
+import { radius, space, usePalette } from '@/lib/theme';
 import { TRAINING_TYPES } from '@/lib/training';
 import { useEvents } from '@/lib/useEvents';
 
@@ -51,7 +51,7 @@ function Exercise({ id }: { id: string }) {
       <Stack.Screen options={{ title: nameOfExercise(id) }} />
       {figure ? (
         <View style={{ gap: 4 }}>
-          <View style={{ backgroundColor: p.paper, borderRadius: radius.md, overflow: 'hidden' }}>
+          <View style={{ backgroundColor: p.paper, borderRadius: radius.md, overflow: 'hidden', padding: space.sm }}>
             <Figure on="light" name={figure} label={t('{name}, animated', { name: nameOfExercise(id) })} style={{ width: '100%' }} />
           </View>
           {isExactFigure(id) ? null : <Body muted>{t('Closest movement: the grip, the angle or the machine differs.')}</Body>}

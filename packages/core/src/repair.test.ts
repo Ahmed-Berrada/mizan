@@ -76,6 +76,26 @@ describe('repairZeros', () => {
     expect(eaten(after(events)).map((e) => e[2])).toEqual([147.3, 145.8]);
   });
 
+  it('still offers and repairs a dish whose recipe was changed or deleted since', () => {
+    const before = recipe();
+    const without = { ...before, ingredients: before.ingredients.slice(1) };
+    const eatenBefore = [event('recipe', before), eat(recipeAsFood(before), 200)];
+    for (const since of [event('recipe', without), event('recipe_delete', { recipeId: before.recipeId })]) {
+      const events = [...eatenBefore, since];
+      expect(zerosToCheck(events).map((f) => f.name)).toEqual(['Sauce']);
+      expect(eaten(after(events)).map((e) => e[2])).toEqual([147.3]);
+      expect(zerosToCheck(after(events))).toEqual([]);
+    }
+  });
+
+  it('leaves a dish that a recipe without any zero gives too', () => {
+    const wrong = recipe({ cookedWeightG: 200 });
+    const right = { ...wrong, ingredients: wrong.ingredients.slice(1) };
+    const events = [event('recipe', wrong), event('recipe', right), eat(recipeAsFood(right), 200)];
+    expect(zerosToCheck(events)).toEqual([]);
+    expect(repairZeros(events, real)).toEqual([]);
+  });
+
   it('repairs favourites in their order, without a second star', () => {
     const quick = food('Bouillie', 0, null, null);
     const events = [event('favourite', { food: food('Sauce', 0, '30000014'), grams: 30, on: true }), event('favourite', { food: quick, grams: 100, on: true })];

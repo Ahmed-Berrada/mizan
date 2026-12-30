@@ -228,6 +228,20 @@ describe('search', () => {
     ]);
   });
 
+  it('takes the drink rather than its powder, the syrup rather than the drink made of it, beef rather than horse, the fish of a fillet', () => {
+    const foods = pack([
+      ['990100018151', 'Café au lait, café crème ou cappuccino, instantané ou non, sans sucres ajoutés, prêt à boire', 'CIQUAL', 21.5, 1.4, 2.5, 0.7],
+      ['990100018160', 'Café au lait ou cappuccino, poudre soluble', 'CIQUAL', 416, 12, 68, 10],
+      ['990100018058', "Boisson préparée à partir de sirop à diluer type menthe, fraise, etc, sucré, dilué dans l'eau", 'CIQUAL', 31.2, 0, 7.7, 0],
+      ['2000000001090', 'Sirop de fraise', 'Carrefour', 309, 0, 77, 0, 'syrups', 50],
+      ['990100006100', 'Boeuf, entrecôte, partie maigre grillée/poêlée', 'CIQUAL', 198, 27, 0, 10],
+      ['990100006908', 'Cheval, entrecôte grillée/poêlée', 'CIQUAL', 169, 28, 0, 6],
+      ['990100026192', 'Lieu jaune ou colin, cuit', 'CIQUAL', 97.8, 22, 0, 1],
+      ['2000000001091', 'Filet de colin', 'Breaded', 170, 12, 15, 7, null, 50],
+    ]);
+    expect(['cappuccino', 'sirop de fraise', 'entrecôte', 'filet de colin', 'entrecôte de cheval'].map((q) => foods.search(q, 20, 'fr')[0]?.per100g.kcal)).toEqual([21.5, 309, 198, 97.8, 169]);
+  });
+
   it('does not correct a word that labels do use', () => {
     const foods = pack([['2000000001070', 'Cabriou', 'A', 300, 20, 1, 24]], ['cabrioux']);
     expect(foods.search('cabriou', 5, 'fr')[0]?.name).toBe('Cabriou');

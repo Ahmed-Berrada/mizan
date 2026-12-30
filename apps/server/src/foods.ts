@@ -205,6 +205,11 @@ const MAX_DEFAULTS = 3;
 const MAX_BEYOND = 2;
 /** From this share of its labels saying "sauce", what was asked is one. */
 const SAUCE_SHARE = 0.3;
+/** Never meant unless said: a cappuccino isn't its powder, an "entrecôte" isn't horse, nor a "cuisse" a frog's. */
+const NOT_MEANT = new Set(['poudre', 'powder', 'soluble', 'moulu', 'ground', 'cheval', 'horse', 'grenouille', 'frog'].map(genderless));
+/** Cuts of a fish: "filet de colin" is colin. The reference tables only name the fish. */
+const FISH_CUTS = new Set(['filet', 'dos', 'pave', 'darne', 'fillet', 'loin'].flatMap(foodWords).map(genderless));
+const FISH = /^990100026/;
 /** Listed after the same food as it is eaten. */
 const NOT_AS_EATEN = new Set(['cru', 'crue', 'raw', 'seche', 'sechee', 'dried', 'poudre', 'powder', 'fume', 'fumee', 'smoked', 'surgele', 'surgelee', 'frozen']);
 
@@ -212,13 +217,14 @@ const farApart = (a: Product, b: Product) => Math.abs((a.per100g.kcal ?? 0) - (b
 
 /**
  * Where a reference name says one of the words first: 0 as the food itself ("Poulet, haut de
- * cuisse", "Bette ou blette"), 1 as a cut of it ("Porc, filet mignon cuit"), null elsewhere.
+ * cuisse", "Bette ou blette"), 1 as a cut of it ("Porc, filet mignon cuit"), null elsewhere: the
+ * "fraise" of "Boisson à partir de sirop type menthe, fraise" is only a flavour.
  */
 function placeIn(name: string, wanted: string[]): 0 | 1 | null {
   const [food = '', ...cuts] = name.split(/[,(]/);
   const says = (part: string) => wanted.includes(genderless(foodWords(part)[0] ?? ''));
   if (food.split(/ ou | or /).some(says)) return 0;
-  return cuts.slice(0, 1).some(says) ? 1 : null;
+  return foodWords(food).length === 1 && cuts.slice(0, 1).some(says) ? 1 : null;
 }
 
 /** One opened food pack file. */
@@ -322,7 +328,7 @@ class FoodPack {
         const w = foodWords(product.name);
         // "Crème, 30 % MG" is cream, "Crème de cassis" isn't.
         const other = foodWords(product.name.split(/[,(]/)[0] as string).some((x) => !wanted.includes(genderless(x)) && !/^(\d+|mg)$/.test(x));
-        return { product, words: w.map(genderless), place: placeIn(product.name, wanted), length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) };
+        return { product, words: w.map(genderless), place: placeIn(product.name, wanted), length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) + (w.map(genderless).some((x) => NOT_MEANT.has(x) && !wanted.includes(x)) ? 50 : 0) };
       })
       .filter(({ product, place, words: w }) => product.code !== code && place !== null && wanted.every((x) => w.includes(x)))
       .sort((a, b) => Number(a.words[0] !== wanted[0]) - Number(b.words[0] !== wanted[0]) || a.length - b.length);
@@ -348,6 +354,10 @@ class FoodPack {
     const said = terms.map((t) => t.slips[0] ?? t.typed).join(' ');
     let references = this.generic(text, language);
     if (!references.length && terms.some((t) => t.slips.length)) references = this.generic(said, language);
+    if (!references.length) {
+      const fish = said.split(' ').filter((w) => !FISH_CUTS.has(genderless(foodWords(w)[0] ?? w)));
+      if (fish.length && fish.length < terms.length) references = this.generic(fish.join(' '), language).filter((p) => FISH.test(p.code));
+    }
     references = references.slice(0, limit).map(correct);
 
     const read = (q: string, n: number) =>

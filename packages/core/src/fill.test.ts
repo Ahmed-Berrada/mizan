@@ -91,6 +91,11 @@ describe('next to nothing on a label', () => {
     }
   });
 
+  it('is not believed of a drink with sugar on its label', () => {
+    const juice = label('Suco de uva', 'juices', 1);
+    expect(energyGap({ ...juice, per100g: { ...juice.per100g, carbs: 12 } })).toBe('unknown');
+  });
+
   it('says nothing for a food, nor when it is exactly 0', () => {
     expect(energyGap(label('Chips', 'crisps', 2))).toBe('unknown');
     expect(energyGap(label('Boulettes', 'plant-based-foods-and-beverages', 2))).toBe('unknown');

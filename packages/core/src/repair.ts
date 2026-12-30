@@ -1,4 +1,4 @@
-import type { LoggedFood, MizanEvent } from './events';
+import type { LoggedFood, MizanEvent, Recipe } from './events';
 import { zeroToCheck } from './fill';
 import { buildDays } from './nutrition';
 import { currentFavourites, foodKey } from './personal';
@@ -11,11 +11,33 @@ export const dishesIn = (repairs: Repair[]): number => repairs.filter((r) => r.t
 
 const isRecipe = (food: LoggedFood) => food.code === null && food.brand === 'Recipe';
 
+const dishKey = (food: LoggedFood) => `${food.name}:${food.per100g.kcal}`;
+
+/**
+ * Every version of my recipes holding a zero, by the dish it gives. When a version without any
+ * gives the very same dish, nobody can tell which one was eaten: that dish is left alone.
+ */
+function wrongVersions(events: MizanEvent[]): Map<string, Recipe> {
+  const wrong = new Map<string, Recipe>();
+  const right = new Set<string>();
+  for (const event of events) {
+    if (event.type !== 'recipe') continue;
+    const key = dishKey(recipeAsFood(event.payload));
+    if (event.payload.ingredients.some((i) => zeroToCheck(i.food))) wrong.set(key, event.payload);
+    else right.add(key);
+  }
+  for (const key of right) wrong.delete(key);
+  return wrong;
+}
+
 /** Each food to look into, once. A recipe is only as wrong as its ingredients, so those are listed instead. */
 export function zerosToCheck(events: MizanEvent[]): LoggedFood[] {
+  const kept = [...[...buildDays(events).values()].flatMap((d) => d.entries).map((e) => e.food), ...currentFavourites(events).map((f) => f.food)];
+  const versions = wrongVersions(events);
   const foods = [
-    ...[...buildDays(events).values()].flatMap((d) => d.entries).map((e) => e.food),
-    ...currentFavourites(events).map((f) => f.food),
+    ...kept,
+    // Dishes eaten from a recipe changed or deleted since.
+    ...kept.filter(isRecipe).flatMap((dish) => versions.get(dishKey(dish))?.ingredients ?? []).map((i) => i.food),
     ...currentRecipes(events).flatMap((r) => r.ingredients).map((i) => i.food),
   ].filter((f) => !isRecipe(f) && zeroToCheck(f));
   return [...new Map(foods.map((f) => [foodKey(f), f])).values()];
@@ -32,14 +54,15 @@ export function repairZeros(events: MizanEvent[], real: ReadonlyMap<string, Logg
   const direct = (food: LoggedFood) => (zeroToCheck(food) ? (real.get(foodKey(food)) ?? null) : null);
 
   const dishes = new Map<string, LoggedFood>();
-  const dishKey = (food: LoggedFood) => `${food.name}:${food.per100g.kcal}`;
-  const current = new Set(currentRecipes(events));
-  for (const event of events) {
-    if (event.type !== 'recipe' || !event.payload.ingredients.some((i) => direct(i.food))) continue;
-    const recipe = event.payload;
-    const fixed = { ...recipe, ingredients: recipe.ingredients.map((i) => ({ ...i, food: direct(i.food) ?? i.food })) };
-    if (current.has(recipe)) repairs.push({ type: 'recipe', payload: fixed });
-    dishes.set(dishKey(recipeAsFood(recipe)), recipeAsFood(fixed));
+  const fix = (recipe: Recipe): Recipe | null =>
+    recipe.ingredients.some((i) => direct(i.food)) ? { ...recipe, ingredients: recipe.ingredients.map((i) => ({ ...i, food: direct(i.food) ?? i.food })) } : null;
+  for (const recipe of currentRecipes(events)) {
+    const fixed = fix(recipe);
+    if (fixed) repairs.push({ type: 'recipe', payload: fixed });
+  }
+  for (const [key, version] of wrongVersions(events)) {
+    const fixed = fix(version);
+    if (fixed) dishes.set(key, recipeAsFood(fixed));
   }
   const repaired = (food: LoggedFood) => (isRecipe(food) ? (dishes.get(dishKey(food)) ?? null) : direct(food));
 

@@ -98,7 +98,8 @@ export const COMMON_FOODS: CommonFood[] = [
   food('beurre de cacahuète', 'peanut butter', 15202, 172470, { packaged: true, portion: 20, units: { tbsp: 16, tsp: 6 } }),
   food('pâte à tartiner', 'hazelnut spread', 31032, 168000, { packaged: true, portion: 20, units: { tbsp: 20, tsp: 7 } }),
   food('jus d’orange', 'orange juice', 2070, 169098, { packaged: true, portion: 200, units: { glass: 200 } }),
-  food('café', 'coffee', 18004, 171890, { piece: 100, portion: 100, units: { cup: 150 } }),
+  food('cappuccino/café au lait/café crème/café latte', 'cappuccino/latte/coffee with milk', 18151, 0, { piece: 150, portion: 150, units: { cup: 200 } }),
+  food('café/expresso/espresso/café noir', 'coffee/espresso/black coffee', 18004, 171890, { piece: 100, portion: 100, units: { cup: 150 } }),
   food('whey/protéine/proteine en poudre', 'whey/protein powder/whey protein', 0, 173180, { portion: 30, units: { piece: 30, tbsp: 10 } }),
   food('croissant', 'croissant', 7620, 174987, { piece: 60 }),
   food('biscotte', 'rusk', 7300, 0, { packaged: true, piece: 10 }),
@@ -127,7 +128,7 @@ export const COMMON_FOODS: CommonFood[] = [
   food('bière', 'beer', 5000, 0, { piece: 250, units: { glass: 250, can: 330 } }),
   food('vin rouge/vin', 'red wine/wine', 5214, 0, { portion: 125, units: { glass: 125 } }),
   food('vin blanc', 'white wine', 5215, 0, { portion: 125, units: { glass: 125 } }),
-  food('vin rosé', 'rosé wine', 5216, 0, { portion: 125, units: { glass: 125 } }),
+  food('vin rosé/rosé', 'rosé wine', 5216, 0, { portion: 125, units: { glass: 125 } }),
   // Plates
   food('crème/crème fraîche', 'cream', 19410, 0, { portion: 30, units: { tbsp: 15, tsp: 5 } }),
   food('purée/purée de pommes de terre', 'mashed potato/mashed potatoes', 4047, 0, { portion: 200, units: { tbsp: 40 } }),

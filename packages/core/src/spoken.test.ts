@@ -324,3 +324,12 @@ describe('an amount with no food of its own', () => {
     expect(performance.now() - start).toBeLessThan(1000);
   });
 });
+
+it('hears wine in "rosé" alone, a colour after a food, and one drink in a coffee with milk', () => {
+  const names = (said: string) => parseMeal(said).map((i) => i.name);
+  expect(names('200 g de crevettes roses')).toEqual(['crevettes roses']);
+  expect(names('saumon rose et riz')).toEqual(['saumon rose', 'riz']);
+  expect(names('un verre de rosé')).toEqual(['rosé']);
+  expect(names('un café au lait et un expresso')).toEqual(['café au lait', 'expresso']);
+  expect(commonFood('rosé')?.ciqual).toBe('990100005216');
+});

@@ -59,7 +59,8 @@ export function energyGap(p: Pick<Product, 'name' | 'category' | 'categories' | 
   const ones = kcal > 0 && macros.every((v) => v === kcal);
   if (blank || ones) return 'unknown';
   // Next to nothing, and nothing to check it against: believed of a drink that says so, not of crisps.
-  return macros.includes(null) && (kcal === 0 || !isDrink(p)) ? 'unknown' : 'none';
+  const known = 4 * (protein ?? 0) + 4 * (carbs ?? 0) + 9 * (fat ?? 0);
+  return macros.includes(null) && (kcal === 0 || known >= REAL_KCAL || !isDrink(p)) ? 'unknown' : 'none';
 }
 
 const median = (values: number[]): number => {

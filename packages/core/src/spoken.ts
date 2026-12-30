@@ -283,8 +283,8 @@ const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|crepes?|burgers?|h
 const SHARED_HOSTS = /^(?:steaks?|chips|pasta|spaghetti)$/;
 const ENGLISH = new Set(COMMON_FOODS.flatMap((f) => f.en.map((a) => foodWords(a).join(' '))));
 for (const f of COMMON_FOODS) for (const a of f.fr) ENGLISH.delete(foodWords(a).join(' '));
-/** One food, though each word is another: fried potatoes, small ones, cream cheese, the ham and butter sandwich. One "frite" is always "fried". */
-const ONE_FOOD = /^(?:pommes?|patates?(?: douces?)?) (?:noisettes?|frites?)$|(?:^| )frite$|^cream cheese$|^jambon beurre$/;
+/** One food, though each word is another: fried potatoes, small ones, cream cheese, the ham and butter sandwich. One "frite" is always "fried", and "rose" after a food is its colour, not wine. */
+const ONE_FOOD = /^(?:pommes?|patates?(?: douces?)?) (?:noisettes?|frites?)$|(?:^| )frite$| roses?$|^cream cheese$|^jambon beurre$/;
 
 /** In words, longer than any everyday food. */
 const LONGEST_NAME = 8;

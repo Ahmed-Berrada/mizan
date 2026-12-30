@@ -29,3 +29,10 @@ eyes; working muscles are still coloured, because each point of the skin knows t
 11 builds drawn ahead (7 lean, 4 with a belly, body mass index 18 to 32) and 24 angles. `packages/core/src/build.ts` picks
 the closest from height, weight and waist, and widens it slightly in between. Drawing him live in 3D was left out: a new
 dependency, and a much heavier page on a phone. The build is an estimate, and the app says so.
+
+## Update, 2026-12-30: exercises drawn live in 3D
+
+A movement is judged from the side, sometimes from the front, and an image shows one angle. On the web app, exercises
+are now drawn live with three.js: one body (about 3.4 MB with its skin), 76 movements of 17 poses each (1.1 MB) and one
+still image per movement for lists, for phones without 3D and outside the web app. This replaces about 30 MB of looping
+images. The code loads only when an exercise opens; the files are stored for offline use after the app has opened.

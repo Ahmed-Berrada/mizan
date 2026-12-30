@@ -2,7 +2,6 @@ import type { ImageSourcePropType } from 'react-native';
 
 import { FIGURE_OF, FIGURES } from './figures.data';
 import { msg } from './i18n';
-import type { Scheme } from './theme';
 
 /** Required by the licences of the anatomical model: shown wherever its figures are explained. */
 export const FIGURE_CREDIT = msg('Figures: adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan). Shared under CC BY-SA 4.0: creativecommons.org/licenses/by-sa/4.0');
@@ -11,11 +10,8 @@ export const FIGURE_CREDIT = msg('Figures: adapted from Z-Anatomy (CC BY-SA 4.0)
 export type Level = 1 | 2 | 3;
 
 export interface Figure {
-  /** Looping animation and still image, drawn in the colours of each theme. */
-  moving: Record<Scheme, ImageSourcePropType>;
-  still: Record<Scheme, ImageSourcePropType>;
-  /** Width ÷ height. */
-  ratio: number;
+  /** Milon in the middle of the movement, on no background. */
+  still: ImageSourcePropType;
   muscles: readonly (readonly [name: string, level: Level])[];
 }
 

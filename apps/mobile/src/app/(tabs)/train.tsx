@@ -159,7 +159,7 @@ export default function Train() {
           <Card>
             {workouts.slice(0, 10).map((w) => (
               <Tap key={w.workoutId} onPress={() => open(w.workoutId, w.routineId)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 }}>
-                <Thumb round id={(w.sets.find((x) => figureOf(x.exerciseId)) ?? w.sets[0])?.exerciseId ?? ''} />
+                <Thumb id={(w.sets.find((x) => figureOf(x.exerciseId)) ?? w.sets[0])?.exerciseId ?? ''} />
                 <View style={{ flex: 1 }}>
                   <Body>{w.name ? routineName(w.name) : t('Workout in progress')}</Body>
                   <Body muted>

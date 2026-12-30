@@ -20,7 +20,7 @@ const version = hash.digest('hex').slice(0, 12);
 // Spelled as the browser requests them: it leaves [ ] and @ as they are.
 const urls = files.map((f) => new URL(relative(out, f), 'http://x/').pathname).map((u) => (u === '/index.html' ? '/' : u));
 
-// The animated figures are many: they are stored one by one after the app has opened, and kept
+// The figures are many: they are stored one by one after the app has opened, and kept
 // from one version to the next (their names change when they change).
 const isFigure = (u) => u.includes('/figures/');
 
@@ -37,9 +37,9 @@ async function fillFigures(scheme) {
   try {
     const cache = await caches.open(FIGURE_CACHE);
     const have = (await cache.keys()).map((r) => new URL(r.url).pathname);
-    // Old ones first, to make room. Then stills, body map and Milon standing, then animations, my theme before the other.
+    // Old ones first, to make room. Then Milon and his exercises, the body map and him standing, then the rest, my theme before the other.
     for (const u of have) if (!FIGURES.includes(u)) await cache.delete(u);
-    const rank = (u) => (/still|\\/map-|\\/milon-/.test(u) ? 0 : 2) + (u.includes('-' + scheme) ? 0 : 1);
+    const rank = (u) => (/milon3d|still|\\/map-/.test(u) ? 0 : 2) + (u.includes('-' + scheme) ? 0 : 1);
     let failed = 0;
     for (const u of FIGURES.filter((u) => !have.includes(u)).sort((a, b) => rank(a) - rank(b))) {
       // One file that fails must not hold back the others; five in a row means offline or full.

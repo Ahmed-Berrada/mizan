@@ -208,13 +208,19 @@ const MAX_DEFAULTS = 3;
 const MAX_BEYOND = 2;
 /** From this share of its labels saying "sauce", what was asked is one. */
 const SAUCE_SHARE = 0.3;
-/** Never meant unless said: a cappuccino isn't its powder, an "entrecôte" isn't horse, nor a "cuisse" a frog's, nor a fillet breaded. */
-const NOT_MEANT = new Set(['poudre', 'powder', 'soluble', 'moulu', 'ground', 'cheval', 'horse', 'grenouille', 'frog', 'frit', 'fried', 'pane', 'breaded', 'meuniere'].map(genderless));
+/** Never meant unless said: a cappuccino isn't its powder, an "entrecôte" isn't horse, nor a "cuisse" a frog's, nor a fillet breaded, nor a fruit its juice. */
+const NOT_MEANT = new Set(['poudre', 'powder', 'soluble', 'moulu', 'ground', 'cheval', 'horse', 'grenouille', 'frog', 'frit', 'fried', 'pane', 'breaded', 'meuniere', 'jus', 'nectar', 'juice'].flatMap(foodWords).map(genderless));
 /** Cuts of a fish: "filet de colin" is colin. The reference tables only name the fish. */
 const FISH_CUTS = new Set(['filet', 'dos', 'pave', 'darne', 'fillet', 'loin'].flatMap(foodWords).map(genderless));
 const FISH = /^990100026/;
 /** Listed after the same food as it is eaten. */
 const NOT_AS_EATEN = new Set(['cru', 'crue', 'raw', 'seche', 'sechee', 'dried', 'poudre', 'powder', 'fume', 'fumee', 'smoked', 'surgele', 'surgelee', 'frozen']);
+
+/** A raw or dried food with this much energy and starch is the packet, not the plate: lentils, bulgur, rice, but no dry sausage nor cheese. */
+const DRY_KCAL = 250;
+const DRY_CARBS = 40;
+/** "Polenta, à cuire". */
+const TO_COOK = new Set([...NOT_AS_EATEN, 'sec', 'cuire', 'uncooked', 'dry', 'unprepared']);
 
 const farApart = (a: Product, b: Product) => Math.abs((a.per100g.kcal ?? 0) - (b.per100g.kcal ?? 0)) > 0.4 * (b.per100g.kcal ?? 0);
 
@@ -230,17 +236,33 @@ function placeIn(name: string, wanted: string[]): 0 | 1 | null {
   return foodWords(food).length === 1 && cuts.slice(0, 1).some(says) ? 1 : null;
 }
 
+/**
+ * Added to the bm25 relevance: popularity helps (log-damped); entries without brand, energy or
+ * Nutri-Score sink, since they're usually incomplete or junk, and so do products not sold in the
+ * country of the language asked in.
+ */
+const STANDING = '(p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_grade IS NULL) * 2 - ln(1 + p.popularity) * 0.5';
+const ABROAD = "(@abroad <> '' AND ' ' || coalesce(p.countries, '') || ' ' NOT LIKE @abroad)";
+const IN_FRANCE = '% france %';
+const STANDINGS_READ = 20_000;
+
+/** The food a reference is about: "Riz rouge" of "Riz rouge, cuit". */
+const headOf = (p: Product) => (p.name.split(/[,(]/)[0] as string).trim().toLowerCase();
+
 /** One opened food pack file. */
 class FoodPack {
   private readonly db: Database.Database;
   private readonly byCode: Database.Statement<[string], ProductRow>;
-  private readonly searchStmt: Database.Statement<[{ query: string; abroad: string; limit: number }], ProductRow>;
+  private searchStmt: Database.Statement<[{ query: string; abroad: string; limit: number }], ProductRow>;
   private readonly countStmt: Database.Statement<[string, number], number>;
   private readonly labelsStmt: Database.Statement<[string], number>;
   private readonly genericStmt: Database.Statement<[string], ProductRow>;
   private readonly similarStmt: Database.Statement<[string, number], ProductRow>;
   private readonly categoryStmt: Database.Statement<[string, number], ProductRow>;
   private readonly candidatesStmt: Database.Statement<[{ category: string; store: string; limit: number }], ProductRow>;
+
+  /** Once searches are at their quickest. Never fails. */
+  readonly ready: Promise<void>;
 
   constructor(path: string) {
     this.db = new Database(path, { readonly: true, fileMustExist: true });
@@ -258,20 +280,26 @@ class FoodPack {
          FROM products p LEFT JOIN product_consensus c ON c.code = p.code`
       : 'SELECT p.* FROM products p';
     this.byCode = this.db.prepare(`${withConsensus} WHERE p.code = ?`);
-    // bm25 relevance, boosted by popularity (log-damped); entries without brand, energy or
-    // Nutri-Score sink, since they're usually incomplete or junk, and so do products not sold in
-    // the country of the language asked in.
-    this.searchStmt = this.db.prepare(`
+    const searchWith = (standing: string, table = '') => this.db.prepare<[{ query: string; abroad: string; limit: number }], ProductRow>(`
       WITH found AS MATERIALIZED (
         SELECT rowid AS id, bm25(products_fts, 2.0, 1.0) AS score FROM products_fts WHERE products_fts MATCH @query LIMIT ${MAX_WEIGHED}),
       hits AS (
-        SELECT f.id, f.score - ln(1 + p.popularity) * 0.5
-          + (p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_grade IS NULL) * 2
-          + (@abroad <> '' AND ' ' || coalesce(p.countries, '') || ' ' NOT LIKE @abroad) * 4 AS rank
-        FROM found f JOIN products p ON p.rowid = f.id
+        SELECT f.id, f.score + ${standing} AS rank
+        FROM found f ${table}
         ORDER BY rank LIMIT @limit)
       ${withConsensus} JOIN hits h ON h.id = p.rowid
       ORDER BY h.rank`);
+    this.searchStmt = searchWith(`${STANDING} + ${ABROAD} * 4`, 'JOIN products p ON p.rowid = f.id');
+    this.ready = this.readStandings().then(
+      (read) => {
+        if (!read) return;
+        const { standing, away } = read;
+        this.db.function('standing', { deterministic: true }, (id) => standing[id as number] as number);
+        this.db.function('away', { deterministic: true }, (id) => away[id as number] as number);
+        this.searchStmt = searchWith("standing(f.id) + (@abroad <> '' AND away(f.id)) * 4");
+      },
+      (err: unknown) => console.error('food pack: searches stay slower', err),
+    );
     this.countStmt = this.db.prepare<[string, number], number>('SELECT count(*) FROM (SELECT 1 FROM products_fts WHERE products_fts MATCH ? LIMIT ?)').pluck();
     this.labelsStmt = this.db.prepare<[string], number>('SELECT doc FROM temp.label_words WHERE term = ?').pluck();
     this.genericStmt = this.db.prepare(`
@@ -289,6 +317,29 @@ class FoodPack {
         AND (@store = '' OR ' ' || coalesce(p.stores, '') || ' ' LIKE '% ' || @store || ' %')
       ORDER BY p.nutriscore_score, p.popularity DESC
       LIMIT @limit`);
+  }
+
+  /**
+   * What ranks each product whatever is searched, kept in memory: read from the file, a word on
+   * 20,000 labels meant 20,000 products scattered over the disk. By small parts, so that requests
+   * pass in between; until then a search reads them itself. null once the pack is closed.
+   */
+  private async readStandings(): Promise<{ standing: Float64Array; away: Uint8Array } | null> {
+    const last = this.db.prepare<[], number | null>('SELECT max(rowid) FROM products').pluck().get() ?? 0;
+    const part = this.db
+      .prepare<[{ abroad: string; from: number; to: number }], [number, number, number]>(`SELECT p.rowid, ${STANDING}, ${ABROAD} FROM products p WHERE p.rowid > @from AND p.rowid <= @to`)
+      .raw();
+    const standing = new Float64Array(last + 1);
+    const away = new Uint8Array(last + 1);
+    for (let from = 0; from < last; from += STANDINGS_READ) {
+      await new Promise((next) => setImmediate(next));
+      if (!this.db.open) return null;
+      for (const [id, value, isAway] of part.all({ abroad: IN_FRANCE, from, to: from + STANDINGS_READ })) {
+        standing[id] = value;
+        away[id] = isAway;
+      }
+    }
+    return this.db.open ? { standing, away } : null;
   }
 
   /** Products from the same comparison category, for alternatives. */
@@ -321,7 +372,7 @@ class FoodPack {
     const wanted = foodWords(text).map(genderless);
     if (!wanted.length) return [];
     const common = commonFood(text, language);
-    const code = common ? (language === 'fr' ? common.ciqual : common.usda) : undefined;
+    const code = common ? (language === 'fr' ? (common.ciqual ?? common.usda) : common.usda) : undefined;
     const first = code ? this.product(code) : null;
     const query = `name : (${tellingTerms(text, language).map((w) => oneOf(w, otherForms(w))).join(' AND ')}) AND brand : ${language === 'fr' ? 'ciqual' : 'usda'}`;
     const found = this.genericStmt
@@ -331,13 +382,19 @@ class FoodPack {
         const w = foodWords(product.name);
         // "Crème, 30 % MG" is cream, "Crème de cassis" isn't.
         const other = foodWords(product.name.split(/[,(]/)[0] as string).some((x) => !wanted.includes(genderless(x)) && !/^(\d+|mg)$/.test(x));
-        return { product, words: w.map(genderless), place: placeIn(product.name, wanted), length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) + (w.map(genderless).some((x) => NOT_MEANT.has(x) && !wanted.includes(x)) ? 50 : 0) };
+        const dry = (product.per100g.kcal ?? 0) >= DRY_KCAL && (product.per100g.carbs ?? 0) >= DRY_CARBS && w.some((x) => TO_COOK.has(x)) && !wanted.some((x) => TO_COOK.has(x));
+        const unmeant = w.map(genderless).some((x) => NOT_MEANT.has(x) && !wanted.includes(x));
+        return { product, dry, unmeant, words: w.map(genderless), place: placeIn(product.name, wanted), length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) + (unmeant ? 50 : 0) };
       })
       .filter(({ product, place, words: w }) => product.code !== code && place !== null && wanted.every((x) => w.includes(x)))
       .sort((a, b) => Number(a.words[0] !== wanted[0]) - Number(b.words[0] !== wanted[0]) || a.length - b.length);
+    // The plate before the packet, when the table has both under one name: cooked, the same food holds less.
+    const named = (f: (typeof found)[number]) => found.filter((g) => headOf(g.product) === headOf(f.product));
+    const packet = (f: (typeof found)[number]) => f.dry && named(f).some((g) => !g.dry && !g.unmeant && (g.product.per100g.kcal ?? Infinity) < (f.product.per100g.kcal ?? 0));
+    const plated = [...new Set(found.map(named).map((same) => same[0]))].flatMap((lead) => (lead ? named(lead).sort((x, y) => Number(packet(x)) - Number(packet(y))) : []));
     // "Mouton, gigot cru" is a gigot, as long as nothing is called so first.
-    const best = Math.min(...found.map((f) => f.place ?? 0));
-    return [...(first ? [first] : []), ...found.filter((f) => f.place === best).map((f) => f.product)].slice(0, MAX_GENERIC);
+    const best = Math.min(...plated.map((f) => f.place ?? 0));
+    return [...(first ? [first] : []), ...plated.filter((f) => f.place === best).map((f) => f.product)].slice(0, MAX_GENERIC);
   }
 
   /**
@@ -364,7 +421,7 @@ class FoodPack {
     references = references.slice(0, limit).map(correct);
 
     const read = (q: string, n: number) =>
-      this.searchStmt.all({ query: q, abroad: language === 'fr' ? '% france %' : '', limit: n }).map(toProduct).map((p) => this.fill(correct(p)));
+      this.searchStmt.all({ query: q, abroad: language === 'fr' ? IN_FRANCE : '', limit: n }).map(toProduct).map((p) => this.fill(correct(p)));
     const seen = new Set(references.map((p) => p.code));
     const products = read(query, limit).filter((p) => !seen.has(p.code));
     const asked = terms.flatMap((t) => [t.typed, ...t.slips]).flatMap(foodWords);
@@ -559,6 +616,10 @@ export class FoodDb {
 
   categoryStats(category: string | null): CategoryStats {
     return this.current.categoryStats(category);
+  }
+
+  get ready(): Promise<void> {
+    return this.pack.ready;
   }
 
   meta(): FoodMeta {

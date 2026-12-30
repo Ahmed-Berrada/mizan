@@ -2,7 +2,7 @@
  * Which food of the database each spoken name is: one of mine first, then the generic entry, then
  * a search. Only real entries are offered; a name nothing answers stays unmatched.
  */
-import { bestMatch, commonFood, energyFromMacros, foodWords, genderless, spokenGrams, type CommonFood, type LoggedFood, type SpokenItem } from '@mizan/core';
+import { bestMatch, commonFood, emptyRecipeOf, energyFromMacros, foodWords, genderless, spokenGrams, type CommonFood, type LoggedFood, type MizanEvent, type SpokenItem } from '@mizan/core';
 
 import { ApiError, type Api, type ProductResponse, type SearchHit } from './api';
 import { foodOfHit, isReference, isSuspect, oneServing, toLoggedFood } from './food';
@@ -65,6 +65,14 @@ export async function realFood(api: Api, food: LoggedFood): Promise<RealFood> {
   if (!from) return { state: 'unknown' };
   // Same name and code as before: only what it holds changes.
   return from.per100g.kcal < 5 ? { state: 'zero' } : { state: 'known', food: { ...food, per100g: from.per100g }, guessed: true, from };
+}
+
+/** The same for a dish at 0 kcal: unknown when all its ingredients were, unless the server says they are waters. */
+export async function realDish(api: Api, dish: LoggedFood, events: MizanEvent[]): Promise<RealFood> {
+  const recipe = emptyRecipeOf(dish, events);
+  if (!recipe) return { state: 'zero' };
+  const real = await Promise.all(recipe.ingredients.map((i) => realFood(api, i.food)));
+  return { state: real.every((r) => r.state === 'zero') ? 'zero' : 'unknown' };
 }
 
 export interface Match {

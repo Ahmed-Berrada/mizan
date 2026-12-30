@@ -4,7 +4,7 @@ import type { LoggedFood, MizanEvent, Recipe } from './events';
 import { buildDays } from './nutrition';
 import { currentFavourites, foodKey } from './personal';
 import { currentRecipes, recipeAsFood } from './recipes';
-import { dishesIn, repairZeros, zerosToCheck } from './repair';
+import { dishesIn, emptyDish, isEmptyRecipe, repairZeros, zerosToCheck } from './repair';
 
 let n = 0;
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -108,5 +108,36 @@ describe('repairZeros', () => {
     const events = [event('favourite', { food: food('Sauce', 0, '30000014'), grams: 30, on: true }), event('favourite', { food: quick, grams: 100, on: true })];
     const map = new Map([...real, [foodKey(quick), { ...quick, per100g: food('', 80).per100g }]]);
     expect(currentFavourites(after(events, map)).map((f) => [f.food.name, f.food.per100g.kcal, f.grams])).toEqual([['Bouillie', 80, 100], ['Sauce', 139, 30]]);
+  });
+});
+
+describe('emptyDish', () => {
+  const unknown = recipe({ name: 'Mystère', ingredients: [{ food: food('Sauce', 0, '30000014'), grams: 50 }, { food: food('Garniture', 0), grams: 50 }] });
+  const infusion = recipe({ name: 'Boisson du soir', ingredients: [{ food: food('Thé vert', 0), grams: 5 }, { food: food('Eau', 0), grams: 200 }] });
+
+  it('tells a dish nobody knows the calories of from one that has none', () => {
+    const events = [event('recipe', unknown), event('recipe', infusion)];
+    expect([unknown, infusion].map(isEmptyRecipe)).toEqual([true, false]);
+    expect(emptyDish(recipeAsFood(unknown), events)).toBe(true);
+    expect(emptyDish(recipeAsFood(infusion), events)).toBe(false);
+    // Changed or deleted since: the dish is still what it was.
+    expect(emptyDish(recipeAsFood(unknown), [...events, event('recipe', { ...unknown, ingredients: [{ food: food('Riz', 150), grams: 100 }] }), event('recipe_delete', { recipeId: unknown.recipeId })])).toBe(true);
+  });
+
+  it('believes the 0 of a brand of water or a herbal tea, and next to nothing is known', () => {
+    for (const i of [food('Volvic', 0, '30000021'), food('Verveine', 0), food('Bouillon de légumes', 4.78, '30000038')]) expect(isEmptyRecipe(recipe({ ingredients: [{ food: i, grams: 200 }] })), i.name).toBe(false);
+  });
+
+  it('does not take a sweet drink for the water of its brand', () => {
+    for (const name of ['Volvic Juicy', 'Volvic Limotion', 'San Pellegrino Limonata', 'Perrier & Juice']) expect(isEmptyRecipe(recipe({ ingredients: [{ food: food(name, 0, '30000045'), grams: 200 }] })), name).toBe(true);
+    for (const name of ['Perrier', 'Volvic 1,5 L', 'Badoit gazeuse']) expect(isEmptyRecipe(recipe({ ingredients: [{ food: food(name, 0, '30000045'), grams: 200 }] })), name).toBe(false);
+  });
+
+  it('leaves alone a dish with one known ingredient, or whose recipe nobody has', () => {
+    const wok = recipe();
+    expect(isEmptyRecipe(wok)).toBe(false);
+    expect(emptyDish(recipeAsFood(wok), [event('recipe', wok)])).toBe(false);
+    expect(emptyDish(recipeAsFood(unknown), [])).toBe(false);
+    expect(isEmptyRecipe({ ingredients: [] })).toBe(false);
   });
 });

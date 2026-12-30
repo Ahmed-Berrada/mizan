@@ -277,6 +277,8 @@ const HOSTS = new Set(
     .map((name) => commonFood(name))
     .filter((f) => f !== null),
 );
+/** What is in them is said before or after: "nouilles sautées poulet", "poulet nouilles sautées". */
+const BOWLS = new Set(['bouillon', 'bouillon de légumes', 'bouillon de boeuf', 'soupe de nouilles', 'ramen', 'nouilles sautées'].map((name) => commonFood(name)));
 /** In English the flavour comes first: "chicken salad", "almond milk". */
 const ENGLISH_HOSTS = /^(?:pizza|omelette|croissant|pancakes?|crepes?|burgers?|hamburger|cheeseburger|kebab|salad|milk|yogh?urt|cream|butter|oil|chocolate|jam|bread|cereals?|tea|coffee|fries)$/;
 /** The same, for words French also uses for a food of its own: "tuna steak" is one, "poulet chips" two. */
@@ -284,7 +286,7 @@ const SHARED_HOSTS = /^(?:steaks?|chips|pasta|spaghetti)$/;
 const ENGLISH = new Set(COMMON_FOODS.flatMap((f) => f.en.map((a) => foodWords(a).join(' '))));
 for (const f of COMMON_FOODS) for (const a of f.fr) ENGLISH.delete(foodWords(a).join(' '));
 /** One food, though each word is another: fried potatoes, small ones, cream cheese, the ham and butter sandwich. One "frite" is always "fried", and "rose" after a food is its colour, not wine. */
-const ONE_FOOD = /^(?:pommes?|patates?(?: douces?)?) (?:noisettes?|frites?)$|(?:^| )frite$| roses?$|^cream cheese$|^jambon beurre$/;
+const ONE_FOOD = /^(?:pommes?|patates?(?: douces?)?) (?:noisettes?|frites?)$|(?:^| )frite$| roses?$|^cream cheese$|^mac(?:aroni)? cheese$|^jambon beurre$/;
 
 /** In words, longer than any everyday food. */
 const LONGEST_NAME = 8;
@@ -300,6 +302,7 @@ function foodsInARow(words: string[]): string[] | null {
     if (end === i) return null;
     const name = words.slice(i, end).join(' ');
     const last = end === words.length;
+    if (BOWLS.has(commonFood(name))) return null;
     if (last ? ENGLISH_HOSTS.test(name) || (SHARED_HOSTS.test(name) && found.some((f) => ENGLISH.has(foodWords(f).join(' ')))) : HOSTS.has(commonFood(name) as CommonFood)) return null;
     // "turkey ham" is one food, "eggs ham" two.
     if (name === 'ham' && /^(?:turkey|chicken)$/.test(found.at(-1) ?? '')) found.push(`${found.pop()} ham`);

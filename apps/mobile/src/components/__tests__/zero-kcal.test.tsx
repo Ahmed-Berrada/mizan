@@ -1,4 +1,4 @@
-import { buildDays, currentFavourites, currentRecipes, type LoggedFood, type MizanEvent, type Product } from '@mizan/core';
+import { buildDays, currentFavourites, currentRecipes, recipeAsFood, type LoggedFood, type MizanEvent, type Product } from '@mizan/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 
@@ -240,6 +240,51 @@ describe('the other pages', () => {
     mockParams = { id: recipeId };
     const screen = await mount(<RecipeScreen />);
     expect(screen.text()).toContain('calories unknown');
+    await screen.unmount();
+  });
+});
+
+describe('a dish whose ingredients are all unknown', () => {
+  const made = (name: string, ingredient: LoggedFood) => {
+    const recipe = { recipeId: uuid(), name, servings: 1, cookedWeightG: null, ingredients: [{ food: ingredient, grams: 100 }] };
+    add('recipe', recipe);
+    return recipeAsFood(recipe);
+  };
+
+  it('says so on every page, and is not logged', async () => {
+    const dish = made('Plat mystère', food('Mystère', MYSTERY, 0));
+    let screen = await mount(<AddFood />);
+    expect(screen.text()).toContain('100 g · calories unknown · 1 serving');
+    await screen.press('Add Plat mystère');
+    expect(journal()).toEqual([]);
+    await screen.unmount();
+    eat(dish);
+    const entryId = [...buildDays(mockEvents).values()][0]?.entries[0]?.entryId ?? '';
+    mockParams = { id: entryId };
+    screen = await mount(<EditEntry />);
+    expect(screen.text()).toContain('calories unknown');
+    await screen.unmount();
+    mockParams = { id: currentRecipes(mockEvents)[0]?.recipeId ?? '' };
+    screen = await mount(<RecipeScreen />);
+    expect(screen.text()).not.toMatch(/0 kcal/);
+    await screen.unmount();
+  });
+
+  it('asks the server about a water whose name says nothing', async () => {
+    made('Verre du matin', food('Source des Bois', WATER, 0));
+    const screen = await mount(<AddFood />);
+    expect(screen.text()).toContain('100 g · 0 kcal · 1 serving');
+    await screen.press('Add Verre du matin');
+    expect(journal()).toEqual(['Verre du matin 100 g 0']);
+    await screen.unmount();
+  });
+
+  it('still shows and logs a tea at 0', async () => {
+    made('Boisson du soir', food('Thé vert', null, 0));
+    const screen = await mount(<AddFood />);
+    expect(screen.text()).toContain('100 g · 0 kcal · 1 serving');
+    await screen.press('Add Boisson du soir');
+    expect(journal()).toEqual(['Boisson du soir 100 g 0']);
     await screen.unmount();
   });
 });

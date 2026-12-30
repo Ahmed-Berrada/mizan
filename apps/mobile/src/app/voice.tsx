@@ -1,4 +1,4 @@
-import { asHeard, currentFavourites, currentRecipes, entryTotals, localDate, mealForTime, parseMeal, recipeAsFood, servingGrams, sumTotals, type Meal } from '@mizan/core';
+import { asHeard, currentFavourites, currentRecipes, emptyDish, entryTotals, isEmptyRecipe, localDate, mealForTime, parseMeal, recipeAsFood, servingGrams, sumTotals, type Meal } from '@mizan/core';
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -50,8 +50,8 @@ function Voice() {
   const copy = useCopy();
   const { data: events = [] } = useEvents(['food_entry', 'food_entry_delete', 'recipe', 'recipe_delete', 'favourite']);
   const mine = useMemo<RecentFood[]>(() => {
-    const logged = recentFoods(events, Infinity);
-    const recipes = currentRecipes(events).map((r) => ({ food: recipeAsFood(r), grams: servingGrams(r) }));
+    const logged = recentFoods(events, Infinity).filter(({ food }) => !emptyDish(food, events));
+    const recipes = currentRecipes(events).filter((r) => !isEmptyRecipe(r)).map((r) => ({ food: recipeAsFood(r), grams: servingGrams(r) }));
     return [...asLastLogged(currentFavourites(events), logged), ...recipes, ...logged];
   }, [events]);
 

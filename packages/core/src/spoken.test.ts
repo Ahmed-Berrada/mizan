@@ -171,7 +171,7 @@ describe('matching', () => {
   });
 
   it('has a French generic entry wherever the French table holds the food', () => {
-    expect(COMMON_FOODS.filter((f) => !f.ciqual).map((f) => f.fr[0])).toEqual(['skyr', 'whey']);
+    expect(COMMON_FOODS.filter((f) => !f.ciqual).map((f) => f.fr[0])).toEqual(['skyr', 'whey', 'épeautre', 'millet', 'sarrasin', 'amarante']);
   });
 
   it('ignores accents and plurals', () => {
@@ -332,4 +332,20 @@ it('hears wine in "rosé" alone, a colour after a food, and one drink in a coffe
   expect(names('un verre de rosé')).toEqual(['rosé']);
   expect(names('un café au lait et un expresso')).toEqual(['café au lait', 'expresso']);
   expect(commonFood('rosé')?.ciqual).toBe('990100005216');
+});
+
+describe('soups and noodles', () => {
+  const names = (text: string) => parseMeal(text).map((i) => i.name);
+
+  it('are one dish with what is in them', () => {
+    for (const dish of ['ramen poulet', 'pho boeuf', 'beef pho', 'chicken ramen', 'soupe chinoise poulet', 'nouilles sautées poulet', 'nouilles chinoises crevettes', 'chicken noodle soup', 'chicken broth', 'bouillon poulet', 'boeuf nouilles sautées', 'crevettes nouilles chinoises', 'macaroni cheese']) {
+      expect(names(dish), dish).toEqual([dish]);
+    }
+  });
+
+  it('are still told from the food said next', () => {
+    expect(names('un bol de ramen et une banane')).toEqual(['ramen', 'banane']);
+    expect(names('jambon coquillettes')).toEqual(['jambon', 'coquillettes']);
+    expect(names('un verre de porto, du melon')).toEqual(['porto', 'melon']);
+  });
 });

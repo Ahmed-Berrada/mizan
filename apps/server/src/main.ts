@@ -71,6 +71,7 @@ const readAhead = async () => {
   } catch (err) {
     console.error('food file not read ahead', err);
   }
+  await foods.ready;
   // Then what searches share, one at a time so that a request can pass between two.
   for (const usual of ['poulet', 'filet de poulet', 'escalope de dinde', 'vin', 'yaourt', 'fromage', 'pain', 'chocolat', 'sauce', 'jus']) {
     await new Promise((next) => setTimeout(next, 50));

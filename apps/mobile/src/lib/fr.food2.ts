@@ -46,6 +46,7 @@ export const FR: Record<string, string> = {
   'calories unknown': 'calories inconnues',
   '0 kcal, not checked': '0 kcal, non vérifié',
   'label to check': 'étiquette à vérifier',
+  'No ingredient of {name} has its calories: edit the recipe first.': 'Aucun ingrédient de {name} n’a ses calories : modifie d’abord la recette.',
   'Nobody knows the calories of {name}: choose one like it.': 'Personne ne connaît les calories de {name} : choisis-en un semblable.',
   'Put the real values': 'Mettre les vraies valeurs',
   'Values corrected': 'Valeurs corrigées',

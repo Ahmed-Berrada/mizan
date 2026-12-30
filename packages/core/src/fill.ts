@@ -13,11 +13,11 @@ import { foodWords, genderless } from './spoken';
 const NOT_BY_MACROS =
   /(^|-)(waters|eaux|teas?|thes?|infusions?|tisanes?|rooibos|chamomile|coffees?|cafes?|coffee-capsules|salts|sels|stevia|sweeteners?|edulcorants?|sugar-substitutes|creatine|vitamins?|bicarbonates?|vinegars?|vinaigres?|yeasts?|levures?|poudres-a-lever|chewing-gums?)$/;
 const NOT_BY_MACROS_NAME =
-  /^(eau|sel|fleur de sel|the|thes|tisane|infusion|cafe|arome|vinaigre|bicarbonate|levure|poudre a lever|edulcorant|stevia|creatine|water|salt|sea salt|tea|coffee|vinegar|sweetener|baking)\b|\b(eau (minerale?|de source|gazeuse|plate)|mineral water|spring water|sparkling water|stevia|sucralose|erythritol|edulcorants?|sweetener|creatine)\b/;
+  /^(eau|sel|fleur de sel|the|thes|tisane|infusion|cafe|arome|vinaigre|bicarbonate|levure|poudre a lever|edulcorant|stevia|creatine|verveine|camomille|tilleul|rooibos|chamomile|water|salt|sea salt|tea|coffee|vinegar|sweetener|baking)\b|\b(eau (minerale?|de source|gazeuse|plate)|mineral water|spring water|sparkling water|stevia|sucralose|erythritol|edulcorants?|sweetener|creatine)\b/;
 /** Drinks sold as having no sugar: a zero is right unless their macros say otherwise. */
 const ZERO_DRINK =
   /(^|-)(diet|light|sugar-free|without-sugar|unsweetened|artificially-sweetened)(-|$).*(^|-)(colas?|sodas?|drinks?|beverages?|teas?|waters|lemonades?)(-|$)|^(.*-)?(soft-drink|drink|beverages?|sodas?|lemonade)-(without-sugar|with-artificial-sweeteners).*/;
-const ZERO_DRINK_NAME = /\b(cola|coca|pepsi|soda|sprite|fanta|schweppes|limonade|lemonade|ice ?tea|boisson|drink)\b.*\b(zero|light|diet|max|sans sucres?|sugar.?free)\b|\bzero\b/;
+const ZERO_DRINK_NAME = /^(volvic|cristaline|evian|badoit|perrier|vittel|contrex|hepar|san pellegrino|salvetat|quezac|vichy celestins|saint-yorre|thonon|mont roucous)(?: (?:eau|naturelle?|gazeuse|petillante|plate|fines bulles|\d).*)?$|\b(cola|coca|pepsi|soda|sprite|fanta|schweppes|limonade|lemonade|ice ?tea|boisson|drink)\b.*\b(zero|light|diet|max|sans sucres?|sugar.?free)\b|\bzero\b/;
 
 const plain = (text: string) =>
   text

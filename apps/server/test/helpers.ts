@@ -11,6 +11,7 @@ import { FoodDb } from '../src/foods';
 import { ProductLookup } from '../src/lookup';
 import type { PhotoReader } from '../src/ocr';
 import type { FetchText } from '../src/outbound';
+import { Push } from '../src/push';
 import { speechReader, type SpeechReader } from '../src/speech';
 import { Vault } from '../src/vault';
 import { CareWatch } from '../src/watch';
@@ -83,7 +84,7 @@ export function makeBeautyDb(dir: string, { kinds = true } = {}): string {
 const lists = shippedLists();
 const glossary = shippedGlossary();
 
-export function setup(allowedLogins: string[] = [LOGIN], options: { readPhoto?: PhotoReader; watch?: CareWatch; kinds?: boolean; lookup?: FetchText; readSpeech?: SpeechReader } = {}) {
+export function setup(allowedLogins: string[] = [LOGIN], options: { readPhoto?: PhotoReader; watch?: CareWatch; kinds?: boolean; lookup?: FetchText; readSpeech?: SpeechReader; push?: (dataDir: string, vault: Vault) => Push } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'mizan-test-'));
   const foods = new FoodDb(makeFoodsDb(dir));
   let clock = 1_000_000;
@@ -93,7 +94,8 @@ export function setup(allowedLogins: string[] = [LOGIN], options: { readPhoto?: 
   const offline = () => Promise.reject(new Error('no network in tests'));
   const watch = options.watch ?? new CareWatch({ dataDir: join(dir, 'data'), lists, glossary, fetchText: offline, on: false });
   const readPhoto = options.readPhoto ?? (() => Promise.resolve({ ok: false as const, reason: 'no_reader' as const }));
-  const app = createApp({ vault, foods, beauty, watch, options: new CareOptions(beauty, watch), readPhoto, lookup: new ProductLookup(options.lookup ?? null), readSpeech: options.readSpeech ?? speechReader(''), allowedLogins, releasesDir });
+  const push = options.push?.(join(dir, 'data'), vault) ?? new Push({ dataDir: join(dir, 'data'), vault, post: offline, contact: 'mailto:me@example.com' });
+  const app = createApp({ vault, foods, beauty, watch, options: new CareOptions(beauty, watch), readPhoto, lookup: new ProductLookup(options.lookup ?? null), readSpeech: options.readSpeech ?? speechReader(''), push, allowedLogins, releasesDir });
 
   const request = (path: string, init: RequestInit & { token?: string; login?: string | null } = {}) => {
     const headers = new Headers(init.headers);

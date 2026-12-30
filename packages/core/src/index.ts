@@ -27,3 +27,4 @@ export * from './summary';
 export * from './streak';
 export * from './common-foods';
 export * from './spoken';
+export * from './questions';

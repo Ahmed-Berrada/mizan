@@ -96,6 +96,13 @@ describe('repairZeros', () => {
     expect(repairZeros(events, real)).toEqual([]);
   });
 
+  it('leaves a dish that two versions with different zeros give', () => {
+    const one = recipe();
+    const two = { ...one, ingredients: [{ food: food('Autre sauce', 0, '30000021'), grams: 50 }, one.ingredients[1] as Recipe['ingredients'][number]] };
+    const events = after([event('recipe', one), eat(recipeAsFood(one), 200), event('recipe', two)]);
+    expect(eaten(events).map((e) => e[2])).toEqual([112.5]);
+  });
+
   it('repairs favourites in their order, without a second star', () => {
     const quick = food('Bouillie', 0, null, null);
     const events = [event('favourite', { food: food('Sauce', 0, '30000014'), grams: 30, on: true }), event('favourite', { food: quick, grams: 100, on: true })];

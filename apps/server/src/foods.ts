@@ -205,8 +205,8 @@ const MAX_DEFAULTS = 3;
 const MAX_BEYOND = 2;
 /** From this share of its labels saying "sauce", what was asked is one. */
 const SAUCE_SHARE = 0.3;
-/** Never meant unless said: a cappuccino isn't its powder, an "entrecôte" isn't horse, nor a "cuisse" a frog's. */
-const NOT_MEANT = new Set(['poudre', 'powder', 'soluble', 'moulu', 'ground', 'cheval', 'horse', 'grenouille', 'frog'].map(genderless));
+/** Never meant unless said: a cappuccino isn't its powder, an "entrecôte" isn't horse, nor a "cuisse" a frog's, nor a fillet breaded. */
+const NOT_MEANT = new Set(['poudre', 'powder', 'soluble', 'moulu', 'ground', 'cheval', 'horse', 'grenouille', 'frog', 'frit', 'fried', 'pane', 'breaded', 'meuniere'].map(genderless));
 /** Cuts of a fish: "filet de colin" is colin. The reference tables only name the fish. */
 const FISH_CUTS = new Set(['filet', 'dos', 'pave', 'darne', 'fillet', 'loin'].flatMap(foodWords).map(genderless));
 const FISH = /^990100026/;
@@ -383,6 +383,9 @@ class FoodPack {
     const fits = (p: Product) => {
       const { kcal: energy, protein, carbs, fat } = p.per100g;
       if (energy === null || protein === null || carbs === null || fat === null || p.filled || energyDoubt(p, typical) !== null) return false;
+      // Never the dry risotto for the cooked one: some reference of that name must be close.
+      const known = references.flatMap((r) => r.per100g.kcal ?? []);
+      if (known.length && !known.some((k) => !farFrom(energy, k))) return false;
       // Next to nothing is only right when the reference says so too.
       return kcal === null ? !reference || energy >= 5 : !farFrom(energy, kcal) && (energy >= 5 || kcal < 5);
     };

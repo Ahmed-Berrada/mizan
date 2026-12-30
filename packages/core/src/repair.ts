@@ -14,19 +14,21 @@ const isRecipe = (food: LoggedFood) => food.code === null && food.brand === 'Rec
 const dishKey = (food: LoggedFood) => `${food.name}:${food.per100g.kcal}`;
 
 /**
- * Every version of my recipes holding a zero, by the dish it gives. When a version without any
- * gives the very same dish, nobody can tell which one was eaten: that dish is left alone.
+ * Every version of my recipes holding a zero, by the dish it gives. When another version gives
+ * the very same dish, nobody can tell which one was eaten: that dish is left alone.
  */
 function wrongVersions(events: MizanEvent[]): Map<string, Recipe> {
   const wrong = new Map<string, Recipe>();
-  const right = new Set<string>();
+  const unsure = new Set<string>();
+  const madeOf = (r: Recipe) => JSON.stringify([r.cookedWeightG, r.ingredients.map((i) => [foodKey(i.food), i.grams])]);
   for (const event of events) {
     if (event.type !== 'recipe') continue;
     const key = dishKey(recipeAsFood(event.payload));
-    if (event.payload.ingredients.some((i) => zeroToCheck(i.food))) wrong.set(key, event.payload);
-    else right.add(key);
+    const known = wrong.get(key);
+    if (!event.payload.ingredients.some((i) => zeroToCheck(i.food)) || (known && madeOf(known) !== madeOf(event.payload))) unsure.add(key);
+    else wrong.set(key, event.payload);
   }
-  for (const key of right) wrong.delete(key);
+  for (const key of unsure) wrong.delete(key);
   return wrong;
 }
 

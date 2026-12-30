@@ -242,6 +242,16 @@ describe('search', () => {
     expect(['cappuccino', 'sirop de fraise', 'entrecôte', 'filet de colin', 'entrecôte de cheval'].map((q) => foods.search(q, 20, 'fr')[0]?.per100g.kcal)).toEqual([21.5, 309, 198, 97.8, 169]);
   });
 
+  it('never takes a dry product for the dish, nor a breaded fillet for a plain one', () => {
+    const foods = pack([
+      ['990100025400', 'Risotto aux fromages, préemballé', 'CIQUAL', 134, 3, 18, 5],
+      ['2000000001100', 'Risotto', 'Carrefour', 347, 8, 76, 1, 'risottos', 50],
+      ['990100026200', 'Merlan, frit', 'CIQUAL', 187, 20, 5, 9],
+      ['990100026201', 'Merlan, cuit à la vapeur, sans sel ajouté', 'CIQUAL', 92, 21, 0, 0.8],
+    ]);
+    expect(['risotto', 'filet de merlan'].map((q) => foods.search(q, 20, 'fr')[0]?.per100g.kcal)).toEqual([134, 92]);
+  });
+
   it('does not correct a word that labels do use', () => {
     const foods = pack([['2000000001070', 'Cabriou', 'A', 300, 20, 1, 24]], ['cabrioux']);
     expect(foods.search('cabriou', 5, 'fr')[0]?.name).toBe('Cabriou');

@@ -2,6 +2,7 @@ import type { Confidence, ScoreLabel } from '@mizan/core';
 import { createContext, useContext, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,7 +15,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Appear } from './Appear';
+import { Backdrop } from './Backdrop';
 import { Notices } from './Notices';
+import { Tap } from './Tap';
 import { LABEL_COLOR, LABEL_ON, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 import { msg, t } from '@/lib/i18n';
@@ -22,7 +25,7 @@ import { msg, t } from '@/lib/i18n';
 /** Shown above every screen under it: the tabs put the server banner there. */
 export const ScreenBanner = createContext<ReactNode>(null);
 
-export function Screen({ children, scroll = true, tight, footer }: { children: ReactNode; scroll?: boolean; /** Narrow margins, for a screen full of tables. */ tight?: boolean; footer?: ReactNode }) {
+export function Screen({ children, scroll = true, tight, footer, backdrop }: { children: ReactNode; scroll?: boolean; /** Narrow margins, for a screen full of tables. */ tight?: boolean; footer?: ReactNode; /** The drawing that moves behind the page. */ backdrop?: boolean }) {
   const p = usePalette();
   const banner = useContext(ScreenBanner);
   const body = scroll ? (
@@ -36,6 +39,7 @@ export function Screen({ children, scroll = true, tight, footer }: { children: R
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top', 'left', 'right']}>
       {banner}
       <View style={{ flex: 1 }}>
+        {backdrop ? <Backdrop /> : null}
         <Appear style={{ flex: 1 }}>{body}</Appear>
         <Notices />
       </View>
@@ -52,7 +56,27 @@ export function Spinner({ label }: { label?: string }) {
 
 export function Title({ children }: { children: ReactNode }) {
   const p = usePalette();
-  return <Text style={[styles.title, { color: p.text }]}>{children}</Text>;
+  return <Text accessibilityRole="header" style={[styles.title, Platform.OS === 'web' ? ({ color: p.bg, WebkitTextStroke: `3px ${p.text}`, paintOrder: 'stroke fill' } as object) : { color: p.text }]}>{children}</Text>;
+}
+
+/** A second action: words with a line under them, and room for the thumb. */
+export function TextLink({ label, onPress }: { label: string; onPress: () => unknown }) {
+  const p = usePalette();
+  return (
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ minHeight: 44, justifyContent: 'center' }}>
+      <Text style={[styles.link, { color: p.accentInk }]}>{label}</Text>
+    </Tap>
+  );
+}
+
+/** A card pressed as a whole: its edge is darker than the one of a plain card. Put no other button inside. */
+export function TapCard({ label, onPress, children, style }: { label: string; onPress: () => unknown; children: ReactNode; style?: ViewStyle }) {
+  const p = usePalette();
+  return (
+    <Tap onPress={onPress} accessibilityLabel={label} style={[styles.card, { borderColor: p.line, backgroundColor: p.card }, style]}>
+      {children}
+    </Tap>
+  );
 }
 
 export function Body({ children, muted, style, numberOfLines }: { children: ReactNode; muted?: boolean; style?: object; numberOfLines?: number }) {
@@ -104,7 +128,7 @@ export function Button({ label, onPress, kind = 'primary', busy: externalBusy, d
       disabled={disabled || busy}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, borderColor: kind === 'primary' ? bg : p.border, opacity: disabled ? 0.5 : pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        { backgroundColor: bg, borderColor: kind === 'primary' ? bg : p.line, opacity: disabled ? 0.5 : pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}
     >
       {busy ? <ActivityIndicator color={fg} /> : <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>}
@@ -124,7 +148,7 @@ export function Field(props: TextInputProps & { label: string; error?: string | 
         placeholderTextColor={p.muted}
         autoCapitalize="none"
         autoCorrect={false}
-        style={[styles.input, { color: p.text, borderColor: error ? p.danger : p.border, backgroundColor: p.card }, style]}
+        style={[styles.input, { color: p.text, borderColor: error ? p.danger : p.line, backgroundColor: p.card }, style]}
         {...rest}
       />
       {error ? <Text style={{ color: p.danger, fontSize: 13 }}>{error}</Text> : null}
@@ -177,13 +201,14 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 const styles = StyleSheet.create({
   screenBody: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: space.lg, gap: space.xl, paddingBottom: 48 },
   tight: { paddingHorizontal: space.md, gap: space.lg },
-  title: { fontSize: 28, fontWeight: '500', letterSpacing: -0.6 },
+  title: { fontSize: 38, lineHeight: 44, fontWeight: '700', letterSpacing: -0.4 },
+  link: { fontSize: 16, fontWeight: '500', textDecorationLine: 'underline' },
   body: { fontSize: 16, lineHeight: 22 },
-  sectionTitle: { fontSize: 18, fontWeight: '600' },
+  sectionTitle: { fontSize: 20, fontWeight: '600', letterSpacing: -0.4 },
   card: { borderWidth: 1, borderRadius: radius.md, padding: space.md, gap: space.md },
-  button: { borderRadius: radius.sm, borderWidth: 1, minHeight: 52, justifyContent: 'center', alignItems: 'center' },
+  button: { borderRadius: radius.sm, borderWidth: 1, minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   buttonText: { fontSize: 16, fontWeight: '600' },
   fieldLabel: { fontSize: 13, fontWeight: '600' },
   input: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 12, fontSize: 16 },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
+  pill: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
 });

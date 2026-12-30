@@ -8,6 +8,8 @@ import { FR as FOOD } from './fr.food2';
 import { FR_CARE } from './fr.care';
 import { FR_MILON } from './fr.milon';
 import { FR_PUSH } from './fr.push';
+import { FR_SCAN } from './fr.scan';
+import { FR_JOURNAL } from './fr.journal';
 
 /** The phone's language, read once: French, or English for everyone else. */
 const phone: Language = (globalThis.navigator?.language ?? Intl.DateTimeFormat().resolvedOptions().locale).toLowerCase().startsWith('fr') ? 'fr' : 'en';
@@ -20,6 +22,8 @@ addFrench(FOOD);
 addFrench(FR_CARE);
 addFrench(FR_MILON);
 addFrench(FR_PUSH);
+addFrench(FR_SCAN);
+addFrench(FR_JOURNAL);
 
 export { language, locale, t, tn } from '@mizan/core';
 

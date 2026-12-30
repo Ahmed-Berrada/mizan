@@ -21,7 +21,7 @@ export const useReducedMotion = (): boolean => useSyncExternalStore(subscribe, (
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /** Moves to `target` in `ms`, starting at `from` the first time; jumps there with reduced motion. */
-export function useTween(target: number, { ms = 400, from = target }: { ms?: number; from?: number } = {}): number {
+export function useTween(target: number, { ms = 400, from = target, delay = 0 }: { ms?: number; from?: number; delay?: number } = {}): number {
   const still = useReducedMotion();
   const [value, setValue] = useState(from);
   const shown = useRef(from);
@@ -34,15 +34,15 @@ export function useTween(target: number, { ms = 400, from = target }: { ms?: num
       return () => cancelAnimationFrame(frame);
     }
     let frame = 0;
-    const began = Date.now();
+    const began = Date.now() + delay;
     const step = () => {
-      const t = Math.min((Date.now() - began) / ms, 1);
+      const t = Math.min(Math.max((Date.now() - began) / ms, 0), 1);
       shown.current = start + (target - start) * easeOut(t);
       setValue(shown.current);
       if (t < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [target, ms, still]);
+  }, [target, ms, delay, still]);
   return still ? target : value;
 }

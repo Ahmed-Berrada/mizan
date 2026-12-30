@@ -36,8 +36,9 @@ export default function RootLayout() {
     document.documentElement.lang = language();
     document.body.style.background = p.bg;
     document.documentElement.style.colorScheme = scheme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.bg);
-  }, [p.bg, scheme]);
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', p.bg));
+    document.documentElement.style.accentColor = p.accent;
+  }, [p.bg, p.accent, scheme]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -71,7 +72,6 @@ export default function RootLayout() {
           <Stack.Screen name="ask" options={{ title: '', presentation: 'modal' }} />
           <Stack.Screen name="targets" options={{ title: t('Targets'), presentation: 'modal' }} />
           <Stack.Screen name="profile" options={{ title: t('Profile and goal'), presentation: 'modal' }} />
-          <Stack.Screen name="settings" options={{ title: t('Settings') }} />
           <Stack.Screen name="health" options={{ title: t('Health data') }} />
           <Stack.Screen name="apple-watch" options={{ title: t('Apple Watch') }} />
           <Stack.Screen name="photos" options={{ title: t('Photos') }} />

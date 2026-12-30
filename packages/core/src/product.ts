@@ -26,6 +26,8 @@ export interface Product {
   nutriscore: { grade: string; points: number | null } | null;
   nova: number | null;
   additives: string[];
+  /** The list printed on the pack, in French if the source has it. Absent from an older food pack. */
+  ingredients?: string | null;
   category: string | null;
   categories: string[];
   stores: string[];

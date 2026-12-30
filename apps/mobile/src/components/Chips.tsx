@@ -1,7 +1,7 @@
 import { Pressable, Text } from 'react-native';
 
 import { Row } from './ui';
-import { usePalette } from '@/lib/theme';
+import { radius, usePalette } from '@/lib/theme';
 
 interface Props<T> {
   options: { value: T; label: string }[];
@@ -18,7 +18,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityState={{ selected }}
       aria-selected={selected}
       onPress={onPress}
-      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: selected ? p.accent : p.chip, backgroundColor: selected ? p.accent : p.chip }}
+      style={{ paddingHorizontal: 12, minHeight: 40, justifyContent: 'center', borderRadius: radius.sm, borderWidth: 1, borderColor: selected ? p.accent : p.line, backgroundColor: selected ? p.accent : p.bg }}
     >
       <Text style={{ color: selected ? p.accentText : p.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>

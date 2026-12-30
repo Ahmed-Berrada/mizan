@@ -64,8 +64,9 @@ describe.each(Object.entries(PALETTES) as [string, Palette][])('the %s palette',
   });
 });
 
-test('the dark palette is the chosen one', () => {
-  expect(PALETTES.dark).toMatchObject({ bg: '#1D1E21', card: '#2B2D31', text: '#FFFFFF', muted: '#B4B7BE', border: '#3D4046', accent: '#FF7A3D', accentText: '#1A0D05', accentInk: '#FF9460', chip: '#3A3D43', warning: '#FFD36B', warningText: '#2A1E00' });
+test('the palettes are the chosen ones', () => {
+  expect(PALETTES.dark).toMatchObject({ bg: '#0A0A0A', text: '#FFFFFF', muted: '#B4B4B4', line: '#808080', accent: '#FFFFFF' });
+  expect(PALETTES.light).toMatchObject({ bg: '#FFFFFF', text: '#0A0A0A', muted: '#555555', line: '#767676', accent: '#0A0A0A' });
 });
 
 test('the blue finder sees the old colours and lets the greys pass', () => {
@@ -92,12 +93,14 @@ test('no screen, page or manifest writes a blue of its own', () => {
   expect(found).toEqual([]);
 });
 
-test('the page, the manifest and the splash open on the dark background', () => {
+test('the page opens on the background the phone asks for, the manifest and the splash on black', () => {
   const bg = PALETTES.dark.bg;
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { background_color: string; theme_color: string };
   expect([manifest.background_color, manifest.theme_color]).toEqual([bg, bg]);
-  expect(read('public/index.html')).toContain(`name="theme-color" content="${bg}"`);
-  expect(read('public/reset.css')).toContain(`background: ${bg}`);
+  for (const { bg: ground } of Object.values(PALETTES)) {
+    expect(read('public/index.html')).toContain(`name="theme-color" content="${ground}"`);
+    expect(read('public/reset.css')).toContain(`background: ${ground}`);
+  }
   expect((JSON.parse(read('app.json')) as { expo: { android: { adaptiveIcon: { backgroundColor: string } } } }).expo.android.adaptiveIcon.backgroundColor).toBe(bg);
 });
 

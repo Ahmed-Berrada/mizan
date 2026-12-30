@@ -6,7 +6,7 @@ import { Chips } from '@/components/Chips';
 import { biometricsReady, changeLock } from '@/components/LockGate';
 import { Notifications } from '@/components/Notifications';
 import { Toggle } from '@/components/Toggle';
-import { Body, Button, Card, Screen, Section } from '@/components/ui';
+import { Body, Button, Card, Screen, Section, Title } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { UnsyncedEventsError, useConnection } from '@/lib/connection';
 import { FIGURE_CREDIT } from '@/lib/figures';
@@ -56,6 +56,7 @@ export default function Settings() {
 
   return (
     <Screen>
+      <Title>{t('Settings')}</Title>
       <Section title={t('Goal')}>
         <Card>
           <Button label={t('Profile and goal')} kind="secondary" onPress={() => router.push('/profile')} />

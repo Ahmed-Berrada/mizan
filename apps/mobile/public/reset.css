@@ -1,7 +1,14 @@
+@font-face { font-family: Figtree; src: url(/fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
 html, body { height: 100%; }
-body { overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; background: #1D1E21; }
+body { overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; background: #FFFFFF; }
 #root { display: flex; height: 100%; flex: 1; }
+/* Every text of the app, dialogs included: React Native writes the system's font on each one. */
+body, body * { font-family: Figtree, system-ui, sans-serif !important; }
 /* The browser's own focus ring, caret and ticks are blue. */
-:root { accent-color: #FF7A3D; }
-input, textarea { caret-color: #FF7A3D; }
-:focus-visible { outline-color: #FF7A3D; }
+:root { color-scheme: light dark; accent-color: #0A0A0A; }
+input, textarea { caret-color: currentColor; }
+:focus-visible { outline-color: currentColor; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0A0A0A; }
+  :root { accent-color: #FFFFFF; }
+}

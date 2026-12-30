@@ -36,7 +36,7 @@ const APPEARANCE_KEY = 'mizan.appearance';
 
 export function loadAppearance(): 'dark' | 'light' | 'phone' {
   const saved = localStorage.getItem(APPEARANCE_KEY);
-  return saved === 'light' || saved === 'phone' ? saved : 'dark';
+  return saved === 'light' || saved === 'dark' ? saved : 'phone';
 }
 
 export async function saveAppearance(value: 'dark' | 'light' | 'phone'): Promise<void> {

@@ -41,9 +41,9 @@ const APPEARANCE_KEY = 'mizan.appearance';
 export function loadAppearance(): 'dark' | 'light' | 'phone' {
   try {
     const saved = SecureStore.getItem(APPEARANCE_KEY, OPTIONS);
-    return saved === 'light' || saved === 'phone' ? saved : 'dark';
+    return saved === 'light' || saved === 'dark' ? saved : 'phone';
   } catch {
-    return 'dark';
+    return 'phone';
   }
 }
 

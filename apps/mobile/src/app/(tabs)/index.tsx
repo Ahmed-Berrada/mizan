@@ -71,7 +71,7 @@ export default function Today() {
     copy(before.entries, { date, meal }, t('{day}, {meal}', { day: dayName(date, today), meal: t(MEAL_NAME[meal]) }));
 
   return (
-    <Screen>
+    <Screen backdrop>
       <View style={{ gap: space.md }}>
         <Row>
           <View style={{ flex: 1 }}>
@@ -82,9 +82,6 @@ export default function Today() {
               <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('Today')}</Body>
             </Tap>
           )}
-          <Tap onPress={() => router.push('/settings')} hitSlop={14}>
-            <Body muted>{t('Settings')}</Body>
-          </Tap>
         </Row>
         <WeekStrip events={events} days={days} date={date} today={today} onPick={setDate} />
       </View>

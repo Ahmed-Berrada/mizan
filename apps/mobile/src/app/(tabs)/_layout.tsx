@@ -1,6 +1,7 @@
 import { Redirect, Tabs } from 'expo-router';
 import { View } from 'react-native';
 
+import { TabIcon } from '@/components/TabIcon';
 import { ServerBanner } from '@/components/ServerBanner';
 import { ScreenBanner, Spinner } from '@/components/ui';
 import { useConnection } from '@/lib/connection';
@@ -30,15 +31,16 @@ export default function TabsLayout() {
           animation: still ? 'none' : 'fade',
           tabBarActiveTintColor: p.accentInk,
           tabBarInactiveTintColor: p.muted,
-          tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.border },
-          tabBarIconStyle: { display: 'none' },
-          tabBarLabelStyle: { fontSize: 14, fontWeight: '600', marginBottom: 10 },
+          tabBarShowLabel: false,
+          tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.border, height: 64 },
+          tabBarIconStyle: { width: 56, height: 56 },
         }}
       >
-        <Tabs.Screen name="index" options={{ title: t('Today{tab}', { tab: '' }) }} />
-        <Tabs.Screen name="scan" options={{ title: t('Scan') }} />
-        <Tabs.Screen name="train" options={{ title: t('Train') }} />
-        <Tabs.Screen name="progress" options={{ title: t('Progress') }} />
+        <Tabs.Screen name="index" options={{ title: t('Today{tab}', { tab: '' }), tabBarAccessibilityLabel: t('Today{tab}', { tab: '' }), tabBarIcon: ({ focused }) => <TabIcon name="journal" on={focused} /> }} />
+        <Tabs.Screen name="train" options={{ title: t('Train'), tabBarAccessibilityLabel: t('Train'), tabBarIcon: ({ focused }) => <TabIcon name="train" on={focused} /> }} />
+        <Tabs.Screen name="scan" options={{ title: t('Scan'), tabBarAccessibilityLabel: t('Scan'), tabBarIcon: ({ focused }) => <TabIcon name="scan" on={focused} /> }} />
+        <Tabs.Screen name="progress" options={{ title: t('Progress'), tabBarAccessibilityLabel: t('Progress'), tabBarIcon: ({ focused }) => <TabIcon name="progress" on={focused} /> }} />
+        <Tabs.Screen name="settings" options={{ title: t('Settings'), tabBarAccessibilityLabel: t('Settings'), tabBarIcon: ({ focused }) => <TabIcon name="settings" on={focused} /> }} />
       </Tabs>
     </ScreenBanner.Provider>
   );

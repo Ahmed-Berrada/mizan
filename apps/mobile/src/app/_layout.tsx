@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 
+import { Asked } from '@/components/Asked';
 import { LockGate } from '@/components/LockGate';
 import { ConnectionProvider, useConnection } from '@/lib/connection';
 import '@/lib/platform-setup';
@@ -43,6 +44,7 @@ export default function RootLayout() {
       <ConnectionProvider>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <WhenReady>
+        <Asked />
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: p.bg },
@@ -65,6 +67,7 @@ export default function RootLayout() {
           <Stack.Screen name="voice" options={{ title: t('Dictate'), presentation: 'modal' }} />
           <Stack.Screen name="log/[code]" options={{ title: t('Log'), presentation: 'modal' }} />
           <Stack.Screen name="entry/[id]" options={{ title: t('Entry'), presentation: 'modal' }} />
+          <Stack.Screen name="ask" options={{ title: '', presentation: 'modal' }} />
           <Stack.Screen name="targets" options={{ title: t('Targets'), presentation: 'modal' }} />
           <Stack.Screen name="profile" options={{ title: t('Profile and goal'), presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ title: t('Settings') }} />

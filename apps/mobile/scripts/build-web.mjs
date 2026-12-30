@@ -80,6 +80,6 @@ self.addEventListener('fetch', (e) => {
 async function stored(request) {
   return (await (await caches.open(CACHE)).match(request)) ?? caches.match(request);
 }
-`,
+${readFileSync(new URL('push-worker.js', import.meta.url), 'utf8')}`,
 );
 console.log(`web app ${version}: ${files.length} files`);

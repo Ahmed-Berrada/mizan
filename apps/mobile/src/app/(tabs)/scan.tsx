@@ -3,9 +3,11 @@ import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Notices } from '@/components/Notices';
 import { Scanner } from '@/components/Scanner';
+import { ServerBanner } from '@/components/ServerBanner';
 import { Body, Button, Row, Screen, Title } from '@/components/ui';
 import { notify } from '@/lib/notify';
 import { useWatch } from '@/lib/useCare';
@@ -77,6 +79,9 @@ export default function Scan() {
       {active ? (
         <Scanner onCode={(code) => void onScanned(code)} />
       ) : null}
+      <SafeAreaView edges={['top']} style={styles.banner} pointerEvents="box-none">
+        <ServerBanner />
+      </SafeAreaView>
       <View style={styles.overlay} pointerEvents="box-none">
         <View style={styles.frame} />
         <Text style={styles.hint}>{t('Point at a barcode')}</Text>
@@ -98,6 +103,7 @@ export default function Scan() {
 }
 
 const styles = StyleSheet.create({
+  banner: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
   frame: { width: '78%', aspectRatio: 1.8, borderRadius: radius.lg, borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)' },
   hint: { color: '#fff', fontSize: 16, fontWeight: '600' },

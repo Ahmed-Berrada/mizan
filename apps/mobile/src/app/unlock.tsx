@@ -22,7 +22,7 @@ export default function GuardedUnlock() {
 function Unlock() {
   const p = usePalette();
   const api = useApi();
-  const { sync } = useConnection();
+  const { sync, checkServer } = useConnection();
   const queryClient = useQueryClient();
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,9 +33,11 @@ function Unlock() {
     setError(null);
     try {
       await api.unlock(passphrase);
+      await checkServer();
       await queryClient.invalidateQueries();
       void sync();
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) setError(t('Too many wrong attempts. Wait and retry.'));
       else if (e instanceof ApiError && e.status === 401) setError(t('Wrong passphrase.'));

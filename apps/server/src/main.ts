@@ -1,3 +1,5 @@
+import { createReadStream } from 'node:fs';
+
 import { careSheet } from '@mizan/core';
 import { serve } from '@hono/node-server';
 
@@ -58,6 +60,16 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: config.hos
   const { productCount } = foods.meta();
   console.info(`mizan server on :${info.port} · ${productCount} products · vault ${vault.initialized ? 'locked' : 'not initialized'}`);
 });
+
+// Reads the food file once so the system keeps it in memory: from the disk, a first search takes seconds.
+const readAhead = async () => {
+  try {
+    for await (const chunk of createReadStream(config.foodsDb, { highWaterMark: 4 * 1024 * 1024 })) void chunk;
+  } catch (err) {
+    console.error('food file not read ahead', err);
+  }
+};
+void readAhead();
 
 const SNAPSHOT_EVERY_MS = 6 * 60 * 60 * 1000;
 const snapshot = () => {

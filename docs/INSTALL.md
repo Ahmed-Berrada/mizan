@@ -16,6 +16,8 @@ Updates: rebuild with `scripts/build-android.sh`, copy the APK into the releases
 2. Share → **Add to Home Screen**, then open Milon from its icon. Do this before pairing: the icon and the Safari tab don't share their data.
 3. First time: choose a passphrase of 12+ characters and keep it in your password manager. Without it the data can't be recovered.
 
+4. Settings → **Notifications** → **Turn on notifications**, then allow them. Milon asks about each meal and training at the times you choose there. Only from the home screen icon.
+
 It works offline and updates itself when the server is rebuilt. No Face ID (ADR 0003). Apple Health data comes through a Shortcut, below.
 
 ### Sleep, steps and heart from the Apple Watch

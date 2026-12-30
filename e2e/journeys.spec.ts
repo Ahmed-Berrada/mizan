@@ -84,3 +84,57 @@ test('unlock after a server restart', async ({ app, server }) => {
   await expect(app.getByRole('button', { name: 'Add Crunchy granola' })).toBeVisible();
   expect(await unlocked()).toBe(true);
 });
+
+test('answer the question of a notification', async ({ app, server }) => {
+  // Tapped the next morning: the meal still goes to its own day.
+  await app.goto(`${server.url}/ask?question=dinner&date=2026-03-28`);
+  await expect(app.getByText('What did you have for dinner?')).toBeVisible();
+  await app.getByRole('button', { name: 'Add foods' }).click();
+  await app.getByLabel('Search foods').fill('granola');
+  await app.getByRole('button', { name: 'Add Crunchy granola' }).click();
+  await expect.poll(async () => (await events<FoodEntry & { date: string }>(app, server, 'food_entry')).map((e) => `${e.date} ${e.meal}`)).toEqual(['2026-03-28 dinner']);
+
+  await app.goto(`${server.url}/ask?question=training&date=2026-03-28`);
+  await app.getByRole('button', { name: 'Not today' }).click();
+  await expect(app.getByText('No session today.')).toBeVisible();
+  await expect(app.getByRole('tab', { name: /Today/ })).toBeVisible();
+});
+
+test('answer while the server is locked', async ({ app, server }) => {
+  await server.restart();
+  await app.goto(`${server.url}/ask?question=lunch&date=2026-03-28`);
+  await expect(app.getByText('Server locked')).toBeVisible();
+  await app.getByRole('button', { name: 'Nothing' }).click();
+  await expect(app.getByText('Nothing added.')).toBeVisible();
+});
+
+test('turn on the notifications and choose a time', async ({ app, server }) => {
+  // No browser of the tests can subscribe for real: its push service is the only part replaced.
+  // The test server never sends anything (MIZAN_PUSH is off).
+  await app.addInitScript(() => {
+    const encode = (bytes: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    let subscription: object | null = null;
+    const pushManager = {
+      getSubscription: async () => subscription,
+      subscribe: async () => {
+        const pair = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
+        const keys = { p256dh: encode(await crypto.subtle.exportKey('raw', pair.publicKey)), auth: encode(crypto.getRandomValues(new Uint8Array(16)).buffer) };
+        const endpoint = 'https://web.push.apple.com/made-up';
+        return (subscription = { endpoint, toJSON: () => ({ endpoint, keys }), unsubscribe: async () => true });
+      },
+    };
+    Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve({ pushManager }), getRegistration: async () => ({ pushManager }), register: async () => undefined, addEventListener: () => undefined, removeEventListener: () => undefined } });
+    Object.defineProperty(window, 'Notification', { value: { permission: 'granted', requestPermission: async () => 'granted' } });
+  });
+  await app.goto(`${server.url}/settings`);
+  await app.getByRole('button', { name: 'Turn on notifications' }).click();
+  await app.getByLabel('Time for Lunch').fill('12:15');
+  await app.getByRole('switch', { name: 'Training' }).click();
+  const saved = async () => {
+    const token = await app.evaluate(() => localStorage.getItem('mizan.token'));
+    const res = await app.request.get(`${server.url}/api/push`, { headers: { authorization: `Bearer ${token}` } });
+    const { address, zone, questions } = (await res.json()) as { address: string; zone: string; questions: Record<string, unknown> };
+    return { address, zone, lunch: questions.lunch, training: questions.training };
+  };
+  await expect.poll(saved).toEqual({ address: 'https://web.push.apple.com/made-up', zone: 'Europe/Paris', lunch: { on: true, time: '12:15' }, training: { on: false, time: '18:00' } });
+});

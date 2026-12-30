@@ -4,6 +4,10 @@
     "expo-updates"
   ],
   "workspaces": {
+    ".": {
+      "ignoreBinaries": ["expo"],
+      "playwright": { "config": ["e2e/playwright.config.ts"] }
+    },
     "apps/server": {
       "entry": ["src/speech-main.ts", "scripts/*.ts"]
     }

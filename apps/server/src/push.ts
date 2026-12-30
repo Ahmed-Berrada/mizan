@@ -73,6 +73,8 @@ export class Push {
   private readonly now: () => number;
   /** null until a phone first asks for the settings. */
   private state: State | null;
+  /** The file is there but can't be read: nothing is asked, and nothing is written over it. */
+  private broken = false;
   /** Questions on their way: one answered meanwhile is not tried again. */
   private readonly sending = new Set<string>();
   /** When a phone whose question didn't go through may be tried again. */
@@ -87,11 +89,17 @@ export class Push {
 
   private load(): State | null {
     if (!existsSync(this.file)) return null;
-    const parsed = stateSchema.safeParse(readJsonFile(this.file));
-    if (parsed.success) return parsed.data;
-    // Phones subscribe again by themselves to the new keys when the app opens.
-    console.error('push: state.json is unreadable, set aside as state.json.bad');
-    renameSync(this.file, `${this.file}.bad`);
+    try {
+      const parsed = stateSchema.safeParse(parseJson(readFileSync(this.file, 'utf8')));
+      if (parsed.success) return parsed.data;
+      // Phones subscribe again by themselves to the new keys when the app opens.
+      console.error('push: state.json is damaged, set aside as state.json.bad');
+      renameSync(this.file, `${this.file}.bad`);
+    } catch (error) {
+      // Permissions, disk: the keys in it may be good, and Milon must start all the same.
+      console.error('push: state.json could not be read, no question is asked', error);
+      this.broken = true;
+    }
     return null;
   }
 
@@ -112,6 +120,7 @@ export class Push {
 
   /** The state, made with new keys the first time. */
   private ready(phoneZone: string): State {
+    if (this.broken) throw new Error('push: state.json could not be read');
     if (!this.state) {
       const since = toMinute(this.now());
       const questions = Object.fromEntries(QUESTIONS.map((q) => [q, { on: true, time: USUAL[q], since }])) as State['questions'];
@@ -169,9 +178,12 @@ export class Push {
 
   /** I answered on one phone: another one that couldn't be reached is left alone. */
   answer(q: Question, date: string): void {
-    if (!this.state || date !== wallClock(this.state.zone, this.now()).date) return;
+    if (!this.state) return;
+    const today = wallClock(this.state.zone, this.now()).date;
+    // The day before too: a dinner asked at 23:50 is answered after midnight.
+    if (date !== today && date !== dayBefore(today)) return;
     for (const a of this.state.addresses) {
-      a.settled[q] = date;
+      if (!settledBy(a, q, date)) a.settled[q] = date;
       this.sending.delete(`${a.endpoint} ${q}`);
     }
     this.save();
@@ -184,26 +196,38 @@ export class Push {
       if (!state) return;
       this.forgetUnpaired(state);
       const now = this.now();
-      const { date, minutes } = wallClock(state.zone, now);
+      const today = wallClock(state.zone, now);
+      const days = [
+        { date: today.date, minutes: today.minutes },
+        // A question of the evening keeps its hour after midnight.
+        { date: dayBefore(today.date), minutes: today.minutes + 24 * 60 },
+      ];
       const sends: (() => Promise<void>)[] = [];
-      let changed = false;
-      for (const q of QUESTIONS) {
+      const undo: (() => void)[] = [];
+      for (const { date, minutes } of days) for (const q of QUESTIONS) {
         const { on, time, since } = state.questions[q];
         const late = minutes - minutesOf(time);
         if (!on || late < 0 || late > GRACE_MINUTES) continue;
         const planned = toMinute(now) - late * MINUTE;
         if (planned < since) continue;
-        const due = state.addresses.filter((a) => a.settled[q] !== date && planned >= a.since && now >= (this.waits.get(a.endpoint) ?? 0));
+        const due = state.addresses.filter((a) => !settledBy(a, q, date) && planned >= a.since && now >= (this.waits.get(a.endpoint) ?? 0));
         if (due.length === 0) continue;
         const known = this.alreadyLogged(q, date, state.zone);
-        changed = true;
         for (const address of due) {
+          const before = address.settled[q];
+          undo.push(() => (address.settled[q] = before));
           address.settled[q] = date;
           if (!known) sends.push(() => this.send(state, address, q, date, GRACE_MINUTES - late));
         }
       }
       // Written before anything leaves: a server stopped just after sending must not ask again.
-      if (changed) this.save();
+      try {
+        if (undo.length > 0) this.save();
+      } catch (error) {
+        // Not written, so not sent: tried again at the next tick.
+        for (const back of undo.reverse()) back();
+        throw error;
+      }
       await Promise.all(sends.map((send) => send()));
     } catch (error) {
       console.error('push: questions not sent', error);
@@ -229,15 +253,18 @@ export class Push {
       console.error('push: could not send', error);
     }
     const unanswered = this.sending.delete(key);
+    // The phone may have registered again meanwhile, which made a new record of the same address.
+    const current = state.addresses.find((a) => a.endpoint === address.endpoint);
+    if (!current) return;
     if (answer === 404 || answer === 410) {
-      state.addresses = state.addresses.filter((a) => a !== address);
+      state.addresses = state.addresses.filter((a) => a !== current);
     } else if (answer === 'unsent' || answer === 429 || (typeof answer === 'number' && answer >= 500)) {
       // Nothing was delivered: tried again as long as the question makes sense.
       this.waits.set(address.endpoint, this.now() + RETRY_MS);
-      if (unanswered) delete address.settled[q];
+      if (unanswered && current.settled[q] === date) delete current.settled[q];
     } else {
-      address.refused = typeof answer === 'number' && answer >= 300 ? answer : null;
-      if (address.refused) console.error(`push: refused with ${answer}`);
+      current.refused = typeof answer === 'number' && answer >= 300 ? answer : null;
+      if (current.refused) console.error(`push: refused with ${answer}`);
     }
     this.save();
   }
@@ -271,9 +298,13 @@ export class Push {
   }
 }
 
-function readJsonFile(file: string): unknown {
+const dayBefore = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - 24 * 60 * MINUTE).toISOString().slice(0, 10);
+/** Days are written so that they sort as text. */
+const settledBy = (a: Address, q: Question, date: string) => (a.settled[q] ?? '') >= date;
+
+function parseJson(text: string): unknown {
   try {
-    return JSON.parse(readFileSync(file, 'utf8'));
+    return JSON.parse(text);
   } catch {
     return null;
   }

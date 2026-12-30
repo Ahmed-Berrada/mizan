@@ -45,6 +45,9 @@ ios/
 android/
 *.tsbuildinfo
 
+# --- what a server run here keeps: the vault, the notification keys ---
+apps/server/data/
+
 # --- food data packs (built by pipeline/, never committed) ---
 pipeline/out/
 *.sqlite

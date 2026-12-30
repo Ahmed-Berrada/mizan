@@ -16,7 +16,7 @@ const schema = z.object({
   /** Send the notifications. Off unless asked, as above. */
   MIZAN_PUSH: z.enum(['on', 'off']).default('off'),
   /** Who runs this server (mailto: or https:), told to the push services, which ask for one. */
-  MIZAN_PUSH_CONTACT: z.string().regex(/^(mailto:|https:\/\/)\S+$/).default('mailto:push@example.com'),
+  MIZAN_PUSH_CONTACT: z.string().regex(/^(mailto:|https:\/\/)\S+$/).default('https://github.com/Ahmed-Berrada/mizan'),
   /** Address of the speech container. Empty = no dictation. */
   MIZAN_SPEECH_URL: z.string().default(''),
   /** Program that reads the text of a photo. */

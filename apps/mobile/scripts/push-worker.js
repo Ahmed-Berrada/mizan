@@ -20,16 +20,24 @@ self.addEventListener('push', (e) => {
   const lang = (self.navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en';
   const known = message && Object.hasOwn(ASKED, message.question) && /^\d{4}-\d{2}-\d{2}$/.test(message.date);
   e.waitUntil(
-    self.registration.showNotification(known ? ASKED[message.question][lang] : 'Milon', {
+    show(known ? message.question : null, known ? ASKED[message.question][lang] : 'Milon', {
       body: ASKED_MORE[lang],
       lang,
       icon: '/icons/icon-192.png',
-      // The same question again takes the place of the first one.
-      tag: known ? message.question : 'milon',
+      // One per day: under the same tag, a phone may replace yesterday's without a sound.
+      tag: known ? `${message.question}-${message.date}` : 'milon',
       data: { url: known ? `/ask?question=${message.question}&date=${message.date}` : '/' },
     }),
   );
 });
+
+/** Yesterday's question, never answered, leaves the screen once today's is there. */
+async function show(question, title, options) {
+  await self.registration.showNotification(title, options);
+  if (!question) return;
+  const shown = await self.registration.getNotifications();
+  for (const n of shown) if (n.tag.startsWith(`${question}-`) && n.tag !== options.tag) n.close();
+}
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

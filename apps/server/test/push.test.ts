@@ -1,5 +1,5 @@
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -334,6 +334,66 @@ describe('questions by notification', () => {
     expect(t.sent).toHaveLength(1);
   });
 
+  it('keeps the hour of an evening question after midnight, and takes its answer', async () => {
+    const t = await start('22:00');
+    await t.subscribe();
+    await t.set('dinner', '23:50');
+    t.service.answer = () => 503;
+    t.go('23:50');
+    await t.tick();
+    t.service.answer = () => 201;
+    t.go('2026-12-31T00:20:00+01:00');
+    await t.tick();
+    await t.tick();
+    expect(t.asked()).toEqual(['phone dinner', 'phone dinner']);
+    t.go('2026-12-31T23:50:00+01:00');
+    await t.tick();
+    expect(t.asked()).toEqual(['phone dinner', 'phone dinner', 'phone dinner']);
+  });
+
+  it('drops an evening question answered after midnight', async () => {
+    const t = await start('22:00');
+    await t.subscribe();
+    await t.set('dinner', '23:50');
+    t.service.answer = () => 503;
+    t.go('23:50');
+    await t.tick();
+    t.go('2026-12-31T00:20:00+01:00');
+    await t.call('/api/push/answer', 'POST', { question: 'dinner', date: '2026-12-30' });
+    await t.tick();
+    expect(t.asked()).toEqual(['phone dinner']);
+  });
+
+  it('asks a minute later when its file could not be written', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const t = await start();
+    await t.subscribe();
+    const dir = join(t.dir, 'data', 'push');
+    chmodSync(dir, 0o500);
+    t.go('09:00');
+    await t.tick();
+    expect(t.asked()).toEqual([]);
+    chmodSync(dir, 0o700);
+    t.go('09:01');
+    await t.tick();
+    expect(t.asked()).toEqual(['phone breakfast']);
+  });
+
+  it('tries again a phone that registered while its question was failing', async () => {
+    const t = await start();
+    const phone = await t.subscribe();
+    t.service.answer = async () => {
+      await t.call('/api/push/address', 'PUT', { ...phone.subscription, zone: ZONE });
+      return 503;
+    };
+    t.go('09:00');
+    await t.tick();
+    t.service.answer = () => 201;
+    t.go('09:10');
+    await t.tick();
+    expect(t.asked()).toEqual(['phone breakfast', 'phone breakfast']);
+  });
+
   it('never tries again when the question may have arrived', async () => {
     const t = await start();
     await t.subscribe();
@@ -421,6 +481,23 @@ describe('what is kept outside the vault', () => {
     expect(JSON.parse(readFileSync(t.file, 'utf8'))).toMatchObject({ keys: { publicKey: key } });
     expect(JSON.stringify(await t.settings())).not.toContain((JSON.parse(readFileSync(t.file, 'utf8')) as { keys: { privateKey: string } }).keys.privateKey);
     expect((await t.settings()).key).toBe(key);
+  });
+
+  it('starts without asking anything, and keeps its keys, when its file cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const t = await start();
+    await t.subscribe();
+    const kept = readFileSync(t.file, 'utf8');
+    chmodSync(t.file, 0o000);
+    t.restart();
+    t.go('09:00');
+    await t.tick();
+    expect(t.asked()).toEqual([]);
+    chmodSync(t.file, 0o600);
+    expect(readFileSync(t.file, 'utf8')).toBe(kept);
+    t.restart();
+    await t.tick();
+    expect(t.asked()).toEqual(['phone breakfast']);
   });
 
   it('starts afresh when its file is damaged', async () => {

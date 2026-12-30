@@ -10,13 +10,13 @@ interface Page {
   postMessage: jest.Mock;
 }
 
-function worker(language = 'en-GB', pages: Page[] = []) {
+function worker(language = 'en-GB', pages: Page[] = [], shown: { tag: string; close: jest.Mock }[] = []) {
   const handlers: Record<string, Handler> = {};
   const showNotification = jest.fn(async (_title: string, _options: { body: string; tag: string; data: { url: string } }) => undefined);
   const openWindow = jest.fn(async (_url: string) => null);
   const self = {
     navigator: { language },
-    registration: { showNotification },
+    registration: { showNotification, getNotifications: async () => shown },
     clients: { matchAll: async () => pages, openWindow },
     addEventListener: (name: string, handler: Handler) => (handlers[name] = handler),
   };
@@ -62,7 +62,16 @@ it.each([
 ])('shows the question in the language of the phone (%s)', async (language, title, body) => {
   const w = worker(language);
   await w.push({ question: 'lunch', date: '2026-12-30' });
-  expect(w.showNotification).toHaveBeenCalledWith(title, expect.objectContaining({ body, tag: 'lunch', data: { url: LUNCH } }));
+  expect(w.showNotification).toHaveBeenCalledWith(title, expect.objectContaining({ body, tag: 'lunch-2026-12-30', data: { url: LUNCH } }));
+});
+
+it('takes away the same question of the day before, and nothing else', async () => {
+  const [yesterday, today, dinner] = ['lunch-2026-12-29', 'lunch-2026-12-30', 'dinner-2026-12-29'].map((tag) => ({ tag, close: jest.fn() }));
+  const w = worker('en-GB', [], [yesterday!, today!, dinner!]);
+  await w.push({ question: 'lunch', date: '2026-12-30' });
+  expect(yesterday!.close).toHaveBeenCalled();
+  expect(today!.close).not.toHaveBeenCalled();
+  expect(dinner!.close).not.toHaveBeenCalled();
 });
 
 it.each([['not json'], [{ question: 'constructor', date: '2026-12-30' }], [{ question: 'lunch', date: '&x=1' }], [null]])('always shows something, whatever it receives (%p)', async (message) => {

@@ -7,7 +7,7 @@ import { strengthTrends } from './strength';
 import { buildWorkouts } from './training';
 import { bodyPhotos, TARGET_REASONS, waistSeries, weeklyReview, weightBand, type Proposal } from './weight';
 
-/** One test per rule of the "Bulk" table of the spec that is about the weekly check-in. */
+/** One test per rule of the "Bulk" table of docs/RULES.md that is about the weekly check-in. */
 
 const TODAY = '2027-03-29';
 const ago = (n: number) => addDays(TODAY, -n);

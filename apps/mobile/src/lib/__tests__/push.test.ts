@@ -2,11 +2,9 @@ import type { Api } from '../api';
 import { askedBy, onAsked, pushObstacle, readPush, repairPush, turnOffPush, turnOnPush } from '../push';
 
 const KEY = 'BAAB';
-const keyBytes = Uint8Array.from([4, 0, 1]).buffer;
 
 interface Fake {
   endpoint: string;
-  options: { applicationServerKey: ArrayBuffer };
   unsubscribe: jest.Mock;
   toJSON: () => object;
 }
@@ -18,10 +16,9 @@ let made: number;
 const subscribe = jest.fn();
 let messages: ((e: object) => void) | undefined;
 
-function subscriptionAt(endpoint: string, key = keyBytes): Fake {
+function subscriptionAt(endpoint: string): Fake {
   return {
     endpoint,
-    options: { applicationServerKey: key },
     unsubscribe: jest.fn(async () => {
       subscription = null;
       return true;
@@ -74,7 +71,7 @@ beforeEach(() => {
   set('location', { origin: 'https://milon.test' });
   subscription = null;
   made = 0;
-  subscribe.mockReset().mockImplementation(async (options: { applicationServerKey: Uint8Array }) => (subscription = subscriptionAt(`new-${++made}`, new Uint8Array(options.applicationServerKey).buffer)));
+  subscribe.mockReset().mockImplementation(async () => (subscription = subscriptionAt(`new-${++made}`)));
   phone();
 });
 
@@ -93,6 +90,7 @@ it('says what stands in the way', () => {
 it('turns on with my permission, and gives the address and the time zone', async () => {
   const { api, mocks } = server(null);
   expect(await turnOnPush(api, KEY)).toBe(true);
+  expect(subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: Uint8Array.from([4, 0, 1]) });
   expect(mocks.savePushAddress).toHaveBeenCalledWith({ endpoint: 'new-1', keys: { p256dh: 'p', auth: 'a' }, zone });
   expect((await readPush(api)).on).toBe(true);
 });
@@ -125,9 +123,9 @@ it('turns off here even when the server can’t be reached, and stays off', asyn
 });
 
 describe('at opening', () => {
-  const on = (endpoint: string | null, key?: ArrayBuffer) => {
+  const on = (endpoint: string | null) => {
     store.set('mizan.push', '1');
-    subscription = endpoint === null ? null : subscriptionAt(endpoint, key);
+    subscription = endpoint === null ? null : subscriptionAt(endpoint);
   };
 
   it('leaves a working subscription alone', async () => {
@@ -139,11 +137,10 @@ describe('at opening', () => {
   });
 
   it.each([
-    ['the phone dropped it', null, 'mine', undefined],
-    ['the server deleted it, or was restored', 'mine', null, undefined],
-    ['the server has new keys', 'mine', 'mine', Uint8Array.from([4, 9, 9]).buffer],
-  ])('makes a new one when %s', async (_why, local, remote, key) => {
-    on(local, key);
+    ['the phone dropped it', null, 'mine'],
+    ['the server deleted it, or has new keys', 'mine', null],
+  ])('makes a new one when %s', async (_why, local, remote) => {
+    on(local);
     const { api, state } = server(remote);
     await repairPush(api);
     expect(state.address).toBe('new-1');

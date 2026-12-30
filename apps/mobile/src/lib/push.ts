@@ -39,14 +39,9 @@ async function current(): Promise<PushSubscription | null> {
 
 const bytes = (base64url: string) => Uint8Array.from(atob(base64url.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
-function madeFor(subscription: PushSubscription, key: string): boolean {
-  const used = subscription.options.applicationServerKey;
-  return used !== null && String(new Uint8Array(used)) === String(bytes(key));
-}
-
 async function subscribe(api: Api, key: string): Promise<void> {
   const push = await manager();
-  // One the server doesn't know, or made for other keys, is of no use.
+  // One the server doesn't know is of no use, and may belong to keys it no longer has.
   await (await push.getSubscription())?.unsubscribe();
   const subscription = await push.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
   try {
@@ -102,9 +97,10 @@ export type PushView = Awaited<ReturnType<typeof readPush>>;
 export function repairPush(api: Api): Promise<void> {
   return inTurn(async () => {
     if (localStorage.getItem(WANTED) === null || pushObstacle() !== null || Notification.permission !== 'granted') return;
+    // Kept with its keys: a server that lost them doesn't know the address either.
     const { key, address, zone } = await api.push();
     const subscription = await current();
-    if (!subscription || subscription.endpoint !== address || !madeFor(subscription, key)) await subscribe(api, key);
+    if (!subscription || subscription.endpoint !== address) await subscribe(api, key);
     else if (zone !== phoneZone()) await save(api, subscription);
   });
 }

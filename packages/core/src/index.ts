@@ -29,3 +29,4 @@ export * from './streak';
 export * from './common-foods';
 export * from './spoken';
 export * from './typo';
+export * from './questions';

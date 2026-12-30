@@ -25,6 +25,7 @@ Open Beauty Facts dump ──► pipeline/ ────────────�
 - **apps/server/**: API, auth, my database, food database access. Runs as a hardened container.
   - Food: `foods.ts` (the food pack), `lookup.ts` (a barcode it doesn't have, asked to Open Food Facts), `speech.ts` and `speech-main.ts` (dictated meals, read in their own container).
   - Cosmetics: `care.ts` (routes), `beauty.ts` (product database), `careoptions.ts` (better products, scores kept in memory), `substances.ts` (readers of the official lists), `watch.ts` (weekly refresh and alerts), `outbound.ts` (the only way out to the internet), `ocr.ts` (photo of a list). The rules are in `packages/core/src/cosmetics.ts`.
+  - Notifications: `push.ts` (what is asked, when, to which phones; routes under `/api/push`). Shown by `apps/mobile/scripts/push-worker.js`, answered on `/ask`.
 - **apps/mobile/**: Expo Router screens, camera, offline outbox and cache.
 
 ## Sync
@@ -57,5 +58,6 @@ The server checks every hour what is due. Each source is read once a week, and t
 - [0002 Home server over Tailscale, thin phone client](adr/0002-home-server-over-tailscale.md)
 - [0004 Cosmetics rated from official lists](adr/0004-cosmetics-rated-from-official-lists.md)
 - [0006 Health data sent by an iPhone Shortcut](adr/0006-health-data-by-iphone-shortcut.md)
+- [0009 Questions sent by Web Push](adr/0009-questions-by-web-push.md)
 
 See also [SECURITY.md](SECURITY.md), [DATA-QUALITY.md](DATA-QUALITY.md), [DATA.md](DATA.md), [SCORING.md](SCORING.md).

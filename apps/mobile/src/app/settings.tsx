@@ -4,12 +4,14 @@ import { Platform } from 'react-native';
 
 import { Chips } from '@/components/Chips';
 import { biometricsReady, changeLock } from '@/components/LockGate';
+import { Notifications } from '@/components/Notifications';
 import { Toggle } from '@/components/Toggle';
 import { Body, Button, Card, Screen, Section } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { UnsyncedEventsError, useConnection } from '@/lib/connection';
 import { FIGURE_CREDIT } from '@/lib/figures';
 import { notify } from '@/lib/notify';
+import { turnOffPush } from '@/lib/push';
 import { lockEnabled } from '@/lib/settings';
 import { setAppearance, useAppearance, type Appearance } from '@/lib/theme';
 import { locale, msg, t, tn } from '@/lib/i18n';
@@ -28,7 +30,7 @@ const SYNC_TEXT = {
 } as const;
 
 export default function Settings() {
-  const { conn, lastSync, pending, rejected, sync, disconnect } = useConnection();
+  const { conn, api, lastSync, pending, rejected, sync, disconnect } = useConnection();
   const appearance = useAppearance();
   const [lock, setLock] = useState(false);
   const [canLock, setCanLock] = useState(false);
@@ -47,6 +49,8 @@ export default function Settings() {
       if (!(await confirm(t('Erase unsent data?'), lost, t('Erase and unpair')))) return;
       await disconnect({ force: true });
     }
+    // The questions stop with the pairing. The phone's token still works for this last request.
+    if (Platform.OS === 'web' && api) await turnOffPush(api).catch(() => undefined);
     router.replace('/setup');
   };
 
@@ -60,6 +64,7 @@ export default function Settings() {
       <Section title={t('Colours')}>
         <Chips options={APPEARANCES.map((o) => ({ ...o, label: t(o.label) }))} value={appearance} onChange={(v) => void setAppearance(v).catch(() => notify(t('Couldn’t save this choice.'), 'error'))} />
       </Section>
+      <Notifications />
       <Section title={t('Sync')}>
         <Card>
           <Body>{pending === 0 ? (rejected === 0 ? t('Everything is synced.') : t('Nothing left to send.')) : tn(pending, '{n} change waiting to sync.', '{n} changes waiting to sync.')}</Body>

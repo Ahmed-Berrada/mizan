@@ -38,7 +38,7 @@ iPhone web app and Android APK, both served by your own server: see [docs/INSTAL
 ```bash
 pnpm install
 pnpm check        # lint, typecheck, tests, dead code
-pnpm e2e          # browser journeys: add, dictate, train, unlock
+pnpm e2e          # browser journeys: add, dictate, train, unlock, notifications
 pnpm --filter @mizan/mobile start   # phone app (development build)
 
 cd pipeline && uv sync --dev && uv run pytest

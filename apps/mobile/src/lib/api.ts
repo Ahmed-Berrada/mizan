@@ -1,4 +1,4 @@
-import type { BeautyProduct, CareAlternatives, CareSheet, Confidence, HealthScore, MizanEvent, Product, ScoreLabel, WatchReport } from '@mizan/core';
+import type { BeautyProduct, CareAlternatives, CareSheet, Confidence, HealthScore, MizanEvent, Product, PushSettings, Question, QuestionSetting, ScoreLabel, WatchReport } from '@mizan/core';
 
 // Also reads the phone's language: every request says it.
 import { language } from './i18n';
@@ -96,6 +96,14 @@ export interface HealthLink {
   last: { at: string; days: number; nights: number; workouts?: number; ignored: string[] } | null;
 }
 
+/** Where the browser of this phone receives notifications. */
+export interface PushAddress {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  /** The times of the questions are read on this clock. */
+  zone: string;
+}
+
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /**
@@ -179,6 +187,13 @@ export function createApi(conn: Connection, fetchImpl: Fetch = fetch, signal?: A
     healthLink: () => request<{ link: HealthLink | null }>('/api/health-token'),
     createHealthToken: (zone: string) => post<{ token: string }>('/api/health-token', { zone }),
     revokeHealthToken: () => request<{ ok: true }>('/api/health-token', { method: 'DELETE' }),
+    push: () => request<PushSettings>('/api/push'),
+    savePushAddress: (address: PushAddress) => request<{ ok: true }>('/api/push/address', { method: 'PUT', body: JSON.stringify(address) }),
+    deletePushAddress: () => request<{ ok: true }>('/api/push/address', { method: 'DELETE' }),
+    saveQuestion: (question: Question, setting: QuestionSetting & { zone: string }) =>
+      request<{ ok: true }>(`/api/push/questions/${question}`, { method: 'PUT', body: JSON.stringify(setting) }),
+    /** Any answer: a phone that couldn't be reached is no longer asked. */
+    answerQuestion: (question: Question, date: string) => post<{ ok: true }>('/api/push/answer', { question, date }),
     photo: (id: string) => request<Blob>(`/api/photos/${id}`, { cache: 'no-store' }, 60_000, (res) => res.blob()),
     savePhoto: (id: string, jpeg: Blob) =>
       request<{ ok: true }>(`/api/photos/${id}`, { method: 'PUT', body: jpeg, headers: { 'content-type': 'image/jpeg' } }, 60_000),

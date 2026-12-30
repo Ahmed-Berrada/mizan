@@ -18,6 +18,7 @@ import { cleanJpeg, erasePhotos, MAX_PHOTO_BYTES, readPhoto as readStoredPhoto, 
 import { requestLanguage } from './language';
 import type { ProductLookup } from './lookup';
 import type { PhotoReader } from './ocr';
+import { pushRoutes, type Push } from './push';
 import { RateLimiter } from './ratelimit';
 import { MAX_SPEECH_BYTES, type SpeechReader } from './speech';
 import {
@@ -51,6 +52,8 @@ export interface AppDeps {
   /** Barcodes the food pack doesn't have. */
   lookup: ProductLookup;
   readSpeech: SpeechReader;
+  /** Questions sent as notifications. */
+  push: Push;
   /** Lower-cased Tailscale logins allowed in. Empty = no identity check (local dev only). */
   allowedLogins: string[];
   /** Folder with release APKs offered on /download. */
@@ -115,7 +118,7 @@ function corrector(vault: Vault): (product: Product) => Product {
   };
 }
 
-export function createApp({ vault, foods, beauty, watch, options, readPhoto, lookup, readSpeech, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
+export function createApp({ vault, foods, beauty, watch, options, readPhoto, lookup, readSpeech, push, allowedLogins, releasesDir, webDir }: AppDeps): Hono<Env> {
   const app = new Hono<Env>();
   /** Lets a phone notice a restored database (resend everything) or an updated server (retry rejects). */
   const origin = () => ({ dbId: dbId(vault.database), version: SERVER_VERSION });
@@ -289,6 +292,9 @@ export function createApp({ vault, foods, beauty, watch, options, readPhoto, loo
 
   app.use('/api/care/*', requireDevice);
   app.route('/api/care', careRoutes({ vault, beauty, watch, options, readPhoto }));
+
+  app.use('/api/push/*', requireDevice);
+  app.route('/api/push', pushRoutes(push));
 
   app.post('/api/events', requireDevice, async (c) => {
     const body = await readJson(c, looseEventBatchSchema);

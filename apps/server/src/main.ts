@@ -12,7 +12,8 @@ import { lockDataDir } from './datalock';
 import { FoodDb } from './foods';
 import { ProductLookup } from './lookup';
 import { photoReader } from './ocr';
-import { fetchText } from './outbound';
+import { fetchText, postPush } from './outbound';
+import { Push } from './push';
 import { writeSnapshot } from './snapshots';
 import { speechReader } from './speech';
 import { Vault } from './vault';
@@ -24,6 +25,7 @@ const vault = new Vault({ dataDir: config.dataDir, memoryKib: config.argon2Memor
 const beauty = new BeautyDb(config.beautyDb);
 const watch = new CareWatch({ dataDir: config.dataDir, lists: shippedLists(), glossary: shippedGlossary(), fetchText, on: config.watch });
 const options = new CareOptions(beauty, watch);
+const push = new Push({ dataDir: config.dataDir, vault, post: postPush, contact: config.pushContact });
 const app = createApp({
   vault,
   foods,
@@ -35,6 +37,7 @@ const app = createApp({
   }),
   lookup: new ProductLookup(config.lookup ? fetchText : null),
   readSpeech: speechReader(config.speechUrl),
+  push,
   allowedLogins: config.allowedLogins,
   releasesDir: config.releasesDir,
   webDir: config.webDir,
@@ -86,6 +89,10 @@ setInterval(snapshot, SNAPSHOT_EVERY_MS).unref();
 const WATCH_EVERY_MS = 60 * 60 * 1000;
 void watch.refresh();
 setInterval(() => void watch.refresh(), WATCH_EVERY_MS).unref();
+
+// Questions due now. Several times a minute, so one never comes late.
+const ASK_EVERY_MS = 20_000;
+if (config.push) setInterval(() => void push.tick(), ASK_EVERY_MS).unref();
 
 // Scores of the cosmetics, ready before I ask. Quick when neither the file nor the lists changed.
 const warm = () => {

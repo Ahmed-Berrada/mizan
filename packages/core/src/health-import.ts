@@ -103,6 +103,12 @@ function offsetIn(zone: string, ms: number): number {
   return Math.round((wall - Math.floor(ms / MINUTE) * MINUTE) / MINUTE);
 }
 
+/** The day and the minute of the day on a clock of this time zone. */
+export function wallClock(zone: string, ms: number): { date: string; minutes: number } {
+  const local = new Date(ms + offsetIn(zone, ms) * MINUTE);
+  return { date: local.toISOString().slice(0, 10), minutes: local.getUTCHours() * 60 + local.getUTCMinutes() };
+}
+
 export function isTimeZone(zone: string): boolean {
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: zone });

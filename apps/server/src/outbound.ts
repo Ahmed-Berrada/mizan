@@ -1,6 +1,6 @@
 /**
- * The only way this server reads something from the internet. Addresses are constants of the code:
- * nothing a phone, a product or a list says can add one, and redirects are refused.
+ * The only way this server talks to the internet. Hosts are constants of the code: nothing a
+ * phone, a product or a list says can add one, and redirects are refused.
  */
 const HOSTS: ReadonlySet<string> = new Set([
   'api.tech.ec.europa.eu',
@@ -48,4 +48,38 @@ export const fetchText: FetchText = async (url, maxBytes = 8 * 1024 * 1024, time
     chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString('utf8');
+};
+
+/** The push services of Apple, Google, Mozilla and Microsoft: the browser picks one of their addresses. */
+const PUSH_HOSTS = /^(([\w-]+\.)*push\.apple\.com|fcm\.googleapis\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)+notify\.windows\.com)$/;
+
+/**
+ * Whether a phone's push address may be called. Known hosts only, on the usual port: no address
+ * can point this server at itself or at another machine of my network.
+ */
+export function isPushAddress(address: string): boolean {
+  if (address.length > 1000 || !URL.canParse(address)) return false;
+  const { protocol, hostname, port, username, password } = new URL(address);
+  return protocol === 'https:' && port === '' && username === '' && password === '' && PUSH_HOSTS.test(hostname);
+}
+
+/**
+ * The push service's status, 'unsent' when it was never reached (trying again can't ask twice),
+ * or 'unknown' when the connection broke before the answer.
+ */
+export type PushAnswer = number | 'unsent' | 'unknown';
+export type PostPush = (address: string, headers: Record<string, string>, body: Uint8Array) => Promise<PushAnswer>;
+
+const UNREACHED = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT']);
+
+export const postPush: PostPush = async (address, headers, body) => {
+  if (!isPushAddress(address)) throw new Error('push address not allowed');
+  try {
+    const res = await fetch(address, { method: 'POST', headers, body: new Uint8Array(body), redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+    await res.body?.cancel();
+    return res.status;
+  } catch (error) {
+    const code = (error as { cause?: { code?: string } }).cause?.code;
+    return code && UNREACHED.has(code) ? 'unsent' : 'unknown';
+  }
 };

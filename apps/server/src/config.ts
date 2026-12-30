@@ -13,6 +13,10 @@ const schema = z.object({
   MIZAN_WATCH: z.enum(['on', 'off']).default('off'),
   /** Ask Open Food Facts for a barcode the food pack doesn't have. Off unless asked, as above. */
   MIZAN_LOOKUP: z.enum(['on', 'off']).default('off'),
+  /** Send the notifications. Off unless asked, as above. */
+  MIZAN_PUSH: z.enum(['on', 'off']).default('off'),
+  /** Who runs this server (mailto: or https:), told to the push services, which ask for one. */
+  MIZAN_PUSH_CONTACT: z.string().regex(/^(mailto:|https:\/\/)\S+$/).default('mailto:push@example.com'),
   /** Address of the speech container. Empty = no dictation. */
   MIZAN_SPEECH_URL: z.string().default(''),
   /** Program that reads the text of a photo. */
@@ -35,6 +39,8 @@ export interface Config {
   beautyDb: string;
   watch: boolean;
   lookup: boolean;
+  push: boolean;
+  pushContact: string;
   speechUrl: string;
   tesseract: string;
   releasesDir: string;
@@ -54,6 +60,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     beautyDb: parsed.MIZAN_BEAUTY_DB || join(dirname(parsed.MIZAN_FOODS_DB), 'beauty.sqlite'),
     watch: parsed.MIZAN_WATCH === 'on',
     lookup: parsed.MIZAN_LOOKUP === 'on',
+    push: parsed.MIZAN_PUSH === 'on',
+    pushContact: parsed.MIZAN_PUSH_CONTACT,
     speechUrl: parsed.MIZAN_SPEECH_URL.replace(/\/+$/, ''),
     tesseract: parsed.MIZAN_TESSERACT,
     releasesDir: parsed.MIZAN_RELEASES_DIR,

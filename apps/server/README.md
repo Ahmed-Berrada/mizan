@@ -44,6 +44,10 @@ If the passphrase is lost, the data can't be recovered.
 | `POST /api/care/check` | device token | sheet of an ingredient list |
 | `POST /api/care/photo` | device token | text of a photographed list (JPEG, 4 MB, 10 a minute) |
 | `GET /api/care/watch` | device token | alerts for my products, readings, state of the sources |
+| `GET /api/push` | device token | notifications: public key, times, this phone's address |
+| `PUT`, `DELETE /api/push/address` | device token | sends the questions to this phone, or stops |
+| `PUT /api/push/questions/:question` | device token | on or off and time (`breakfast`, `lunch`, `dinner`, `training`) |
+| `POST /api/push/answer` | device token | the question of the day has an answer |
 | `POST /api/events` | device token | stores up to 500 events, idempotent by id |
 | `GET /api/events?since=&limit=` | device token | events after a sequence number |
 

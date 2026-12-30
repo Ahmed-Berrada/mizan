@@ -1,0 +1,26 @@
+/** French of the questions asked by notification. */
+export const FR_PUSH: Record<string, string> = {
+  'Notifications': 'Notifications',
+  'Training': 'Entraînement',
+  'Time for {name}': 'Heure : {name}',
+  'Turn on notifications': 'Activer les notifications',
+  'Turn off on this phone': 'Désactiver sur ce téléphone',
+  'Notifications were not allowed.': 'Les notifications n’ont pas été autorisées.',
+  'Milon asks what you ate and if you train, once each, at the times you choose. The notification itself says nothing about you.': 'Milon te demande ce que tu as mangé et si tu t’entraînes, une seule fois, aux heures que tu choisis. La notification elle-même ne dit rien de toi.',
+  'On an iPhone, notifications need Milon on the home screen: in Safari, tap Share, then Add to Home Screen, and open Milon from its icon.': 'Sur iPhone, il faut Milon sur l’écran d’accueil : dans Safari, touche Partager, puis Sur l’écran d’accueil, et ouvre Milon depuis son icône.',
+  'This browser can’t receive notifications.': 'Ce navigateur ne peut pas recevoir de notifications.',
+  'Notifications are blocked. Allow them for Milon in the phone’s settings, then come back here.': 'Les notifications sont bloquées. Autorise-les pour Milon dans les réglages du téléphone, puis reviens ici.',
+  'The last question was refused by the notification service ({code}).': 'La dernière question a été refusée par le service de notifications ({code}).',
+  // The page a notification opens
+  'What did you have for breakfast?': 'Qu’as-tu mangé au petit-déjeuner ?',
+  'What did you have for lunch?': 'Qu’as-tu mangé au déjeuner ?',
+  'What did you have for dinner?': 'Qu’as-tu mangé au dîner ?',
+  'For {day}': 'Pour {day}',
+  'Add foods': 'Ajouter des aliments',
+  'Nothing': 'Rien',
+  'Nothing added.': 'Rien d’ajouté.',
+  'Are you training today?': 'Tu t’entraînes aujourd’hui ?',
+  'Start': 'Commencer',
+  'Not today': 'Pas aujourd’hui',
+  'No session today.': 'Pas de séance aujourd’hui.',
+};

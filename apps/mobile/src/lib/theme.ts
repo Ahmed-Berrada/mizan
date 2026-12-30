@@ -5,40 +5,56 @@ import { Platform, useColorScheme } from 'react-native';
 import { msg } from './i18n';
 import { loadAppearance, saveAppearance } from './settings';
 
+/** Warm graphite and orange, the colour of a working muscle. Greys stay near neutral. */
 const light = {
-  bg: '#F6FAFD',
+  bg: '#F6F5F3',
   card: '#FFFFFF',
-  text: '#07121F',
-  muted: '#4C5D72',
-  border: '#C3D1DF',
+  text: '#1D1E21',
+  muted: '#55585F',
+  border: '#D5D5D8',
   /** Thin lines that tie a number to the body, and empty gauges. */
-  line: '#7D93AA',
-  accent: '#005FA8',
+  line: '#85868C',
+  /** Fill of buttons and marks, with `accentText` on it. */
+  accent: '#B84400',
   accentText: '#FFFFFF',
+  /** The accent written as words or thin symbols. */
+  accentInk: '#A33C00',
+  /** An unselected choice. */
+  chip: '#E9E8E6',
+  /** Behind the figures, in both themes. */
+  paper: '#FFFFFF',
   danger: '#B3263A',
   warning: '#FFD36B',
   warningText: '#2A1E00',
   /** A set ticked off. */
   done: '#1B7A48',
-  /** Muscles by how much they work: strong, medium, light. Same colours as the figures. */
-  muscle: { 3: '#003F80', 2: '#3A97DA', 1: '#A5D3F0' },
+  /** Muscles by how much they work: strong, medium, light. */
+  muscle: { 3: '#A63C00', 2: '#E8752F', 1: '#F6C3A0' },
+  /** A score written as a word. */
+  label: { excellent: '#146C3C', good: '#476B14', poor: '#8A5000', bad: '#AE231C' } as Record<ScoreLabel, string>,
 };
 
 const dark: typeof light = {
-  bg: '#05080D',
-  card: '#0D141D',
-  text: '#EDF4FB',
-  muted: '#93A3B8',
-  border: '#26364A',
-  line: '#5F7590',
-  accent: '#62D9FF',
-  accentText: '#03141A',
+  bg: '#1D1E21',
+  card: '#2B2D31',
+  text: '#FFFFFF',
+  muted: '#B4B7BE',
+  border: '#3D4046',
+  line: '#7E8087',
+  accent: '#FF7A3D',
+  accentText: '#1A0D05',
+  accentInk: '#FF9460',
+  chip: '#3A3D43',
+  paper: '#FFFFFF',
   danger: '#FF8A96',
   warning: '#FFD36B',
   warningText: '#2A1E00',
   done: '#4ADE94',
-  muscle: { 3: '#8EE8FF', 2: '#2F9DCB', 1: '#2B5A72' },
+  muscle: { 3: '#FF7A3D', 2: '#C4622F', 1: '#7A4B36' },
+  label: { excellent: '#4FD08A', good: '#9CCC65', poor: '#F5A84C', bad: '#FF8A83' },
 };
+
+export const PALETTES = { light, dark };
 
 export type Palette = typeof light;
 export type Scheme = 'dark' | 'light';
@@ -71,12 +87,15 @@ export function usePalette(): Palette {
   return useScheme() === 'dark' ? dark : light;
 }
 
+/** Fill of a score badge, with `LABEL_ON` written on it. */
 export const LABEL_COLOR: Record<ScoreLabel, string> = {
   excellent: '#1E9E5A',
   good: '#7CB342',
   poor: '#F09A36',
   bad: '#DF4B45',
 };
+
+export const LABEL_ON = '#14150F';
 
 export const LABEL_TEXT: Record<ScoreLabel, string> = {
   excellent: msg('Excellent'),

@@ -79,7 +79,7 @@ export default function Today() {
           </View>
           {date === today ? null : (
             <Tap onPress={() => setPicked(null)} hitSlop={14}>
-              <Body style={{ color: p.accent, fontWeight: '600' }}>{t('Today')}</Body>
+              <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('Today')}</Body>
             </Tap>
           )}
           <Tap onPress={() => router.push('/settings')} hitSlop={14}>

@@ -1,8 +1,8 @@
 import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ServerBanner } from '@/components/ServerBanner';
-import { ScreenBanner } from '@/components/ui';
+import { ScreenBanner, Spinner } from '@/components/ui';
 import { useConnection } from '@/lib/connection';
 import { useReducedMotion } from '@/lib/motion';
 import { usePalette } from '@/lib/theme';
@@ -16,7 +16,7 @@ export default function TabsLayout() {
   if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: p.bg }}>
-        <ActivityIndicator />
+        <Spinner />
       </View>
     );
   }
@@ -28,7 +28,7 @@ export default function TabsLayout() {
         screenOptions={{
           headerShown: false,
           animation: still ? 'none' : 'fade',
-          tabBarActiveTintColor: p.accent,
+          tabBarActiveTintColor: p.accentInk,
           tabBarInactiveTintColor: p.muted,
           tabBarStyle: { backgroundColor: p.bg, borderTopColor: p.border },
           tabBarIconStyle: { display: 'none' },

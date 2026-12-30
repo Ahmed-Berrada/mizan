@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Appear } from './Appear';
 import { Notices } from './Notices';
-import { LABEL_COLOR, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
+import { LABEL_COLOR, LABEL_ON, LABEL_TEXT, radius, space, usePalette } from '@/lib/theme';
 import { useAction } from '@/lib/useAction';
 import { msg, t } from '@/lib/i18n';
 
@@ -42,6 +42,12 @@ export function Screen({ children, scroll = true, tight, footer }: { children: R
       {footer}
     </SafeAreaView>
   );
+}
+
+/** Waiting. Always coloured: left alone, the web one is blue. */
+export function Spinner({ label }: { label?: string }) {
+  const p = usePalette();
+  return <ActivityIndicator accessibilityLabel={label} color={p.accentInk} />;
 }
 
 export function Title({ children }: { children: ReactNode }) {
@@ -88,7 +94,7 @@ export function Button({ label, onPress, kind = 'primary', busy: externalBusy, d
   const action = useAction();
   const busy = externalBusy || action.busy;
   const bg = kind === 'primary' ? p.accent : 'transparent';
-  const fg = kind === 'primary' ? p.accentText : kind === 'danger' ? p.danger : p.accent;
+  const fg = kind === 'primary' ? p.accentText : kind === 'danger' ? p.danger : p.accentInk;
   return (
     <Pressable
       accessibilityRole="button"
@@ -134,7 +140,7 @@ export function ScoreBadge({ score, label, size = 44 }: { score: number | null; 
       accessibilityLabel={score === null ? t('No score') : t('Score {score} out of 100, {label}', { score, label: label ? t(label) : '' })}
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.38 }}>{score ?? '–'}</Text>
+      <Text style={{ color: label ? LABEL_ON : p.text, fontWeight: '700', fontSize: size * 0.38 }}>{score ?? '–'}</Text>
     </View>
   );
 }
@@ -142,7 +148,7 @@ export function ScoreBadge({ score, label, size = 44 }: { score: number | null; 
 export function LabelText({ label }: { label: ScoreLabel | null }) {
   const p = usePalette();
   return (
-    <Text style={{ color: label ? LABEL_COLOR[label] : p.muted, fontWeight: '600' }}>
+    <Text style={{ color: label ? p.label[label] : p.muted, fontWeight: '600' }}>
       {t(label ? LABEL_TEXT[label] : 'Not enough data')}
     </Text>
   );

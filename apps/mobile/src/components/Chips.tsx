@@ -18,7 +18,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityState={{ selected }}
       aria-selected={selected}
       onPress={onPress}
-      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: selected ? p.accent : p.border, backgroundColor: selected ? p.accent : 'transparent' }}
+      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: selected ? p.accent : p.chip, backgroundColor: selected ? p.accent : p.chip }}
     >
       <Text style={{ color: selected ? p.accentText : p.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>

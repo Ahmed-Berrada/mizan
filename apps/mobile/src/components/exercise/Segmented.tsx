@@ -15,7 +15,7 @@ interface Props<T> {
 export function Segmented<T extends string>({ options, value, onChange, role = 'button' }: Props<T>) {
   const p = usePalette();
   return (
-    <View accessibilityRole={role === 'tab' ? 'tablist' : undefined} style={{ flexDirection: 'row', borderWidth: 1, borderColor: p.border, borderRadius: radius.md, padding: 3, gap: 3 }}>
+    <View accessibilityRole={role === 'tab' ? 'tablist' : undefined} style={{ flexDirection: 'row', borderWidth: 1, borderColor: p.border, borderRadius: radius.md, backgroundColor: p.chip, padding: 3, gap: 3 }}>
       {options.map((o) => {
         const selected = o.value === value;
         return (

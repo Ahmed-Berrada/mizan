@@ -1,12 +1,12 @@
 import { offImageUrl } from '@mizan/core';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CareOptions, CareScoreCard } from '@/components/CareScore';
 import { CareSheet } from '@/components/CareSheet';
 import { Paired } from '@/components/Paired';
-import { Body, Button, Row, Screen, Title } from '@/components/ui';
+import { Body, Button, Row, Screen, Spinner, Title } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { describeError } from '@/lib/errors';
 import { notify } from '@/lib/notify';
@@ -33,7 +33,7 @@ function Care() {
   if (isLoading) {
     return (
       <Screen>
-        <ActivityIndicator />
+        <Spinner />
       </Screen>
     );
   }

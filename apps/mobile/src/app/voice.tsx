@@ -3,14 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, View } from 'react-native';
+import { Animated, View } from 'react-native';
 
 import { gramsOf, Stepper } from '@/components/Amount';
 import { Icon } from '@/components/FoodIcons';
 import { Paired } from '@/components/Paired';
 import { SearchStatus } from '@/components/SearchStatus';
 import { Tap } from '@/components/Tap';
-import { Body, Button, Card, Field, Row, Screen } from '@/components/ui';
+import { Body, Button, Card, Field, Row, Screen, Spinner } from '@/components/ui';
 import { useApi } from '@/lib/connection';
 import { useCopy } from '@/lib/copy';
 import { readingProblem, type DictationProblem } from '@/lib/dictation';
@@ -159,7 +159,7 @@ function Voice() {
       {step === 'reading' ? (
         <View style={{ gap: space.md }}>
           <Body muted style={{ textAlign: 'center' }}>{text || t('Writing down what you said…')}</Body>
-          <ActivityIndicator accessibilityLabel={t('Loading')} />
+          <Spinner label={t('Loading')} />
         </View>
       ) : null}
 
@@ -212,7 +212,7 @@ function MicButton({ on, level, onPress }: { on: boolean; level: number; onPress
       <View style={{ width: 128, height: 128, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ position: 'absolute', width: 96 + 32 * grow, height: 96 + 32 * grow, borderRadius: 64, borderWidth: 1, borderColor: p.accent, opacity: grow }} />
         <View style={{ width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? p.card : p.accent, borderWidth: 2, borderColor: p.accent }}>
-          <Icon name="mic" color={on ? p.accent : p.accentText} size={40} />
+          <Icon name="mic" color={on ? p.accentInk : p.accentText} size={40} />
         </View>
       </View>
     </Tap>
@@ -235,7 +235,7 @@ function ReviewLine({ line, onType, onRemove, onPick }: LineProps) {
   const name = line.food ? foodName(line.food.name) : line.item.name;
   const link = (label: string, spoken: string, onPress: () => void) => (
     <Tap accessibilityLabel={spoken} onPress={onPress} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
-      <Body style={{ color: p.accent, fontWeight: '600', fontSize: 15 }}>{label}</Body>
+      <Body style={{ color: p.accentInk, fontWeight: '600', fontSize: 15 }}>{label}</Body>
     </Tap>
   );
   return (

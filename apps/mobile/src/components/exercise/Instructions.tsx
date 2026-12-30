@@ -24,7 +24,7 @@ function Numbered({ lines, from }: { lines: string[]; from: number }) {
       {lines.map((line, i) => (
         <Row key={line} style={{ alignItems: 'flex-start' }}>
           <View style={{ width: 26, height: 26, borderRadius: 6, borderWidth: 1, borderColor: p.border, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: p.accent, fontWeight: '700', fontSize: 13 }}>{from + i}</Text>
+            <Text style={{ color: p.accentInk, fontWeight: '700', fontSize: 13 }}>{from + i}</Text>
           </View>
           <Body style={{ flex: 1 }}>{line}</Body>
         </Row>

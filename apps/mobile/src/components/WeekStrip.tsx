@@ -59,7 +59,7 @@ export function WeekStrip({ events, days, date, today, onPick }: Props) {
 
   const arrow = (label: string, symbol: string, weeks: number, off: boolean) => (
     <Tap accessibilityLabel={label} onPress={() => turn(weeks)} disabled={off} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Body style={{ color: off ? p.border : p.accent, fontSize: 24, lineHeight: 28 }}>{symbol}</Body>
+      <Body style={{ color: off ? p.border : p.accentInk, fontSize: 24, lineHeight: 28 }}>{symbol}</Body>
     </Tap>
   );
 

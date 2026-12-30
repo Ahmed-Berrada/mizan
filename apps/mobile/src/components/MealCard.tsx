@@ -58,7 +58,7 @@ export function MealCard({ meal, date, today, entries, before, onSame, onCopyToT
           style={{ ...rule, paddingHorizontal: space.md }}
         >
           <Row style={{ minHeight: 44, gap: space.sm }}>
-            <Body style={{ color: p.accent, fontWeight: '600' }}>{same}</Body>
+            <Body style={{ color: p.accentInk, fontWeight: '600' }}>{same}</Body>
             <Body muted>{before.kcal} kcal</Body>
           </Row>
         </Tap>
@@ -66,7 +66,7 @@ export function MealCard({ meal, date, today, entries, before, onSame, onCopyToT
       {date !== today && entries.length ? (
         <Tap accessibilityLabel={t('Copy {meal} to today', { meal: t(MEAL_NAME[meal]) })} onPress={() => onCopyToToday(entries)} style={{ ...rule, paddingHorizontal: space.md }}>
           <Row style={{ minHeight: 44 }}>
-            <Body style={{ color: p.accent, fontWeight: '600' }}>{t('Copy to today')}</Body>
+            <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('Copy to today')}</Body>
           </Row>
         </Tap>
       ) : null}

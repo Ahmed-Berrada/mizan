@@ -8,7 +8,7 @@ export function TextAction({ label, text = label, onPress, danger, disabled }: {
   const p = usePalette();
   return (
     <Tap accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}>
-      <Text style={{ color: danger ? p.danger : p.accent, fontSize: 15, fontWeight: '600' }}>{text}</Text>
+      <Text style={{ color: danger ? p.danger : p.accentInk, fontSize: 15, fontWeight: '600' }}>{text}</Text>
     </Tap>
   );
 }

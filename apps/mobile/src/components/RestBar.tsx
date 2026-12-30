@@ -42,7 +42,7 @@ export function RestBar({ endsAt, seconds, onShift, onDone }: Props) {
 
   const action = (label: string, text: string, onPress: () => void) => (
     <Tap accessibilityLabel={label} onPress={onPress} style={styles.action}>
-      <Text style={{ color: p.accent, fontSize: 16, fontWeight: '600' }}>{text}</Text>
+      <Text style={{ color: p.accentInk, fontSize: 16, fontWeight: '600' }}>{text}</Text>
     </Tap>
   );
   return (

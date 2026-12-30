@@ -313,7 +313,7 @@ export function ExerciseSets({ plan, routineSets, workout, history, drafts, onDr
           onPress={() => onSets(Math.min(MAX_SETS, Math.max(plan.sets, hard.length) + 1))}
           style={{ minHeight: 44, marginTop: space.xs, borderRadius: radius.sm, borderWidth: 1, borderColor: p.border, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ color: p.accent, fontSize: 16, fontWeight: '600' }}>+ {t('Add a set')}</Text>
+          <Text style={{ color: p.accentInk, fontSize: 16, fontWeight: '600' }}>+ {t('Add a set')}</Text>
         </Tap>
       )}
     </View>

@@ -2,12 +2,11 @@ import { currentFavourites, entryTotals, foodKey, learnedPortions, localDate, me
 import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 import { Paired } from '@/components/Paired';
 import { Chips } from '@/components/Chips';
 import { NumberField } from '@/components/NumberField';
-import { Body, Button, Card, Screen, Title } from '@/components/ui';
+import { Body, Button, Card, Screen, Spinner, Title } from '@/components/ui';
 import { defaultGrams, MEAL_NAME, toLoggedFood } from '@/lib/food';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
@@ -67,7 +66,7 @@ function LogProduct() {
       </Screen>
     );
   }
-  if (!data) return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
+  if (!data) return <Screen><Spinner label={t('Loading')} /></Screen>;
   if (!food) {
     return (
       <Screen>

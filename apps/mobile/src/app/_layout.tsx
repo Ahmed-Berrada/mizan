@@ -2,8 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
+import { Spinner } from '@/components/ui';
 import { LockGate } from '@/components/LockGate';
 import { ConnectionProvider, useConnection } from '@/lib/connection';
 import '@/lib/platform-setup';
@@ -16,7 +17,7 @@ function WhenReady({ children }: { children: ReactNode }) {
   if (ready) return children;
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <ActivityIndicator />
+      <Spinner />
     </View>
   );
 }

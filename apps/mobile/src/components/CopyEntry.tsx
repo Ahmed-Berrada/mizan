@@ -34,7 +34,7 @@ export function CopyEntry({ entry, grams, meal: chosen }: { entry: Entry; grams:
   };
   const arrow = (label: string, sign: string, next: string, disabled: boolean) => (
     <Tap accessibilityLabel={label} onPress={() => setDate(next)} disabled={disabled} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Body style={{ color: disabled ? p.border : p.accent, fontSize: 24 }}>{sign}</Body>
+      <Body style={{ color: disabled ? p.border : p.accentInk, fontSize: 24 }}>{sign}</Body>
     </Tap>
   );
 

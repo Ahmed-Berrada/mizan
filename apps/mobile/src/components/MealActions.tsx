@@ -21,7 +21,7 @@ export function MealActions({ meal, date }: { meal: Meal; date: string }) {
   return (
     <Row style={{ gap: 0 }}>
       <Tap accessibilityLabel={t('Add food to {meal}', { meal: name })} onPress={() => router.push({ pathname: '/add', params })} style={{ flex: 1, minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}>
-        <Body style={{ color: p.accent, fontWeight: '600' }}>{t('+ Add')}</Body>
+        <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('+ Add')}</Body>
       </Tap>
       {icon('scan', t('Scan a barcode for {meal}', { meal: name }), '/meal-scan')}
       {icon('mic', t('Dictate {meal}', { meal: name }), '/voice')}

@@ -61,7 +61,7 @@ function Tile({ tile, selected, onPress }: { tile: TileData; selected: boolean; 
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text style={{ color: selected ? p.accent : p.muted, fontSize: 13, fontWeight: '600' }}>{tile.title}</Text>
+      <Text style={{ color: selected ? p.accentInk : p.muted, fontSize: 13, fontWeight: '600' }}>{tile.title}</Text>
       <Text style={{ color: p.text, fontSize: 24, fontWeight: '600', letterSpacing: -0.4 }}>{tile.value}</Text>
       {tile.detail ? <Text style={{ color: p.muted, fontSize: 13 }}>{tile.detail}</Text> : null}
       <Text style={{ color: p.muted, fontSize: 13 }}>{dayText(tile.date)}</Text>
@@ -146,7 +146,7 @@ export function Progress({ history }: { history: ExerciseSession[] }) {
               onPress={() => choose({ measure: m })}
               style={{ flexGrow: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1, borderColor: m === measure ? p.accent : p.border }}
             >
-              <Text style={{ color: m === measure ? p.accent : p.text, fontSize: 14, fontWeight: '600' }}>{t(MEASURE_NAME[m])}</Text>
+              <Text style={{ color: m === measure ? p.accentInk : p.text, fontSize: 14, fontWeight: '600' }}>{t(MEASURE_NAME[m])}</Text>
             </Pressable>
           ))}
         </View>

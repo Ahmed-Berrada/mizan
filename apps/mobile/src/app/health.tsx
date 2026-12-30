@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Switch } from 'react-native';
 
+import { ThemedSwitch } from '@/components/Toggle';
 import { Body, Button, Card, Row, Screen } from '@/components/ui';
 import { health } from '@/lib/health';
 import { notify } from '@/lib/notify';
@@ -84,11 +84,11 @@ export default function HealthScreen() {
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body style={{ flex: 1 }}>{t('Write weigh-ins and meals to {name}', { name: t(health.name) })}</Body>
-            <Switch accessibilityLabel={t('Write weigh-ins and meals to {name}', { name: t(health.name) })} value={settings.write} onValueChange={(write) => void change({ ...settings, write })} />
+            <ThemedSwitch accessibilityLabel={t('Write weigh-ins and meals to {name}', { name: t(health.name) })} value={settings.write} onValueChange={(write) => void change({ ...settings, write })} />
           </Row>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body style={{ flex: 1 }}>{t('Import from {name}', { name: t(health.name) })}</Body>
-            <Switch accessibilityLabel={t('Import from {name}', { name: t(health.name) })} value={settings.enabled} onValueChange={(enabled) => void change({ ...settings, enabled })} />
+            <ThemedSwitch accessibilityLabel={t('Import from {name}', { name: t(health.name) })} value={settings.enabled} onValueChange={(enabled) => void change({ ...settings, enabled })} />
           </Row>
           <Button label={t('Import now')} kind="secondary" onPress={runImport} busy={busy} />
         </Card>

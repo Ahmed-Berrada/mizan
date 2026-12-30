@@ -66,7 +66,7 @@ function FoodRow({ food, grams, detail, starred, estimated, entry, onPress }: Fo
         <View
           style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: entry ? p.done : p.accent, backgroundColor: entry ? p.done : 'transparent', alignItems: 'center', justifyContent: 'center' }}
         >
-          <Body style={{ color: entry ? p.bg : p.accent, fontWeight: '700', fontSize: 18, lineHeight: 22 }}>{entry ? '✓' : '+'}</Body>
+          <Body style={{ color: entry ? p.bg : p.accentInk, fontWeight: '700', fontSize: 18, lineHeight: 22 }}>{entry ? '✓' : '+'}</Body>
         </View>
       </Row>
     </Tap>
@@ -195,7 +195,7 @@ function AddFood() {
 
   const icon = (name: FoodIcon, label: string, to: '/meal-scan' | '/voice') => (
     <Tap accessibilityLabel={label} onPress={() => router.push({ pathname: to, params: { meal, date } })} style={{ width: 52, height: 52, borderWidth: 1, borderColor: p.border, borderRadius: radius.sm, backgroundColor: p.card, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={name} color={p.accent} />
+      <Icon name={name} color={p.accentInk} />
     </Tap>
   );
 
@@ -289,11 +289,11 @@ function AddFood() {
               <Row style={{ gap: space.xl }}>
                 {recipes.length ? (
                   <Tap onPress={() => setEditing(!editing)} aria-expanded={editing} style={{ minHeight: 44, justifyContent: 'center' }}>
-                    <Body style={{ color: p.accent, fontWeight: '600' }}>{t('Edit a recipe')}</Body>
+                    <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('Edit a recipe')}</Body>
                   </Tap>
                 ) : null}
                 <Tap onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: 'new' } })} style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <Body style={{ color: p.accent, fontWeight: '600' }}>{t('+ New recipe')}</Body>
+                  <Body style={{ color: p.accentInk, fontWeight: '600' }}>{t('+ New recipe')}</Body>
                 </Tap>
               </Row>
               {editing

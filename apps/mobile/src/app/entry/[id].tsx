@@ -1,11 +1,10 @@
 import { buildDays, entryTotals, type Entry, type Meal } from '@mizan/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 import { CopyEntry } from '@/components/CopyEntry';
 import { NumberField } from '@/components/NumberField';
-import { Body, Button, Card, Screen, Title } from '@/components/ui';
+import { Body, Button, Card, Screen, Spinner, Title } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
@@ -28,7 +27,7 @@ export default function EditEntry() {
     }
     return null;
   }, [events, id]);
-  if (isPending) return <Screen><ActivityIndicator accessibilityLabel={t('Loading')} /></Screen>;
+  if (isPending) return <Screen><Spinner label={t('Loading')} /></Screen>;
   if (!entry) {
     return (
       <Screen>

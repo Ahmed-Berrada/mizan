@@ -43,4 +43,4 @@ cd pipeline && uv sync --dev && uv run pytest
 ```
 
 ## Data and licence
-Code: MIT. Food data © Open Food Facts contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); product photos CC BY-SA. Anatomical figures: adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan), shared under CC BY-SA 4.0 ([details](apps/mobile/assets/figures/LICENSE.md)). Scores are information, not medical advice.
+Code: © 2026 Ahmed Berrada. All rights reserved. Food data © Open Food Facts contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); product photos CC BY-SA. Anatomical figures: adapted from Z-Anatomy (CC BY-SA 4.0) and BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan), shared under CC BY-SA 4.0 ([details](apps/mobile/assets/figures/LICENSE.md)). Scores are information, not medical advice.

@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { gramsOf, Portions, Stepper } from './Amount';
+import { EntryKcal } from './EntryKcal';
 import { Tap } from './Tap';
 import { Body, Button, Row } from './ui';
 import { isQuick, portionsOf } from '@/lib/food';
@@ -42,7 +43,7 @@ export function MealTray({ mealName, entries, picked, servingG, onPick, onGrams,
                 <Row style={{ minHeight: 44 }}>
                   <Body numberOfLines={1} style={{ flex: 1 }}>{foodName(e.food.name)}</Body>
                   {isQuick(e.food) ? null : <Body muted style={{ fontSize: 14 }}>{num(e.grams)} g</Body>}
-                  <Body style={{ fontSize: 14 }}>{Math.round(entryTotals(e).kcal)} kcal</Body>
+                  <EntryKcal entry={e} style={{ fontSize: 14 }} />
                 </Row>
               </Tap>
             ))}
@@ -109,7 +110,7 @@ function Picked({ entry, servingG, onGrams, onRemove }: { entry: Entry; servingG
         <Tap disabled={!code} accessibilityLabel={t('Details of {name}', { name })} onPress={() => code && router.push({ pathname: '/product/[code]', params: { code } })} style={{ flex: 1 }}>
           <Body numberOfLines={1} style={{ fontWeight: '600' }}>{name}</Body>
         </Tap>
-        <Body style={{ fontWeight: '600' }}>{grams === null ? '–' : Math.round(entryTotals({ grams, food: entry.food }).kcal)} kcal</Body>
+        {grams === null ? <Body style={{ fontWeight: '600' }}>–</Body> : <EntryKcal entry={{ grams, food: entry.food }} style={{ fontWeight: '600' }} />}
       </Row>
       <Row style={{ justifyContent: 'space-between' }}>
         {quick ? <View /> : <Stepper name={name} value={typed} onChange={setTyped} />}

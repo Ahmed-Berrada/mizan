@@ -1,4 +1,26 @@
-import { asUnknown, commonFood, energyGap, fillFromMacros, fillFromSimilar, foodWords, isValidBarcode, mayHaveNoEnergy, nameWords, similarTo, type CategoryStats, type Language, type Product } from '@mizan/core';
+import {
+  agreedKcal,
+  asUnknown,
+  commonFood,
+  energyDoubt,
+  energyGap,
+  farFrom,
+  fillFromMacros,
+  fillFromSimilar,
+  foodWords,
+  genderless,
+  isDefaultBrand,
+  isPackedReference,
+  isValidBarcode,
+  mayHaveNoEnergy,
+  nameWords,
+  oneSlipAway,
+  similarTo,
+  wordsBeyond,
+  type CategoryStats,
+  type Language,
+  type Product,
+} from '@mizan/core';
 import Database from 'better-sqlite3-multiple-ciphers';
 import { statSync } from 'node:fs';
 
@@ -92,18 +114,39 @@ function toProduct(row: ProductRow): Product {
   };
 }
 
-/**
- * Turn free text into a safe FTS5 query: each word becomes a quoted prefix term, so user
- * input can never inject FTS operators (NEAR, OR, column filters, parentheses...).
- */
-export function toFtsQuery(text: string): string | null {
-  const terms = text
+/** The words of a free text: letters and digits only, so it can never inject FTS operators (NEAR, OR, column filters, parentheses...). */
+const termsOf = (text: string): string[] =>
+  text
     .normalize('NFKC')
     .split(/[^\p{L}\p{N}]+/u)
     .filter((t) => t.length > 0)
     .slice(0, 8);
-  if (terms.length === 0) return null;
-  return terms.map((t) => `"${t}"*`).join(' ');
+
+/** A safe FTS5 query for products holding every word, each a quoted prefix. */
+export function toFtsQuery(text: string): string | null {
+  const terms = termsOf(text);
+  return terms.length ? terms.map((t) => `"${t}"*`).join(' ') : null;
+}
+
+/** Words that say nothing about the food: "haut de cuisse" is also written "haut cuisse". */
+const SMALL: Record<Language, Set<string>> = {
+  fr: new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'a', 'à', 'au', 'aux', 'et', 'en']),
+  en: new Set(['of', 'the', 'and', 'a']),
+};
+
+/** A word in any of its forms. One letter alone is matched whole. `start`: only as the first word of a label. */
+const oneOf = (typed: string, forms: string[], start = '') => `(${[typed.length > 1 ? `"${typed}"*` : `"${typed}"`, ...forms.map((f) => `"${f}"`)].map((term) => start + term).join(' OR ')})`;
+const tellingTerms = (text: string, language: Language): string[] => {
+  const all = termsOf(text);
+  const telling = all.filter((t) => !SMALL[language].has(t.toLowerCase()));
+  return telling.length ? telling : all;
+};
+
+/** The other ways a label writes a word: singular, masculine, "oe" for "œ". */
+function otherForms(typed: string): string[] {
+  const word = typed.toLowerCase();
+  const base = foodWords(word)[0] ?? word;
+  return [...new Set([base, genderless(base), `${genderless(base)}s`, ...(/œ|oe/.test(word) ? [word.replace(/œ/g, 'oe'), word.replace(/oe/g, 'œ')] : [])])].filter((w) => w.length > 2 && /^[\p{L}\p{N}]+$/u.test(w));
 }
 
 /** The UPC-A code a UPC-E one stands for (number system 0 or 1), or null if it isn't UPC-E. */
@@ -132,12 +175,34 @@ export function codeVariants(code: string): string[] {
   return [...new Set(variants)];
 }
 
+/** An answer to a search. */
+export type FoundProduct = Product & {
+  /** The one to take when nobody chooses: "sriracha" said in a meal. */
+  preferred?: true;
+  /** Its energy can't be right (`energyDoubt`): never chosen for me. */
+  doubtful?: true;
+};
+
 export interface FoodMeta {
   productCount: number;
   builtAt: string | null;
 }
 
 const MAX_GENERIC = 4;
+/** Products weighed for one search, so that a word found on 200,000 labels stays quick. */
+const MAX_WEIGHED = 20_000;
+/** A word is taken for a slip when one a letter away is on this many times more labels, and on at least this many. */
+const SLIP_RATIO = 10;
+const SLIP_LABELS = 50;
+/** Fewer are enough for an everyday food: "carotte" for "carote", which is Italian too. */
+const SLIP_RATIO_COMMON = 3;
+/** On this many labels, a word is spelled right. */
+const MANY_LABELS = 5000;
+/** Of my usual brand: read, then listed first. */
+const DEFAULTS_READ = 120;
+const MAX_DEFAULTS = 3;
+/** A name may say this much more than what was typed and still be the same food. */
+const MAX_BEYOND = 2;
 /** Listed after the same food as it is eaten. */
 const NOT_AS_EATEN = new Set(['cru', 'crue', 'raw', 'seche', 'sechee', 'dried', 'poudre', 'powder', 'surgele', 'surgelee', 'frozen']);
 
@@ -148,6 +213,8 @@ class FoodPack {
   private readonly db: Database.Database;
   private readonly byCode: Database.Statement<[string], ProductRow>;
   private readonly searchStmt: Database.Statement<[{ query: string; abroad: string; limit: number }], ProductRow>;
+  private readonly countStmt: Database.Statement<[string, number], number>;
+  private readonly labelsStmt: Database.Statement<[string], number>;
   private readonly genericStmt: Database.Statement<[string], ProductRow>;
   private readonly similarStmt: Database.Statement<[string, number], ProductRow>;
   private readonly categoryStmt: Database.Statement<[string, number], ProductRow>;
@@ -155,6 +222,9 @@ class FoodPack {
 
   constructor(path: string) {
     this.db = new Database(path, { readonly: true, fileMustExist: true });
+    this.db.pragma('temp_store = MEMORY');
+    // Every word of the labels with how many hold it, read from the search index: nothing is copied.
+    this.db.exec("CREATE VIRTUAL TABLE temp.label_words USING fts5vocab('main', 'products_fts', 'row')");
     this.db.pragma('query_only = ON');
     const hasConsensus = Boolean(
       this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'product_consensus'").get(),
@@ -170,15 +240,18 @@ class FoodPack {
     // Nutri-Score sink, since they're usually incomplete or junk, and so do products not sold in
     // the country of the language asked in.
     this.searchStmt = this.db.prepare(`
-      WITH hits AS (
-        SELECT p.rowid AS id, bm25(products_fts, 2.0, 1.0) - ln(1 + p.popularity) * 0.5
+      WITH found AS MATERIALIZED (
+        SELECT rowid AS id, bm25(products_fts, 2.0, 1.0) AS score FROM products_fts WHERE products_fts MATCH @query LIMIT ${MAX_WEIGHED}),
+      hits AS (
+        SELECT f.id, f.score - ln(1 + p.popularity) * 0.5
           + (p.brand IS NULL) * 4 + (p.kcal IS NULL) * 4 + (p.nutriscore_grade IS NULL) * 2
           + (@abroad <> '' AND ' ' || coalesce(p.countries, '') || ' ' NOT LIKE @abroad) * 4 AS rank
-        FROM products_fts f JOIN products p ON p.rowid = f.rowid
-        WHERE products_fts MATCH @query
+        FROM found f JOIN products p ON p.rowid = f.id
         ORDER BY rank LIMIT @limit)
       ${withConsensus} JOIN hits h ON h.id = p.rowid
       ORDER BY h.rank`);
+    this.countStmt = this.db.prepare<[string, number], number>('SELECT count(*) FROM (SELECT 1 FROM products_fts WHERE products_fts MATCH ? LIMIT ?)').pluck();
+    this.labelsStmt = this.db.prepare<[string], number>('SELECT doc FROM temp.label_words WHERE term = ?').pluck();
     this.genericStmt = this.db.prepare(`
       SELECT p.* FROM products_fts f JOIN products p ON p.rowid = f.rowid WHERE products_fts MATCH ? LIMIT 200`);
     // Products to estimate an empty label from; which ones really compare is decided in core.
@@ -209,22 +282,34 @@ class FoodPack {
     return null;
   }
 
+  /** The words a mistyped one may stand for, the most used first; none when it is fine as it is. */
+  private slips(typed: string): string[] {
+    const labels = this.countStmt.get(`"${typed}"*`, MANY_LABELS) ?? 0;
+    if (labels >= MANY_LABELS) return [];
+    const word = typed.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
+    const near = [...new Set([word, foodWords(word)[0] ?? word].flatMap(oneSlipAway))]
+      .map((w) => ({ w, labels: this.labelsStmt.get(w) ?? 0 }))
+      .filter((n) => n.labels >= Math.max(SLIP_LABELS, (commonFood(n.w) ? SLIP_RATIO_COMMON : SLIP_RATIO) * labels))
+      .sort((a, b) => b.labels - a.labels);
+    return near.filter((n) => n.labels * 4 >= (near[0]?.labels ?? 0)).slice(0, 3).map((n) => n.w);
+  }
+
   /** What I typed as a plain food ("riz", "haut de cuisse de poulet"): the reference tables, closest name first. */
   private generic(text: string, language: Language): Product[] {
-    const wanted = foodWords(text);
+    const wanted = foodWords(text).map(genderless);
     if (!wanted.length) return [];
-    const common = commonFood(text);
+    const common = commonFood(text, language);
     const code = common ? (language === 'fr' ? common.ciqual : common.usda) : undefined;
     const first = code ? this.product(code) : null;
-    const query = `name : (${toFtsQuery(wanted.join(' '))}) AND brand : ${language === 'fr' ? 'ciqual' : 'usda'}`;
+    const query = `name : (${tellingTerms(text, language).map((w) => oneOf(w, otherForms(w))).join(' AND ')}) AND brand : ${language === 'fr' ? 'ciqual' : 'usda'}`;
     const found = this.genericStmt
       .all(query)
       .map(toProduct)
       .map((product) => {
         const w = foodWords(product.name);
         // "Crème, 30 % MG" is cream, "Crème de cassis" isn't.
-        const other = foodWords(product.name.split(/[,(]/)[0] as string).some((x) => !wanted.includes(x) && !/^(\d+|mg)$/.test(x));
-        return { product, words: w, length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) };
+        const other = foodWords(product.name.split(/[,(]/)[0] as string).some((x) => !wanted.includes(genderless(x)) && !/^(\d+|mg)$/.test(x));
+        return { product, words: w.map(genderless), length: w.length + (other ? 3 : 0) + (w.some((x) => NOT_AS_EATEN.has(x)) ? 2 : 0) };
       })
       .filter(({ product, words: w }) => product.code !== code && wanted.every((x) => w.includes(x)))
       // "Poulet, haut de cuisse" for "haut de cuisse de poulet": any word I said may come first.
@@ -233,21 +318,64 @@ class FoodPack {
     return [...(first ? [first] : []), ...found.map((f) => f.product)].slice(0, MAX_GENERIC);
   }
 
-  /** Reference foods first, then products; those with values from a real label before estimates, unknown ones last. */
-  search(text: string, limit: number, language: Language = 'en', correct: (p: Product) => Product = (p) => p): Product[] {
-    const query = toFtsQuery(text);
-    if (!query) return [];
-    const generic = this.generic(text, language).slice(0, limit);
-    const seen = new Set(generic.map((p) => p.code));
-    const impossible = ({ protein, carbs, fat }: Product['per100g']) => (protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 105;
-    const rank = (p: Product) => (p.per100g.kcal === null || impossible(p.per100g) ? 2 : p.filled ? 1 : 0);
-    const products = this.searchStmt
-      .all({ query, abroad: language === 'fr' ? '% france %' : '', limit })
-      .map(toProduct)
+  /**
+   * Reference foods first, except for what is bought in a pack: there my usual brand is. Then the
+   * products, those with values from a real label before estimates, then those whose energy can't
+   * be right, then the unknown ones. One slip in a word is forgiven, and so are plural and gender.
+   */
+  search(text: string, limit: number, language: Language = 'en', correct: (p: Product) => Product = (p) => p): FoundProduct[] {
+    const terms = tellingTerms(text, language).map((typed) => ({ typed, slips: this.slips(typed) }));
+    if (!terms.length) return [];
+    const groupsOf = (start = '') => terms.map(({ typed, slips }, i) => oneOf(typed, [...otherForms(typed), ...slips], i ? '' : start));
+    const groups = groupsOf();
+    let query = groups.join(' AND ');
+    // On very many labels: only those starting with the first word.
+    if ((this.countStmt.get(query, MAX_WEIGHED + 1) ?? 0) > MAX_WEIGHED) query = groupsOf('^').join(' AND ');
+
+    const said = terms.map((t) => t.slips[0] ?? t.typed).join(' ');
+    let references = this.generic(text, language);
+    if (!references.length && terms.some((t) => t.slips.length)) references = this.generic(said, language);
+    references = references.slice(0, limit).map(correct);
+
+    const read = (q: string, n: number) =>
+      this.searchStmt.all({ query: q, abroad: language === 'fr' ? '% france %' : '', limit: n }).map(toProduct).map((p) => this.fill(correct(p)));
+    const seen = new Set(references.map((p) => p.code));
+    const products = read(query, limit).filter((p) => !seen.has(p.code));
+    const asked = terms.flatMap((t) => [t.typed, ...t.slips]).flatMap(foodWords);
+    const beyond = (p: Product) => wordsBeyond(asked, p);
+
+    // What similar products agree on, to tell a wrong label from a right one.
+    const typical = agreedKcal([...products.filter((p) => !p.filled && beyond(p) <= MAX_BEYOND && energyDoubt(p) === null), ...references]);
+    const common = commonFood(text, language) ?? commonFood(said, language);
+    const reference = references[0];
+    const packed = common ? Boolean(common.packaged) : !reference || isPackedReference(reference);
+    // "nutella" names a brand: mine has nothing to do there.
+    const branded = products.filter((p) => foodWords(p.brand ?? '').some((w) => asked.includes(w))).length * 3 > products.length;
+    // The reference is that very food, not only one of its kind: mine must be close to it.
+    const kcal = reference && (common || beyond(reference) === 0) ? reference.per100g.kcal : null;
+    /** Mine, when it surely is the same food, and its label is whole and right. */
+    const fits = (p: Product) => {
+      const { kcal: energy, protein, carbs, fat } = p.per100g;
+      if (energy === null || protein === null || carbs === null || fat === null || p.filled || energyDoubt(p, typical) !== null) return false;
+      // Next to nothing is only right when the reference says so too.
+      return kcal === null ? !reference || energy >= 5 : !farFrom(energy, kcal) && (energy >= 5 || kcal < 5);
+    };
+    const mine = branded
+      ? []
+      : read(`brand : carrefour AND name : (${groups.join(' AND ')})`, DEFAULTS_READ)
+          .filter((p) => isDefaultBrand(p) && !seen.has(p.code) && beyond(p) <= (packed ? MAX_BEYOND : 0) && fits(p))
+          .sort((a, b) => beyond(a) - beyond(b) || b.popularity - a.popularity)
+          .slice(0, MAX_DEFAULTS);
+    // Said "yaourt", a plain one is meant: of an everyday food only the same one takes the place of the reference.
+    const instead = packed && mine[0] !== undefined && (!common || beyond(mine[0]) === 0);
+    for (const p of mine) seen.add(p.code);
+
+    const others = products
       .filter((p) => !seen.has(p.code))
-      .map((p) => this.fill(correct(p)))
-      .sort((a, b) => rank(a) - rank(b));
-    return [...generic.map(correct), ...products].slice(0, limit);
+      .map((p): FoundProduct => (p.per100g.kcal !== null && !p.filled && energyDoubt(p) !== null ? { ...p, doubtful: true } : p));
+    const rank = (p: FoundProduct) => (p.per100g.kcal === null ? 3 : p.doubtful ? 2 : p.filled ? 1 : 0);
+    const [first, ...rest] = instead ? [...mine, ...references] : [...references, ...mine];
+    return [...(first ? [{ ...first, preferred: true } satisfies FoundProduct] : []), ...rest, ...others.sort((a, b) => rank(a) - rank(b))].slice(0, limit);
   }
 
   private readonly filledCache = new Map<string, Product>();
@@ -389,7 +517,7 @@ export class FoodDb {
     return this.current.product(code);
   }
 
-  search(text: string, limit: number, language?: Language, correct?: (p: Product) => Product): Product[] {
+  search(text: string, limit: number, language?: Language, correct?: (p: Product) => Product): FoundProduct[] {
     return this.current.search(text, limit, language, correct);
   }
 

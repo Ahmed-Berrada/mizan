@@ -287,7 +287,7 @@ function Picker({ start, onPick }: { start: string; onPick: (code: string) => Pr
         <Tap key={product.code} onPress={() => run(() => onPick(product.code))} style={{ minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: p.border }}>
           <Body numberOfLines={1}>{product.name}</Body>
           <Body muted style={{ fontSize: 13 }}>
-            {[isReference(product) ? t('basic food') : product.brand, kcal === null ? null : t('{kcal} kcal/100 g', { kcal: Math.round(kcal) })].filter(Boolean).join(' · ')}
+            {[isReference(product) ? t('basic food') : product.brand, kcal === null ? t('calories unknown') : t('{kcal} kcal/100 g', { kcal: Math.round(kcal) })].filter(Boolean).join(' · ')}
           </Body>
         </Tap>
       ))}

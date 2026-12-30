@@ -1,6 +1,7 @@
 import type { Per100g, Product } from './product';
-import { checkProduct, expectedKcal } from './quality';
-import { foodWords } from './spoken';
+import type { LoggedFood } from './events';
+import { checkProduct, expectedKcal, type QualityIssueCode } from './quality';
+import { foodWords, genderless } from './spoken';
 
 /**
  * Products whose label nobody filled in: Open Food Facts then says nothing, or zero everywhere.
@@ -28,10 +29,10 @@ const plain = (text: string) =>
 const matches = (p: Pick<Product, 'name' | 'category' | 'categories'>, category: RegExp, name: RegExp): boolean =>
   // "tunas-in-water" isn't water.
   [p.category ?? '', ...p.categories].some((c) => !c.includes('-in-') && category.test(c)) || name.test(plain(p.name));
-const macrosSayNothing = (p: Product) => matches(p, NOT_BY_MACROS, NOT_BY_MACROS_NAME);
+const macrosSayNothing = (p: Pick<Product, 'name' | 'category' | 'categories'>) => matches(p, NOT_BY_MACROS, NOT_BY_MACROS_NAME);
 
 /** Zero, or nearly, is what this kind of product has: similar products with calories say nothing about it. */
-export const mayHaveNoEnergy = (p: Product): boolean => macrosSayNothing(p) || matches(p, ZERO_DRINK, ZERO_DRINK_NAME);
+export const mayHaveNoEnergy = (p: Pick<Product, 'name' | 'category' | 'categories'>): boolean => macrosSayNothing(p) || matches(p, ZERO_DRINK, ZERO_DRINK_NAME);
 
 /** Under this, "0" and "1" are what people type to get past a form. */
 const TINY_KCAL = 5;
@@ -41,7 +42,7 @@ const REAL_KCAL = 20;
 export type EnergyGap = 'none' | 'macros' | 'unknown';
 
 /** Is the energy usable, can it be worked out from the macros, or is it unknown? */
-export function energyGap(p: Product): EnergyGap {
+export function energyGap(p: Pick<Product, 'name' | 'category' | 'categories' | 'per100g' | 'corrected'>): EnergyGap {
   const { kcal, protein, carbs, fat } = p.per100g;
   if (p.corrected?.includes('kcal') || (kcal !== null && kcal >= TINY_KCAL)) return 'none';
   const expected = expectedKcal(p.per100g);
@@ -51,7 +52,8 @@ export function energyGap(p: Product): EnergyGap {
   const macros = [protein, carbs, fat];
   const blank = kcal === 0 && macros.every((v) => v === null || v === 0);
   const ones = kcal > 0 && macros.every((v) => v === kcal);
-  return blank || ones || (kcal === 0 && macros.includes(null)) ? 'unknown' : 'none';
+  // Next to nothing, and nothing to check it against.
+  return blank || ones || macros.includes(null) ? 'unknown' : 'none';
 }
 
 const median = (values: number[]): number => {
@@ -99,7 +101,7 @@ export function fillFromSimilar(p: Product, peers: Product[]): Product | null {
   return { ...p, per100g, filled: { from: 'similar', n: energies.length } };
 }
 
-export function fillFromMacros(p: Product): Product {
+export function fillFromMacros<P extends Pick<Product, 'per100g'>>(p: P): P & Pick<Product, 'filled'> {
   const kcal = expectedKcal(p.per100g);
   return kcal === null ? p : { ...p, per100g: { ...p.per100g, kcal: Math.round(kcal) }, filled: { from: 'macros' } };
 }
@@ -109,4 +111,74 @@ export function asUnknown(p: Product): Product {
   const per100g = { ...p.per100g };
   for (const key of ESTIMATED) if (!p.corrected?.includes(key) && (key === 'kcal' || (per100g[key] ?? 0) <= 1)) per100g[key] = null;
   return { ...p, per100g };
+}
+
+/** A food of my journal as a product: what the journal doesn't keep is unknown. */
+const unlabelled = ({ name, per100g }: LoggedFood) => ({ name, category: null, categories: [], per100g: { ...per100g, fvl: null, alcohol: null, polyols: null } });
+
+/**
+ * A food of my journal kept at 0 kcal, or nearly, that surely isn't: its macros say otherwise, or
+ * nothing in its name explains the zero. Its category isn't kept, so of a brand of water only the
+ * server can tell.
+ */
+export function zeroToCheck(food: LoggedFood): boolean {
+  return food.per100g.kcal < TINY_KCAL && (energyGap(unlabelled(food)) !== 'none' || !mayHaveNoEnergy(unlabelled(food)));
+}
+
+/** The same food with the energy its macros give, or null when they say nothing. */
+export function energyFromMacros(food: LoggedFood): LoggedFood | null {
+  if (energyGap(unlabelled(food)) !== 'macros') return null;
+  return { ...food, per100g: { ...food.per100g, kcal: fillFromMacros(unlabelled(food)).per100g.kcal ?? food.per100g.kcal } };
+}
+
+/** What makes the energy of a brand product impossible to believe. */
+const NOT_BELIEVED: ReadonlySet<QualityIssueCode> = new Set(['energy_mismatch', 'energy_without_macros', 'energy_over_max', 'macros_over_100g', 'negative_value', 'disagrees_with_duplicates']);
+/** Further than this from similar products (share of their median), and by more than this many kcal, it is another food or an error. */
+const FAR = 0.4;
+const FAR_KCAL = 40;
+
+/** The energy of products that agree with each other, or null when they don't, or are too few. */
+export function agreedKcal(peers: Product[]): number | null {
+  const energies = peers.flatMap((p) => (p.per100g.kcal === null ? [] : [p.per100g.kcal]));
+  if (energies.length < MIN_PEERS) return null;
+  const middle = median(energies);
+  return median(energies.map((v) => Math.abs(v - middle))) > MAX_SPREAD * middle ? null : middle;
+}
+
+export const farFrom = (kcal: number, typical: number): boolean => Math.abs(kcal - typical) > Math.max(FAR_KCAL, FAR * typical);
+
+/**
+ * Why a brand product is refused: next to no energy, energy that its macros don't give, or far
+ * from `typical`, the energy similar products agree on. null when nothing speaks against it.
+ */
+export function energyDoubt(p: Product, typical: number | null = null): 'none' | 'macros' | 'similar' | null {
+  if (p.corrected?.includes('kcal')) return null;
+  const { kcal, issues } = checkProduct(p);
+  const nothing = mayHaveNoEnergy(p);
+  if (kcal === null || (kcal < TINY_KCAL && !nothing)) return 'none';
+  if (issues.some((i) => NOT_BELIEVED.has(i.code))) return 'macros';
+  return typical !== null && !nothing && farFrom(kcal, typical) ? 'similar' : null;
+}
+
+/** My usual shop: its own products stand for packaged foods (docs/DATA-QUALITY.md). */
+const DEFAULT_BRAND = /\bcarrefour\b/i;
+export const isDefaultBrand = (p: Pick<Product, 'brand'>): boolean => DEFAULT_BRAND.test(p.brand ?? '');
+
+/** Groups of the CIQUAL table (first three digits) sold in packs: sauces, cakes, biscuits, breakfast cereals, snacks, desserts. */
+const PACKED_GROUPS = /^990100(011|023|024|032|038|039)|^9901000040(04|37|38|50)$/;
+/** Is this reference food something bought in a pack? Fresh and plain foods aren't. */
+export const isPackedReference = ({ code, name }: Pick<Product, 'code' | 'name'>): boolean =>
+  !/\b(faite? maison|crue?s?|frais|fraiches?)\b/.test(plain(name)) && (/preemball/.test(plain(name)) || PACKED_GROUPS.test(code));
+
+/** Said of a food, it leaves it what it is. */
+const SAYS_LITTLE = new Set(['nature', 'plain', 'bio', 'organic', 'classic', 'classique', 'original', 'extra', 'sauce', 'aliment', 'moyen', 'france', 'francai', 'francaise'].map(genderless));
+
+/** How many words of a product's name say more than what was asked, its brand aside; Infinity when it starts as another food. */
+export function wordsBeyond(asked: string[], p: Pick<Product, 'name' | 'brand'>): number {
+  const wanted = asked.map(genderless);
+  const brand = new Set(foodWords(p.brand ?? ''));
+  const said = foodWords(p.name).filter((w) => !brand.has(w) && /[a-z]{2}/.test(w)).map(genderless);
+  const telling = said.filter((w) => !SAYS_LITTLE.has(w) || wanted.includes(w));
+  if (!telling.length || !wanted.some((w) => (telling[0] as string).startsWith(w))) return Infinity;
+  return telling.filter((w) => !wanted.some((x) => w.startsWith(x))).length;
 }

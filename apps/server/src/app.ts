@@ -270,9 +270,9 @@ export function createApp({ vault, foods, beauty, watch, options, readPhoto, loo
     if (!parsed.success) return error(c, 400, 'invalid_query');
     const products = foods.search(parsed.data.q, parsed.data.limit, language(), corrector(vault));
     return c.json({
-      products: products.map((product) => {
+      products: products.map(({ preferred, doubtful, ...product }) => {
         const health = healthScore(product, foods.categoryStats(product.category));
-        return { product, kcal: health.quality.kcal, health: { score: health.score, label: health.label, confidence: health.confidence } };
+        return { product, ...(preferred ? { preferred } : {}), ...(doubtful ? { doubtful } : {}), kcal: health.quality.kcal, health: { score: health.score, label: health.label, confidence: health.confidence } };
       }),
     });
   });

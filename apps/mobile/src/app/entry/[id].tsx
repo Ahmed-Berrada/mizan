@@ -4,9 +4,11 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { CopyEntry } from '@/components/CopyEntry';
+import { EntryKcal } from '@/components/EntryKcal';
 import { NumberField } from '@/components/NumberField';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
 import { confirm } from '@/lib/confirm';
+import { isSuspect } from '@/lib/food';
 import { LIMITS } from '@/lib/limits';
 import { notify } from '@/lib/notify';
 import { checkNumber } from '@/lib/number';
@@ -53,7 +55,7 @@ function EntryForm({ entry, save }: { entry: Entry; save: ReturnType<typeof useR
       <Card>
         <NumberField label={t('Amount (g or ml)')} rules={LIMITS.grams} value={grams} onChangeText={setGrams} />
         <MealPicker value={meal} onChange={setMeal} />
-        {totals ? <Body muted>{t('{kcal} kcal · P {protein} g · C {carbs} g · F {fat} g', { kcal: totals.kcal, protein: num(totals.protein), carbs: num(totals.carbs), fat: num(totals.fat) })}</Body> : null}
+        {isSuspect(entry.food) && amount !== null ? <EntryKcal entry={{ grams: amount, food: entry.food }} /> : totals ? <Body muted>{t('{kcal} kcal · P {protein} g · C {carbs} g · F {fat} g', { kcal: totals.kcal, protein: num(totals.protein), carbs: num(totals.carbs), fat: num(totals.fat) })}</Body> : null}
         <Button
           label={t('Save')}
           disabled={amount === null}

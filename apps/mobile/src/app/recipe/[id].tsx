@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { EntryKcal } from '@/components/EntryKcal';
 import { Paired } from '@/components/Paired';
 import { NumberField } from '@/components/NumberField';
 import { SearchStatus } from '@/components/SearchStatus';
@@ -60,7 +61,7 @@ function IngredientSearch({ onPick, onCancel }: { onPick: (food: LoggedFood) => 
         <Tap key={hit.product.code} onPress={() => pick(hit.product.code)} style={{ paddingVertical: 6 }}>
           <Body numberOfLines={1}>{hit.product.name}</Body>
           <Body muted>
-            {hit.product.brand ?? ''} · {num(hit.product.per100g.kcal ?? '?')} kcal/100 g
+            {[hit.product.brand, hit.kcal === null ? t('calories unknown') : t('{kcal} kcal/100 g', { kcal: num(hit.kcal) })].filter(Boolean).join(' · ')}
           </Body>
         </Tap>
       ))}
@@ -131,7 +132,7 @@ function RecipeForm({ existing }: { existing: Recipe | null }) {
             <Row key={row.key} style={{ justifyContent: 'space-between' }}>
               <View style={{ flex: 1 }}>
                 <Body numberOfLines={1}>{row.food.name}</Body>
-                <Body muted>{weights[i] != null ? `${Math.round((row.food.per100g.kcal * (weights[i] ?? 0)) / 100)} kcal` : '—'}</Body>
+                {weights[i] != null ? <EntryKcal entry={{ grams: weights[i], food: row.food }} style={{ color: p.muted }} /> : <Body muted>—</Body>}
               </View>
               <View style={{ width: 100 }}>
                 <NumberField

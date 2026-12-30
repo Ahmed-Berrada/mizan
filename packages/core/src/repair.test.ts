@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+
+import type { LoggedFood, MizanEvent, Recipe } from './events';
+import { buildDays } from './nutrition';
+import { currentFavourites, foodKey } from './personal';
+import { currentRecipes, recipeAsFood } from './recipes';
+import { repairZeros, zerosToCheck } from './repair';
+
+let n = 0;
+const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+const event = (type: string, payload: object) => ({ id: id(), occurredAt: new Date(Date.UTC(2026, 0, 1) + n * 1000).toISOString(), type, payload }) as MizanEvent;
+const food = (name: string, kcal: number, code: string | null = null, brand: string | null = 'Test Farm'): LoggedFood => ({
+  code,
+  name,
+  brand,
+  per100g: { kcal, protein: kcal ? 1 : 0, carbs: kcal ? kcal / 4 : 0, fat: 0, fiber: null, sugars: null, satFat: null, salt: null },
+  nova: null,
+  score: null,
+});
+const eat = (f: LoggedFood, grams = 100) => event('food_entry', { entryId: id(), date: '2026-01-01', meal: 'lunch', grams, food: f });
+const recipe = (over: Partial<Recipe> = {}): Recipe => ({ recipeId: id(), name: 'Wok', servings: 1, cookedWeightG: null, ingredients: [{ food: food('Sauce', 0, '30000014'), grams: 50 }, { food: food('Riz', 150), grams: 150 }], ...over });
+
+const fixed = food('Sauce', 139, '30000014');
+const real = new Map([[foodKey(fixed), fixed]]);
+/** The journal once the repairs are recorded. */
+const after = (events: MizanEvent[], map = real) => [...events, ...repairZeros(events, map).map((r) => event(r.type, r.payload))];
+const eaten = (events: MizanEvent[]) => [...buildDays(events).values()].flatMap((d) => d.entries).map((e) => [e.food.name, e.grams, e.food.per100g.kcal]);
+
+describe('zerosToCheck', () => {
+  it('finds each one once, wherever it is, and leaves water, tea and real values', () => {
+    const events = [eat(food('Sauce', 0, '30000014')), eat(food('Sauce', 0, '30000014')), eat(food('Thé vert', 0)), eat(food('Eau minérale', 0)), eat(food('Coca zéro', 0.3)), eat(food('Riz', 150)), event('favourite', { food: food('Bouillie', 0), grams: 100, on: true }), event('recipe', recipe({ ingredients: [{ food: food('Farce', 0), grams: 10 }] }))];
+    expect(zerosToCheck(events).map((f) => f.name)).toEqual(['Sauce', 'Bouillie', 'Farce']);
+  });
+
+  it('lists what is in a dish, not the dish', () => {
+    const empty = recipe({ ingredients: [{ food: food('Farce', 0), grams: 10 }] });
+    expect(zerosToCheck([event('recipe', empty), eat(recipeAsFood(empty))]).map((f) => f.name)).toEqual(['Farce']);
+  });
+
+  it('sees macros that contradict the zero, even of a tea', () => {
+    expect(zerosToCheck([eat({ ...food('Thé glacé', 0), per100g: { ...food('', 0).per100g, carbs: 8 } })])).toHaveLength(0);
+    expect(zerosToCheck([eat({ ...food('Cola zero', 0), per100g: { ...food('', 0).per100g, carbs: 10 } })])).toHaveLength(1);
+  });
+});
+
+describe('repairZeros', () => {
+  it('replaces the values, keeping the amount and everything else', () => {
+    const events = [eat(food('Sauce', 0, '30000014'), 20), eat(food('Thé vert', 0)), eat(food('Riz', 150))];
+    expect(eaten(after(events)).sort()).toEqual([['Riz', 100, 150], ['Sauce', 20, 139], ['Thé vert', 100, 0]]);
+    expect(repairZeros(events, real)).toHaveLength(1);
+  });
+
+  it('touches nothing it has no value for, nor what is already right', () => {
+    expect(repairZeros([eat(food('Bouillie', 0)), eat(food('Sauce', 120, '30000014'))], real)).toEqual([]);
+  });
+
+  it('repairs a recipe and the dishes logged from it, not those of an older version', () => {
+    const now = recipe();
+    const old = { ...recipeAsFood(now), per100g: { ...recipeAsFood(now).per100g, kcal: 90 } };
+    const events = after([event('recipe', now), eat(recipeAsFood(now), 200), eat(old, 200)]);
+    expect(currentRecipes(events)[0]?.ingredients.map((i) => i.food.per100g.kcal)).toEqual([139, 150]);
+    expect(eaten(events).map((e) => e[2]).sort()).toEqual([147.3, 90].sort());
+  });
+
+  it('repairs favourites in their order, without a second star', () => {
+    const quick = food('Bouillie', 0, null, null);
+    const events = [event('favourite', { food: food('Sauce', 0, '30000014'), grams: 30, on: true }), event('favourite', { food: quick, grams: 100, on: true })];
+    const map = new Map([...real, [foodKey(quick), { ...quick, per100g: food('', 80).per100g }]]);
+    expect(currentFavourites(after(events, map)).map((f) => [f.food.name, f.food.per100g.kcal, f.grams])).toEqual([['Bouillie', 80, 100], ['Sauce', 139, 30]]);
+  });
+});

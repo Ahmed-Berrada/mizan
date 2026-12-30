@@ -2,7 +2,7 @@
  * Which food of the database each spoken name is: one of mine first, then the generic entry, then
  * a search. Only real entries are offered; a name nothing answers stays unmatched.
  */
-import { bestMatch, commonFood, foodWords, spokenGrams, type CommonFood, type LoggedFood, type SpokenItem } from '@mizan/core';
+import { bestMatch, commonFood, energyFromMacros, foodWords, genderless, spokenGrams, type CommonFood, type LoggedFood, type SpokenItem } from '@mizan/core';
 
 import { ApiError, type Api, type ProductResponse, type SearchHit } from './api';
 import { foodOfHit, isReference, isSuspect, oneServing, toLoggedFood } from './food';
@@ -36,6 +36,37 @@ export async function fetchFood(api: Api, code: string): Promise<Found | null> {
   return food ? { food, servingG: oneServing(body?.product.servingG ?? null), guessed: Boolean(body?.product.filled) } : null;
 }
 
+/** What a food kept at 0 kcal really holds. */
+export type RealFood =
+  /** `guessed`: from a food of the same name, or from similar products. `from`: that food. */
+  | { state: 'known'; food: LoggedFood; guessed: boolean; from?: LoggedFood }
+  /** Water, tea: it really has none. */
+  | { state: 'zero' }
+  /** It has some, but nobody says how many. */
+  | { state: 'unknown' };
+
+/** Looks a suspect food up by its code, then in its own macros, then by its name. Throws when the server can't be asked. */
+export async function realFood(api: Api, food: LoggedFood): Promise<RealFood> {
+  if (food.code) {
+    let body: ProductResponse | null;
+    try {
+      body = await api.product(food.code);
+      await cacheProduct(body);
+    } catch (error) {
+      body = error instanceof ApiError && error.status === 404 ? null : await cachedProduct(food.code);
+      if (!body && !(error instanceof ApiError && error.status === 404)) throw error;
+    }
+    const now = body ? toLoggedFood(body) : null;
+    if (now) return now.per100g.kcal < 5 ? { state: 'zero' } : { state: 'known', food: now, guessed: body?.product.filled?.from === 'similar' };
+  }
+  const own = energyFromMacros(food);
+  if (own) return { state: 'known', food: own, guessed: false };
+  const from = (await searchFood(api, food.name))?.food;
+  if (!from) return { state: 'unknown' };
+  // Same name and code as before: only what it holds changes.
+  return from.per100g.kcal < 5 ? { state: 'zero' } : { state: 'known', food: { ...food, per100g: from.per100g }, guessed: true, from };
+}
+
 export interface Match {
   item: SpokenItem;
   food: LoggedFood | null;
@@ -46,7 +77,8 @@ export interface Match {
   offline?: boolean;
 }
 
-const sameStart = (a: string, b: string) => foodWords(a)[0] === foodWords(b)[0];
+const wordsOf = (name: string) => foodWords(name).map(genderless);
+const sameStart = (a: string, b: string) => wordsOf(a)[0] === wordsOf(b)[0];
 const lastOf = (mine: RecentFood[], food: LoggedFood) =>
   mine.find((m) => (food.code ? m.food.code === food.code : m.food.name === food.name))?.grams;
 
@@ -56,40 +88,49 @@ export function amountFor(item: SpokenItem, found: Found, mine: RecentFood[]) {
   return spokenGrams(item, commonFood(item.name), { serving: found.servingG, ...(last === undefined ? {} : { last }) });
 }
 
-/** One question to the server, which puts the reference foods of my language first. */
-async function searched(api: Api, item: SpokenItem): Promise<Found | null> {
-  const { products } = await api.search(/thé/i.test(item.name) ? item.name : foodWords(item.name).join(' '), 50);
-  const hit = products.find((h) => isReference(h.product)) ?? bestMatch<SearchHit>(item.name, products.filter((h) => h.kcal !== null), (h) => h.product.name, EXTRA_SEARCH);
+/** One question to the server, which says which one it would take: a reference food, or my usual brand for what is sold in packs. */
+export async function searchFood(api: Api, name: string): Promise<Found | null> {
+  const { products } = await api.search(name.slice(0, 100), 50);
+  const hit =
+    products.find((h) => h.preferred) ??
+    products.find((h) => isReference(h.product)) ??
+    bestMatch<SearchHit>(name, products.filter((h) => h.kcal !== null && !h.doubtful), (h) => h.product.name, EXTRA_SEARCH);
   const food = hit ? foodOfHit(hit) : null;
   return hit && food ? { food, servingG: oneServing(hit.product.servingG), guessed: Boolean(hit.product.filled) } : null;
 }
 
 /** Words that leave an everyday food what it is: "riz basmati cuit" is rice, "riz au lait" isn't. */
-const NEUTRAL = new Set(['nature', 'plain', 'cuit', 'cuite', 'cooked', 'cru', 'crue', 'raw', 'frai', 'fraiche', 'fresh', 'bio', 'organic', 'basmati', 'thai', 'blanc', 'white', 'complet', 'entier', 'whole']);
+const NEUTRAL = new Set(['nature', 'plain', 'cuit', 'cuite', 'cooked', 'cru', 'crue', 'raw', 'frai', 'fraiche', 'fresh', 'bio', 'organic', 'basmati', 'thai', 'blanc', 'white', 'complet', 'entier', 'whole'].map(genderless));
 const sameFood = (common: CommonFood, said: string, food: LoggedFood) => {
   if (food.code && (food.code === common.ciqual || food.code === common.usda)) return true;
   const name = foodName(food.name);
   if (commonFood(name) === common) return true;
-  const wanted = foodWords(said);
-  return foodWords(name).every((w) => wanted.includes(w) || NEUTRAL.has(w));
+  const wanted = wordsOf(said);
+  return wordsOf(name).every((w) => wanted.includes(w) || NEUTRAL.has(w));
 };
 
 /** `mine`: favourites, recipes and recent foods, the ones to prefer first. */
 export async function matchItem(api: Api, item: SpokenItem, mine: RecentFood[]): Promise<Match> {
-  const common = commonFood(item.name);
+  const common = commonFood(item.name, language());
   const likely = mine.filter((m) => sameStart(item.name, foodName(m.food.name)) && (!common || sameFood(common, item.name, m.food)));
   const own = bestMatch(item.name, likely, (m) => foodName(m.food.name), EXTRA_MINE);
   let found: Found | null = own ? { food: own.food, servingG: null } : null;
-  if (own?.food.code && isSuspect(own.food)) found = (await fetchFood(api, own.food.code).catch(() => null)) ?? found;
-  if (!found && common) {
-    const code = language() === 'fr' ? (common.ciqual ?? common.usda) : (common.usda ?? common.ciqual);
-    if (code) found = await fetchFood(api, code);
+  if (own && isSuspect(own.food)) {
+    const real = await realFood(api, own.food).catch(() => null);
+    if (real?.state === 'known') found = { food: real.food, servingG: null, guessed: real.guessed };
+    else if (real?.state === 'unknown') found = null;
   }
+  const generic = async () => {
+    const code = language() === 'fr' ? (common?.ciqual ?? common?.usda) : (common?.usda ?? common?.ciqual);
+    return code ? fetchFood(api, code) : null;
+  };
+  if (!found && !common?.packaged) found = await generic();
   let offline = false;
-  found ??= await searched(api, item).catch((error: unknown) => {
+  found ??= await searchFood(api, item.name).catch((error: unknown) => {
     offline = error instanceof ApiError && (error.offline || error.locked);
     return null;
   });
+  if (!found && common?.packaged) found = await generic();
   if (!found) return { item, food: null, grams: 0, estimated: false, offline };
   return { item, food: found.food, guessed: found.guessed ?? false, ...amountFor(item, found, mine) };
 }

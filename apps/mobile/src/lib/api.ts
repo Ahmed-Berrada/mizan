@@ -71,9 +71,13 @@ export interface SearchHit {
   /** Usable calories per 100 g, corrected or estimated; null when unknown. */
   kcal: number | null;
   health: { score: number | null; label: ScoreLabel | null; confidence: Confidence };
+  /** The one to take when nobody chooses. */
+  preferred?: boolean;
+  /** Its energy can't be right: never chosen for me. */
+  doubtful?: boolean;
 }
 
-export interface Alternative extends Omit<SearchHit, 'kcal'> {
+export interface Alternative extends Omit<SearchHit, 'kcal' | 'preferred' | 'doubtful'> {
   /** Why it was suggested, for display. */
   reasons: string[];
 }

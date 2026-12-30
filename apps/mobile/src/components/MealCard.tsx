@@ -2,6 +2,7 @@ import { entryTotals, sumTotals, type Entry, type Meal, type PastMeal } from '@m
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { EntryKcal } from './EntryKcal';
 import { MealActions } from './MealActions';
 import { Tap } from './Tap';
 import { Body, Card, Row } from './ui';
@@ -47,7 +48,7 @@ export function MealCard({ meal, date, today, entries, before, onSame, onCopyToT
               {foodName(e.food.name)}
             </Body>
             <Body muted style={{ fontSize: 14 }}>{num(e.grams)} g</Body>
-            <Body style={{ fontSize: 14, minWidth: 62, textAlign: 'right' }}>{Math.round(entryTotals(e).kcal)} kcal</Body>
+            <EntryKcal entry={e} style={{ fontSize: 14, minWidth: 62, textAlign: 'right' }} />
           </Row>
         </Tap>
       ))}

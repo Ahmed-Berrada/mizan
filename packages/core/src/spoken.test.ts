@@ -171,7 +171,7 @@ describe('matching', () => {
   });
 
   it('has a French generic entry wherever the French table holds the food', () => {
-    expect(COMMON_FOODS.filter((f) => !f.ciqual).map((f) => f.fr[0])).toEqual(['skyr', 'whey']);
+    expect(COMMON_FOODS.filter((f) => !f.ciqual).map((f) => f.fr[0])).toEqual(['skyr', 'whey', 'épeautre', 'millet', 'sarrasin', 'amarante']);
   });
 
   it('ignores accents and plurals', () => {

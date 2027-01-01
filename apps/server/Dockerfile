@@ -1,6 +1,6 @@
 # Build context: repository root.
 #   docker compose -f apps/server/compose.yaml up -d --build
-FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS deps
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS deps
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
     && rm -rf /var/lib/apt/lists/* && npm install -g pnpm@12.18.0
 WORKDIR /app
@@ -17,7 +17,7 @@ COPY packages/core packages/core
 COPY apps/mobile apps/mobile
 RUN cd apps/mobile && CI=1 pnpm build:web
 
-FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 ENV NODE_ENV=production MIZAN_HOST=0.0.0.0 MIZAN_DATA_DIR=/data MIZAN_FOODS_DB=/foods/foods.sqlite MIZAN_RELEASES_DIR=/releases MIZAN_WEB_DIR=/web MIZAN_WATCH=on MIZAN_LOOKUP=on MIZAN_PUSH=on MIZAN_SPEECH_DIR=/speech
 # Reads the ingredient list on a photo, on this machine (src/ocr.ts).
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr && rm -rf /var/lib/apt/lists/*
